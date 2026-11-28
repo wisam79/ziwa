@@ -62,7 +62,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly IPrintSpooler? _printSpooler;
 
     private string? _internalClipboard;
+    private CollageSlot? _copiedCollageSlot;
     private bool _autoOpenedInspector;
+    private int _collageShuffleCounter = 1;
     private int _paletteSeed = 42;
     private NodeId? _editingStickerTargetId;
     private bool _isSyncingStickerStudio;
@@ -76,9 +78,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private string _statusMessage = "جاهز — محرك SkiaSharp + HarfBuzz يعمل بدقة المليمتر";
-
-    [ObservableProperty]
-    private string _selectedTextContent = string.Empty;
 
     [ObservableProperty]
     private MaskShapeKind _selectedImageMask = MaskShapeKind.None;
@@ -117,6 +116,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private double _filterSaturation;
+
+    [ObservableProperty]
+    private double _filterBlurPx;
 
     [ObservableProperty]
     private PhotoFilterPreset _selectedFilterPreset = PhotoFilterPreset.None;
@@ -220,6 +222,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ZiwaDocument Document => _session.EffectiveDocument;
     public PageModel ActivePage => Document.ActivePage;
     public SceneRenderer SceneRenderer { get; }
+    public IAssetRegistrar? AssetRegistrar => _assetRegistrar;
     public ObservableCollection<string> NodeSummaries { get; } = [];
     public ObservableCollection<CommandDefinition> FilteredCommands { get; } = [];
     public ObservableCollection<StickerFieldViewModel> StickerFieldItems { get; } = [];
@@ -258,14 +261,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool IsCollageMode => ActivePage.CollageLayout is not null;
     public bool IsCollageSlotSelected => _session.SelectedCollageSlotId is not null;
     public bool HasAnySelection => HasSelection || IsCollageSlotSelected;
-    public bool CanGroup => _session.SelectedNodeIds.Length >= 2;
+    public int SelectedNodeCount => _session.SelectedNodeIds.Length;
+    public bool HasMultipleNodesSelected => SelectedNodeCount > 1;
+    public bool CanGroup => HasMultipleNodesSelected;
     public bool CanUngroup => SelectedNodes.Any(n => n is GroupNode);
     public bool IsTextSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode;
     public bool IsImageSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode;
+    public bool IsImageFillShapeSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode { Fill: ImageShapeFill };
+    public bool IsFreeformPhotoTargetSelected => IsImageSelected || IsImageFillShapeSelected;
     public bool IsSvgSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is SvgNode;
     public bool IsStickerSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode;
-    public bool IsPhotoToolsVisible => (IsImageSelected || IsCollageSlotSelected) && !IsStickerSelected;
-    public bool IsQuickBarVisible => HasAnySelection && !IsZenMode;
+    public bool IsPhotoToolsVisible => (IsImageSelected || IsImageFillShapeSelected || IsCollageSlotSelected) && !IsStickerSelected;
+    public bool CanReplaceSelectedPhoto => (_imageImporter is not null && _dialogs is not null) && (IsImageSelected || IsImageFillShapeSelected || IsCollageSlotSelected);
+    public bool CanTransformSelectedPhoto => IsFreeformPhotoTargetSelected || IsCollageSlotWithImageSelected;
+    public bool CanFitSelectedImageNaturalAspect => IsImageSelected && SelectedNodes[0] is ImageNode img && _assetRegistrar?.TryGetAssetDimensions(img.CurrentAssetId) is { WidthPx: > 0, HeightPx: > 0 };
+    public bool IsQuickBarVisible => HasAnySelection && !IsZenMode && !IsTypeToolActive && !IsInlineTextEditOpen;
     public bool IsChromeVisible => !IsZenMode;
     public bool EffectiveInspectorVisible => !IsZenMode && IsInspectorOpen;
     public bool CanShowReopenInspectorButton => !IsZenMode && !IsInspectorOpen;
@@ -353,16 +363,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
             "نسخ التحديد",
             "Ctrl+C",
             "تحرير",
-            () => HasSelection,
-            _ =>
+            () => HasSelection || IsCollageSlotWithImageSelected,
+            async ct =>
             {
                 if (SelectedNodes.Count > 0)
                 {
+                    _copiedCollageSlot = null;
                     _internalClipboard = ClipboardPayloadSerializer.SerializeNodes(SelectedNodes);
+                    if (_dialogs is { HasClipboardAccess: true })
+                    {
+                        await _dialogs.TrySetClipboardTextAsync(_internalClipboard, ct);
+                    }
+
                     StatusMessage = $"تم نسخ {SelectedNodes.Count} عنصر";
                 }
-
-                return Task.CompletedTask;
+                else if (IsCollageSlotWithImageSelected && SelectedCollageSlot is { } slotCopy)
+                {
+                    _copiedCollageSlot = slotCopy;
+                    StatusMessage = $"تم نسخ محتوى الخانة #{slotCopy.Index + 1}";
+                }
             }));
 
         _commandRegistry.Register(new CommandDefinition(
@@ -370,27 +389,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             "لصق",
             "Ctrl+V",
             "تحرير",
-            () => !string.IsNullOrEmpty(_internalClipboard),
-            _ =>
-            {
-                if (ClipboardPayloadSerializer.TryDeserializeAndClone(_internalClipboard, out ImmutableArray<SceneNode> clones))
-                {
-                    _session.ApplyCommand("لصق عناصر", doc =>
-                    {
-                        ZiwaDocument current = doc;
-                        foreach (SceneNode clone in clones)
-                        {
-                            current = FreeformSceneOperations.AddNode(current, clone);
-                        }
-
-                        return current;
-                    });
-                    _session.SetSelection(clones.Select(c => c.Id).ToImmutableArray());
-                    StatusMessage = $"تم لصق {clones.Length} عنصر بأمان";
-                }
-
-                return Task.CompletedTask;
-            }));
+            () => !string.IsNullOrEmpty(_internalClipboard) || _copiedCollageSlot is not null || (_dialogs?.HasClipboardAccess == true),
+            PasteFromClipboardCoreAsync));
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("edit.delete"),
@@ -486,10 +486,129 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     _session.ApplyCommand("استعادة صورة الخانة الأصلية", doc => CollageOperations.RestoreOriginalSlotImage(doc, sid));
                     StatusMessage = "تمت استعادة الصورة الأصلية للخانة";
                 }
-                else if (SelectedNodes.FirstOrDefault() is ImageNode img)
+                else if (SelectedNodes.FirstOrDefault() is { } target &&
+                         target is ImageNode or ShapeNode { Fill: ImageShapeFill })
                 {
-                    _session.ApplyCommand("استعادة الصورة الأصلية", doc => FreeformSceneOperations.RestoreOriginalImage(doc, img.Id));
+                    _session.ApplyCommand("استعادة الصورة الأصلية", doc => FreeformSceneOperations.RestoreOriginalImage(doc, target.Id));
                     StatusMessage = "تمت استعادة الصورة الأصلية";
+                }
+
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.replace"),
+            "استبدال الصورة…",
+            string.Empty,
+            "صور",
+            () => CanReplaceSelectedPhoto,
+            ReplaceSelectedPhotoCoreAsync));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.flipHorizontal"),
+            "قلب الصورة أفقياً",
+            string.Empty,
+            "صور",
+            () => CanTransformSelectedPhoto,
+            _ =>
+            {
+                if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } sid)
+                {
+                    _session.ApplyCommand("قلب الخانة أفقياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipH: true));
+                    StatusMessage = "تم قلب محتوى الخانة أفقياً";
+                }
+                else if (SelectedNodes.Count == 1 &&
+                         SelectedNodes[0] is { } target &&
+                         target is ImageNode or ShapeNode { Fill: ImageShapeFill })
+                {
+                    _session.ApplyCommand("قلب الصورة أفقياً", doc => FreeformSceneOperations.TransformImageOrientation(doc, target.Id, toggleFlipHorizontal: true));
+                    StatusMessage = "تم قلب الصورة أفقياً";
+                }
+
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.flipVertical"),
+            "قلب الصورة رأسياً",
+            string.Empty,
+            "صور",
+            () => CanTransformSelectedPhoto,
+            _ =>
+            {
+                if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } sid)
+                {
+                    _session.ApplyCommand("قلب الخانة رأسياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipV: true));
+                    StatusMessage = "تم قلب محتوى الخانة رأسياً";
+                }
+                else if (SelectedNodes.Count == 1 &&
+                         SelectedNodes[0] is { } target &&
+                         target is ImageNode or ShapeNode { Fill: ImageShapeFill })
+                {
+                    _session.ApplyCommand("قلب الصورة رأسياً", doc => FreeformSceneOperations.TransformImageOrientation(doc, target.Id, toggleFlipVertical: true));
+                    StatusMessage = "تم قلب الصورة رأسياً";
+                }
+
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.rotate90Cw"),
+            "تدوير الصورة 90°",
+            string.Empty,
+            "صور",
+            () => CanTransformSelectedPhoto,
+            _ =>
+            {
+                if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } sid)
+                {
+                    _session.ApplyCommand("تدوير الخانة 90°", doc => CollageOperations.TransformSlotContent(doc, sid, quarterTurnDelta: 1));
+                    StatusMessage = "تم تدوير محتوى الخانة 90°";
+                }
+                else if (SelectedNodes.Count == 1 &&
+                         SelectedNodes[0] is { } target &&
+                         target is ImageNode or ShapeNode { Fill: ImageShapeFill })
+                {
+                    _session.ApplyCommand("تدوير الصورة 90°", doc => FreeformSceneOperations.TransformImageOrientation(doc, target.Id, rotationDeltaDeg: 90.0));
+                    StatusMessage = "تم تدوير الصورة 90°";
+                }
+
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.fitNaturalAspect"),
+            "ملاءمة الإطار لنسبة الصورة الأصلية",
+            string.Empty,
+            "صور",
+            () => CanFitSelectedImageNaturalAspect,
+            _ =>
+            {
+                if (SelectedNodes.Count == 1 &&
+                    SelectedNodes[0] is ImageNode img &&
+                    _assetRegistrar?.TryGetAssetDimensions(img.CurrentAssetId) is { WidthPx: > 0, HeightPx: > 0 } dims)
+                {
+                    _session.ApplyCommand(
+                        "ملاءمة نسبة الصورة الأصلية",
+                        doc => FreeformSceneOperations.FitImageToNaturalAspect(doc, img.Id, dims.WidthPx, dims.HeightPx));
+                    StatusMessage = "تم ضبط إطار الصورة حسب نسبتها الأصلية";
+                }
+
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.fillPage"),
+            "تمديد الصورة لملء الورقة",
+            string.Empty,
+            "صور",
+            () => IsImageSelected,
+            _ =>
+            {
+                if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode img)
+                {
+                    _session.ApplyCommand("تمديد الصورة لملء الورقة", doc => FreeformSceneOperations.FillPageWithImage(doc, img.Id, includeBleed: true));
+                    StatusMessage = "تم تمديد الصورة لتغطية الورقة كاملة";
                 }
 
                 return Task.CompletedTask;
@@ -742,6 +861,114 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }));
 
         _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.enableOnPage"),
+            "تفعيل شبكة الكولاج على الصفحة",
+            string.Empty,
+            "كولاج",
+            () => !IsCollageMode,
+            _ =>
+            {
+                EnableCollageOnPage();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.disableGrid"),
+            "إلغاء شبكة الكولاج من الصفحة",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode,
+            _ =>
+            {
+                DisableCollageGrid();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.convertToFreeform"),
+            "تحويل خانات الكولاج إلى عناصر حرة",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode && ActivePage.CollageLayout!.Slots.Any(s => s.AssignedAssetId is { IsEmpty: false }),
+            _ =>
+            {
+                ConvertCollageToFreeform();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.autoPackSheet"),
+            "أقصى تعبئة تلقائية للورقة",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode,
+            _ =>
+            {
+                AutoPackCollageSheet();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.transposeGrid"),
+            "تبديل صفوف وأعمدة الكولاج",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode,
+            _ =>
+            {
+                TransposeCollageGrid();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.shuffleSlots"),
+            "خلط ترتيب صور الكولاج",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode && ActivePage.CollageLayout!.Slots.Count(s => s.AssignedAssetId is { IsEmpty: false }) >= 2,
+            _ =>
+            {
+                ShuffleCollageSlots();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.syncSlotToAll"),
+            "تعميم تعديلات الخانة على كل الشيت",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode && IsCollageSlotSelected,
+            _ =>
+            {
+                SyncSelectedSlotToSheet();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.distributeOverflowPages"),
+            "توزيع الصور المنتظرة في صفحات جديدة",
+            string.Empty,
+            "كولاج",
+            () => HasPendingCollageAssets,
+            _ =>
+            {
+                DistributePendingAcrossPages();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.clearPending"),
+            "مسح قائمة انتظار الكولاج",
+            string.Empty,
+            "كولاج",
+            () => HasPendingCollageAssets,
+            _ =>
+            {
+                ClearPendingCollageAssets();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
             new CommandId("brand.insertLogo"),
             "إدراج شعار الاستوديو (هويتي)",
             string.Empty,
@@ -809,12 +1036,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("view.zoomIn"),
             "تكبير",
-            string.Empty,
+            "Ctrl+=",
             "عرض",
             () => true,
             _ =>
             {
-                Viewport = Viewport with { Zoom = Math.Min(ViewportTransform.MaxZoom, Viewport.Zoom * 1.25) };
+                if (ViewportZoomStepRequested is not null)
+                {
+                    ViewportZoomStepRequested.Invoke(1.25);
+                }
+                else
+                {
+                    Viewport = Viewport with { Zoom = Math.Min(ViewportTransform.MaxZoom, Viewport.Zoom * 1.25) };
+                }
+
                 StatusMessage = $"مستوى التكبير: {ZoomPercentText}";
                 return Task.CompletedTask;
             }));
@@ -822,12 +1057,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("view.zoomOut"),
             "تصغير",
-            string.Empty,
+            "Ctrl+-",
             "عرض",
             () => true,
             _ =>
             {
-                Viewport = Viewport with { Zoom = Math.Max(ViewportTransform.MinZoom, Viewport.Zoom / 1.25) };
+                if (ViewportZoomStepRequested is not null)
+                {
+                    ViewportZoomStepRequested.Invoke(1.0 / 1.25);
+                }
+                else
+                {
+                    Viewport = Viewport with { Zoom = Math.Max(ViewportTransform.MinZoom, Viewport.Zoom / 1.25) };
+                }
+
                 StatusMessage = $"مستوى التكبير: {ZoomPercentText}";
                 return Task.CompletedTask;
             }));
@@ -840,7 +1083,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
             () => true,
             _ =>
             {
-                Viewport = new ViewportTransform(1.0, 32.0, 32.0, Viewport.DpiScale);
+                if (ViewportActualSizeRequested is not null)
+                {
+                    ViewportActualSizeRequested.Invoke();
+                }
+                else
+                {
+                    Viewport = new ViewportTransform(1.0, 32.0, 32.0, Viewport.DpiScale);
+                }
+
                 StatusMessage = "تمت إعادة تعيين المعاينة إلى 100%";
                 return Task.CompletedTask;
             }));
@@ -855,6 +1106,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 ViewportFitRequested?.Invoke();
                 StatusMessage = $"ملاءمة الصفحة ({ZoomPercentText})";
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("view.fitSelection"),
+            "ملاءمة التحديد في العرض",
+            "Ctrl+2",
+            "عرض",
+            () => HasAnySelection,
+            _ =>
+            {
+                if (ViewportFitSelectionRequested is not null)
+                {
+                    ViewportFitSelectionRequested.Invoke();
+                }
+                else
+                {
+                    ViewportFitRequested?.Invoke();
+                }
+
+                StatusMessage = $"ملاءمة التحديد ({ZoomPercentText})";
                 return Task.CompletedTask;
             }));
 
@@ -891,6 +1163,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     .ToImmutableArray();
                 _session.SetSelection(allIds);
                 StatusMessage = $"تم تحديد {allIds.Length} عنصر";
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("edit.deselect"),
+            "فك التحديد",
+            string.Empty,
+            "تحرير",
+            () => HasAnySelection && !_session.IsInteracting && !IsInlineTextEditOpen,
+            _ =>
+            {
+                _session.ClearSelection();
                 return Task.CompletedTask;
             }));
 
@@ -1097,14 +1381,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
         }
 
-        if (SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode textNode)
-        {
-            SelectedTextContent = textNode.Text;
-        }
-        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode imageNode)
+        if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode imageNode)
         {
             SelectedImageMask = imageNode.Mask;
             SyncFilterFields(imageNode.EffectiveFilters);
+        }
+        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode { Fill: ImageShapeFill shapeImgFill })
+        {
+            SyncFilterFields(shapeImgFill.EffectiveFilters);
         }
         else if (IsCollageSlotSelected && SelectedCollageSlot is { } slot)
         {
@@ -1145,7 +1429,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Func<AssetId, AssetPixelDimensions?>? resolver = _assetRegistrar is null
             ? null
             : _assetRegistrar.TryGetAssetDimensions;
-        foreach (PreflightIssue issue in PreflightChecker.CheckDocument(Document, resolver))
+        foreach (PreflightIssue issue in PreflightChecker.CheckDocument(Document, resolver, SceneRenderer.HasTextOverflow))
         {
             PreflightIssues.Add(issue);
         }
@@ -1179,13 +1463,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCollageSlotSelected));
         OnPropertyChanged(nameof(IsCollageSlotWithImageSelected));
         OnPropertyChanged(nameof(HasAnySelection));
+        OnPropertyChanged(nameof(SelectedNodeCount));
+        OnPropertyChanged(nameof(HasMultipleNodesSelected));
         OnPropertyChanged(nameof(CanGroup));
         OnPropertyChanged(nameof(CanUngroup));
         OnPropertyChanged(nameof(IsTextSelected));
         OnPropertyChanged(nameof(IsImageSelected));
+        OnPropertyChanged(nameof(IsImageFillShapeSelected));
+        OnPropertyChanged(nameof(IsFreeformPhotoTargetSelected));
         OnPropertyChanged(nameof(IsSvgSelected));
         OnPropertyChanged(nameof(IsStickerSelected));
         OnPropertyChanged(nameof(IsPhotoToolsVisible));
+        OnPropertyChanged(nameof(CanReplaceSelectedPhoto));
+        OnPropertyChanged(nameof(CanTransformSelectedPhoto));
+        OnPropertyChanged(nameof(CanFitSelectedImageNaturalAspect));
         OnPropertyChanged(nameof(IsPhotoAiTargetVisible));
         OnPropertyChanged(nameof(CanRestoreOriginalTarget));
         OnPropertyChanged(nameof(IsQuickBarVisible));
@@ -1199,10 +1490,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void SyncFilterFields(ImageFilterSpec filters)
     {
-        FilterBrightness = filters.Brightness;
-        FilterContrast = filters.Contrast;
-        FilterSaturation = filters.Saturation;
-        SelectedFilterPreset = filters.Preset;
+        bool prev = _isSyncingInspectorFields;
+        _isSyncingInspectorFields = true;
+        try
+        {
+            FilterBrightness = filters.Brightness;
+            FilterContrast = filters.Contrast;
+            FilterSaturation = filters.Saturation;
+            FilterBlurPx = filters.BlurPx;
+            SelectedFilterPreset = filters.Preset;
+        }
+        finally
+        {
+            _isSyncingInspectorFields = prev;
+        }
     }
 
     private ImageFilterSpec BuildCurrentFilterSpec() =>
@@ -1210,6 +1511,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Brightness: FilterBrightness,
             Contrast: FilterContrast,
             Saturation: FilterSaturation,
+            BlurPx: FilterBlurPx,
             Preset: SelectedFilterPreset);
 
     private void LoadStickerStudioFromTemplate(
@@ -1276,12 +1578,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         FilteredCommands.Clear();
         string q = CommandSearchQuery.Trim();
+        _commandRegistry.TryGetByShortcut(q, out CommandDefinition? exact);
+        if (exact is not null)
+        {
+            FilteredCommands.Add(exact);
+        }
+
+        string shortcutQuery = exact?.ShortcutGesture ?? q;
         foreach (CommandDefinition cmd in _commandRegistry.GetAll())
         {
-            if (string.IsNullOrEmpty(q) ||
+            if (cmd != exact && (string.IsNullOrEmpty(q) ||
                 cmd.TitleAr.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 cmd.Category.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                cmd.ShortcutGesture.Contains(q, StringComparison.OrdinalIgnoreCase))
+                cmd.ShortcutGesture.Contains(shortcutQuery, StringComparison.OrdinalIgnoreCase)))
             {
                 FilteredCommands.Add(cmd);
             }
@@ -1570,18 +1879,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ApplyImageFilters()
+    private void ApplyImageFilters() => ApplyImageFiltersInternal(coalesceKey: null);
+
+    private void ApplyImageFiltersInternal(string? coalesceKey)
     {
         ImageFilterSpec spec = BuildCurrentFilterSpec();
         if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
         {
-            _session.ApplyCommand("تطبيق مرشح الخانة", doc => CollageOperations.ApplyFiltersToSlot(doc, sid, spec));
-            StatusMessage = "تم تطبيق المرشح على الخانة";
+            _session.ApplyCommand("تطبيق مرشح الخانة", doc => CollageOperations.ApplyFiltersToSlot(doc, sid, spec), coalesceKey);
+            if (coalesceKey is null) { StatusMessage = "تم تطبيق المرشح على الخانة"; }
         }
-        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode img)
+        else if (SelectedNodes.Count == 1 &&
+                 SelectedNodes[0] is { } target &&
+                 target is ImageNode or ShapeNode { Fill: ImageShapeFill })
         {
-            _session.ApplyCommand("تطبيق مرشح الصورة", doc => FreeformSceneOperations.ApplyImageFilters(doc, img.Id, spec));
-            StatusMessage = "تم تطبيق المرشح على الصورة";
+            _session.ApplyCommand("تطبيق مرشح الصورة", doc => FreeformSceneOperations.ApplyImageFilters(doc, target.Id, spec), coalesceKey);
+            if (coalesceKey is null) { StatusMessage = "تم تطبيق المرشح على الصورة"; }
         }
     }
 
@@ -1606,9 +1919,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             _session.ApplyCommand("إعادة تعيين مرشح الخانة", doc => CollageOperations.ResetSlotFilters(doc, sid));
         }
-        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode img)
+        else if (SelectedNodes.Count == 1 &&
+                 SelectedNodes[0] is { } target &&
+                 target is ImageNode or ShapeNode { Fill: ImageShapeFill })
         {
-            _session.ApplyCommand("إعادة تعيين مرشح الصورة", doc => FreeformSceneOperations.ResetImageFilters(doc, img.Id));
+            _session.ApplyCommand("إعادة تعيين مرشح الصورة", doc => FreeformSceneOperations.ResetImageFilters(doc, target.Id));
         }
     }
 
@@ -1627,6 +1942,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (_session.SelectedCollageSlotId is { } sid)
         {
             _session.ApplyCommand("قلب محتوى الخانة أفقياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipH: true));
+        }
+    }
+
+    [RelayCommand]
+    private void FlipSelectedSlotVertical()
+    {
+        if (_session.SelectedCollageSlotId is { } sid)
+        {
+            _session.ApplyCommand("قلب محتوى الخانة رأسياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipV: true));
         }
     }
 
@@ -1659,6 +1983,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private Task RestoreOriginalImageAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.restoreOriginal"), ct);
+
+    [RelayCommand]
+    private Task ReplaceSelectedPhotoAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.replace"), ct);
+
+    [RelayCommand]
+    private Task FlipSelectedPhotoHorizontalAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.flipHorizontal"), ct);
+
+    [RelayCommand]
+    private Task FlipSelectedPhotoVerticalAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.flipVertical"), ct);
+
+    [RelayCommand]
+    private Task RotateSelectedPhoto90Async(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.rotate90Cw"), ct);
+
+    [RelayCommand]
+    private Task FitImageToNaturalAspectAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.fitNaturalAspect"), ct);
+
+    [RelayCommand]
+    private Task FillPageWithImageAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("image.fillPage"), ct);
+
+    [RelayCommand]
+    private Task FitSelectionInViewAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.fitSelection"), ct);
 
     [RelayCommand]
     private Task AddHeadingTextAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("insert.headingText"), ct);
@@ -1707,15 +2052,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private Task ToggleZenModeAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.toggleZen"), ct);
-
-    [RelayCommand]
-    private void CommitSelectedText()
-    {
-        if (SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode txt)
-        {
-            _session.ApplyCommand("تعديل النص", doc => FreeformSceneOperations.UpdateTextNodeContent(doc, txt.Id, SelectedTextContent));
-        }
-    }
 
     [RelayCommand]
     private Task ToggleThemeAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.toggleTheme"), ct);
@@ -1847,7 +2183,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         if (issue.NodeId is { } nodeId)
         {
-            _session.SetSelection([nodeId]);
+            // The canvas selects top-level layers; preflight also inspects children of groups.
+            static bool ContainsNode(SceneNode layer, NodeId id) => layer.Id == id ||
+                (layer is GroupNode group && !group.Children.IsDefaultOrEmpty && group.Children.Any(child => ContainsNode(child, id)));
+            if (ActivePage.Nodes.FirstOrDefault(layer => ContainsNode(layer, nodeId)) is { IsVisible: true, IsLocked: false } target)
+            {
+                _session.SetSelection([target.Id]);
+            }
         }
         else if (issue.SlotId is { } slotId)
         {

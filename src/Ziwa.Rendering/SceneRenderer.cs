@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using SkiaSharp;
 using Ziwa.Domain.Collage;
 using Ziwa.Domain.Math;
@@ -28,6 +29,7 @@ public sealed class SceneRenderer
     private readonly IRenderAssetProvider _assetProvider;
     private readonly HarfBuzzArabicShaper _shaper;
     private readonly TextOnCurveRenderer _curveRenderer;
+    private readonly ConditionalWeakTable<TextNode, StraightTextLayout> _wrappedLayouts = new();
 
     public SceneRenderer(
         IRenderAssetProvider assetProvider,
@@ -43,6 +45,9 @@ public sealed class SceneRenderer
         : this(assetProvider, shaper, new TextOnCurveRenderer(new FontRegistry(), shaper))
     {
     }
+
+    public AssetImageLease AcquirePreviewImage(AssetId assetId) =>
+        _assetProvider.AcquireImage(assetId, RenderQualityMode.InteractivePreview);
 
     public void RenderPage(SKCanvas canvas, PageModel page, RenderOptions options)
     {
@@ -75,6 +80,11 @@ public sealed class SceneRenderer
                 foreach (CollageSlot slot in collage.Slots)
                 {
                     DrawCollageSlot(canvas, slot, options.QualityMode, options.Dpi);
+                }
+
+                if (collage.Spec.ShowPrintCutGuides && collage.Slots.Length > 1)
+                {
+                    DrawCollagePrintCutGuides(canvas, collage.Slots);
                 }
             }
 
@@ -158,72 +168,99 @@ public sealed class SceneRenderer
 
     private void DrawCollageSlot(SKCanvas canvas, CollageSlot slot, RenderQualityMode qualityMode, double dpi)
     {
-        if (slot.AssignedAssetId is not { IsEmpty: false } assetId)
+        bool hasAsset = slot.AssignedAssetId is { IsEmpty: false };
+        bool hasBackground = slot.BackgroundColor is { A: > 0 };
+        bool hasBorder = slot.Border is { WidthMm: > 0.0 } b && b.Color.A > 0;
+        if (!hasAsset && !hasBackground && !hasBorder)
         {
             return;
         }
 
         SKRect destRect = ToSkRect(slot.BoundsMm);
         using SKPath maskPath = MaskPathBuilder.BuildMaskPath(slot.Mask, destRect, slot.CornerRadiusMm);
-        using AssetImageLease lease = _assetProvider.AcquireImage(assetId, qualityMode);
 
-        if (lease.Image is not null)
+        if (slot.Shadow is { Color.A: > 0 } shadow)
         {
-            bool swapsSlotAxes = slot.QuarterTurns is 1 or 3;
-            double logicalSlotW = swapsSlotAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
-            double logicalSlotH = swapsSlotAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+            DrawOuterDropShadow(canvas, maskPath, shadow);
+        }
 
-            SKRect srcRect = CropViewportMath.ComputeCoverSourceRect(
-                lease.Image.Width,
-                lease.Image.Height,
-                logicalSlotW,
-                logicalSlotH,
-                slot.EffectiveCrop);
-
-            using ImageFilterPipeline filtered = ImageFilterPipeline.Prepare(
-                lease.Image,
-                srcRect,
-                logicalSlotW,
-                logicalSlotH,
-                dpi,
-                slot.EffectiveFilters);
-
-            int clipSave = canvas.Save();
-            try
+        if (slot.BackgroundColor is { A: > 0 } bgColor)
+        {
+            using var bgPaint = new SKPaint
             {
-                canvas.ClipPath(maskPath, SKClipOperation.Intersect, antialias: true);
+                Style = SKPaintStyle.Fill,
+                Color = ToSkColor(bgColor),
+                IsAntialias = true,
+            };
+            canvas.DrawPath(maskPath, bgPaint);
+        }
 
-                float cx = destRect.MidX;
-                float cy = destRect.MidY;
-                canvas.Translate(cx, cy);
-                if (slot.FlipHorizontal || slot.FlipVertical)
-                {
-                    canvas.Scale(slot.FlipHorizontal ? -1f : 1f, slot.FlipVertical ? -1f : 1f);
-                }
-
-                if (slot.QuarterTurns != 0)
-                {
-                    canvas.RotateDegrees(slot.QuarterTurns * 90f);
-                }
-
-                var drawRect = SKRect.Create(
-                    -(float)(logicalSlotW * 0.5),
-                    -(float)(logicalSlotH * 0.5),
-                    (float)logicalSlotW,
-                    (float)logicalSlotH);
-
-                using var paint = new SKPaint
-                {
-                    IsAntialias = filtered.FilterQuality != SKFilterQuality.None,
-                    FilterQuality = filtered.FilterQuality,
-                    ColorFilter = filtered.ColorFilter,
-                    ImageFilter = filtered.ImageFilter,
-                };
-                canvas.DrawImage(filtered.Image, filtered.SourceRect, drawRect, paint);
-            }
-            finally
+        if (slot.AssignedAssetId is { IsEmpty: false } assetId)
+        {
+            using AssetImageLease lease = _assetProvider.AcquireImage(assetId, qualityMode);
+            if (lease.Image is not null)
             {
-                canvas.RestoreToCount(clipSave);
+                bool swapsSlotAxes = slot.QuarterTurns is 1 or 3;
+                double logicalSlotW = swapsSlotAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
+                double logicalSlotH = swapsSlotAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+
+                bool useContain = slot.FitMode == CollageFitMode.Contain && slot.EffectiveCrop.Zoom <= 1.0001;
+                SKRect srcRect = useContain
+                    ? SKRect.Create(0f, 0f, lease.Image.Width, lease.Image.Height)
+                    : CropViewportMath.ComputeCoverSourceRect(
+                        lease.Image.Width,
+                        lease.Image.Height,
+                        logicalSlotW,
+                        logicalSlotH,
+                        slot.EffectiveCrop);
+
+                SKRect drawRect = useContain
+                    ? CropViewportMath.ComputeContainDestRect(lease.Image.Width, lease.Image.Height, logicalSlotW, logicalSlotH)
+                    : SKRect.Create(
+                        -(float)(logicalSlotW * 0.5),
+                        -(float)(logicalSlotH * 0.5),
+                        (float)logicalSlotW,
+                        (float)logicalSlotH);
+
+                using ImageFilterPipeline filtered = ImageFilterPipeline.Prepare(
+                    lease.Image,
+                    srcRect,
+                    drawRect.Width,
+                    drawRect.Height,
+                    dpi,
+                    slot.EffectiveFilters);
+
+                int clipSave = canvas.Save();
+                try
+                {
+                    canvas.ClipPath(maskPath, SKClipOperation.Intersect, antialias: true);
+
+                    float cx = destRect.MidX;
+                    float cy = destRect.MidY;
+                    canvas.Translate(cx, cy);
+                    if (slot.FlipHorizontal || slot.FlipVertical)
+                    {
+                        canvas.Scale(slot.FlipHorizontal ? -1f : 1f, slot.FlipVertical ? -1f : 1f);
+                    }
+
+                    if (slot.QuarterTurns != 0)
+                    {
+                        canvas.RotateDegrees(slot.QuarterTurns * 90f);
+                    }
+
+                    using var paint = new SKPaint
+                    {
+                        IsAntialias = filtered.FilterQuality != SKFilterQuality.None,
+                        FilterQuality = filtered.FilterQuality,
+                        ColorFilter = filtered.ColorFilter,
+                        ImageFilter = filtered.ImageFilter,
+                    };
+                    canvas.DrawImage(filtered.Image, filtered.SourceRect, drawRect, paint);
+                }
+                finally
+                {
+                    canvas.RestoreToCount(clipSave);
+                }
             }
         }
 
@@ -238,6 +275,36 @@ public sealed class SceneRenderer
                 IsAntialias = true,
             };
             canvas.DrawPath(maskPath, borderPaint);
+        }
+    }
+
+    private static void DrawCollagePrintCutGuides(SKCanvas canvas, System.Collections.Immutable.ImmutableArray<CollageSlot> slots)
+    {
+        using var paint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            Color = new SKColor(120, 132, 148, 190),
+            StrokeWidth = 0.14f,
+            IsAntialias = false,
+        };
+
+        foreach (CollageSlot slot in slots)
+        {
+            RectMm b = slot.BoundsMm;
+            float l = (float)b.X;
+            float t = (float)b.Y;
+            float r = (float)b.Right;
+            float bm = (float)b.Bottom;
+            float tick = (float)Math.Clamp(Math.Min(b.Width, b.Height) * 0.12, 1.2, 3.2);
+
+            canvas.DrawLine(l, t + tick, l, t, paint);
+            canvas.DrawLine(l, t, l + tick, t, paint);
+            canvas.DrawLine(r - tick, t, r, t, paint);
+            canvas.DrawLine(r, t, r, t + tick, paint);
+            canvas.DrawLine(l, bm - tick, l, bm, paint);
+            canvas.DrawLine(l, bm, l + tick, bm, paint);
+            canvas.DrawLine(r - tick, bm, r, bm, paint);
+            canvas.DrawLine(r, bm, r, bm - tick, paint);
         }
     }
 
@@ -341,23 +408,9 @@ public sealed class SceneRenderer
                                 shape.BoundsMm.Width,
                                 shape.BoundsMm.Height,
                                 dpi,
-                                ImageFilterSpec.None);
+                                imgFill.EffectiveFilters);
 
-                            int clipSave = canvas.Save();
-                            try
-                            {
-                                canvas.ClipPath(path, SKClipOperation.Intersect, antialias: true);
-                                using var imgPaint = new SKPaint
-                                {
-                                    IsAntialias = true,
-                                    FilterQuality = filtered.FilterQuality,
-                                };
-                                canvas.DrawImage(filtered.Image, filtered.SourceRect, rect, imgPaint);
-                            }
-                            finally
-                            {
-                                canvas.RestoreToCount(clipSave);
-                            }
+                            DrawClippedImage(canvas, path, rect, filtered, imgFill.FlipHorizontal, imgFill.FlipVertical);
                         }
 
                         break;
@@ -407,23 +460,7 @@ public sealed class SceneRenderer
                 dpi,
                 imageNode.EffectiveFilters);
 
-            int clipSave = canvas.Save();
-            try
-            {
-                canvas.ClipPath(maskPath, SKClipOperation.Intersect, antialias: true);
-                using var imagePaint = new SKPaint
-                {
-                    IsAntialias = filtered.FilterQuality != SKFilterQuality.None,
-                    FilterQuality = filtered.FilterQuality,
-                    ColorFilter = filtered.ColorFilter,
-                    ImageFilter = filtered.ImageFilter,
-                };
-                canvas.DrawImage(filtered.Image, filtered.SourceRect, destRect, imagePaint);
-            }
-            finally
-            {
-                canvas.RestoreToCount(clipSave);
-            }
+            DrawClippedImage(canvas, maskPath, destRect, filtered, imageNode.FlipHorizontal, imageNode.FlipVertical);
         }
 
         if (imageNode.Border is { WidthMm: > 0.0 } border && border.Color.A > 0)
@@ -442,6 +479,45 @@ public sealed class SceneRenderer
         if (imageNode.Shadow is { Color.A: > 0 } shadow)
         {
             DrawOuterDropShadow(canvas, maskPath, shadow);
+        }
+    }
+
+    private static void DrawClippedImage(
+        SKCanvas canvas,
+        SKPath clipPath,
+        SKRect destRect,
+        ImageFilterPipeline filtered,
+        bool flipHorizontal,
+        bool flipVertical)
+    {
+        int clipSave = canvas.Save();
+        try
+        {
+            canvas.ClipPath(clipPath, SKClipOperation.Intersect, antialias: true);
+            SKRect drawRect = destRect;
+            if (flipHorizontal || flipVertical)
+            {
+                canvas.Translate(destRect.MidX, destRect.MidY);
+                canvas.Scale(flipHorizontal ? -1f : 1f, flipVertical ? -1f : 1f);
+                drawRect = SKRect.Create(
+                    -(destRect.Width * 0.5f),
+                    -(destRect.Height * 0.5f),
+                    destRect.Width,
+                    destRect.Height);
+            }
+
+            using var imagePaint = new SKPaint
+            {
+                IsAntialias = filtered.FilterQuality != SKFilterQuality.None,
+                FilterQuality = filtered.FilterQuality,
+                ColorFilter = filtered.ColorFilter,
+                ImageFilter = filtered.ImageFilter,
+            };
+            canvas.DrawImage(filtered.Image, filtered.SourceRect, drawRect, imagePaint);
+        }
+        finally
+        {
+            canvas.RestoreToCount(clipSave);
         }
     }
 
@@ -494,6 +570,16 @@ public sealed class SceneRenderer
         }
     }
 
+    /// <summary>Whether the shaped text (not its decorations) exceeds an active straight text frame.</summary>
+    public bool HasTextOverflow(TextNode node) => node.WrapToFrame && node.Curve is not { Kind: not TextCurveKind.None } &&
+        !string.IsNullOrEmpty(node.Text) && GetStraightLayout(node).HasOverflow;
+
+    private StraightTextLayout GetStraightLayout(TextNode node) => node.WrapToFrame
+        ? _wrappedLayouts.GetValue(node, CreateStraightLayout)
+        : CreateStraightLayout(node);
+
+    private StraightTextLayout CreateStraightLayout(TextNode node) => StraightTextLayout.Create(node, _shaper);
+
     private void DrawTextNode(SKCanvas canvas, TextNode textNode)
     {
         if (string.IsNullOrWhiteSpace(textNode.Text))
@@ -514,74 +600,34 @@ public sealed class SceneRenderer
             return;
         }
 
-        double fontSizeMm = DomainMath.PtToMm(textNode.FontSizePt);
-        string[] lines = textNode.Text.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
-        float lineStepMm = (float)(fontSizeMm * textNode.LineHeight);
-
-        var lineBlobs = new List<(SKTextBlob Blob, float WidthMm, float AscentMm, float DescentMm)>(lines.Length);
-        float maxLineWidth = 0f;
-        float firstAscent = 0f;
-        float lastDescent = 0f;
-
-        float currentTop = (float)textNode.BoundsMm.Y;
-        foreach (string line in lines)
+        StraightTextLayout layout = GetStraightLayout(textNode);
+        if (textNode.WrapToFrame)
         {
-            ShapedLineResult shaped = _shaper.ShapeLine(
-                line,
-                textNode.FontFamily,
-                textNode.FontWeight,
-                fontSizeMm,
-                textNode.Direction,
-                textNode.LetterSpacingEm);
-
-            if (lineBlobs.Count == 0)
-            {
-                firstAscent = shaped.AscentMm;
-            }
-
-            lastDescent = shaped.DescentMm;
-            maxLineWidth = Math.Max(maxLineWidth, shaped.TotalAdvanceMm);
-
-            float baselineY = currentTop + shaped.AscentMm;
-            float originX = textNode.Alignment switch
-            {
-                TextAlignmentKind.Right => (float)textNode.BoundsMm.Right - shaped.TotalAdvanceMm,
-                TextAlignmentKind.Center => (float)textNode.BoundsMm.X + (((float)textNode.BoundsMm.Width - shaped.TotalAdvanceMm) * 0.5f),
-                _ => (float)textNode.BoundsMm.X,
-            };
-
-            SKTextBlob? blob = _shaper.BuildTextBlob(
-                shaped,
-                textNode.FontFamily,
-                textNode.FontWeight,
-                fontSizeMm,
-                originX,
-                baselineY);
-
-            if (blob is not null)
-            {
-                lineBlobs.Add((blob, shaped.TotalAdvanceMm, shaped.AscentMm, shaped.DescentMm));
-            }
-
-            currentTop += lineStepMm;
+            // RenderNode saves/restores the already rotated canvas. Clip *before* all effects.
+            canvas.ClipRect(ToSkRect(textNode.BoundsMm), SKClipOperation.Intersect, antialias: true);
         }
 
+        var lineBlobs = new List<SKTextBlob>(layout.Lines.Length);
         try
         {
+            foreach (StraightTextLayout.Line line in layout.Lines)
+            {
+                SKTextBlob? blob = _shaper.BuildTextBlob(line.Shape, textNode.FontFamily, textNode.FontWeight,
+                    layout.FontSizeMm, line.OriginXMm, line.BaselineYMm);
+                if (blob is not null)
+                {
+                    lineBlobs.Add(blob);
+                }
+            }
+
             TextEffectSpec effects = textNode.EffectiveEffects;
 
             if (effects.PillBackgroundColor is { A: > 0 } pillBg && lineBlobs.Count > 0)
             {
                 float pad = (float)effects.PillPaddingMm;
-                float pillWidth = maxLineWidth + (pad * 2f);
-                float pillX = textNode.Alignment switch
-                {
-                    TextAlignmentKind.Right => (float)textNode.BoundsMm.Right - maxLineWidth - pad,
-                    TextAlignmentKind.Center => (float)textNode.BoundsMm.X + (((float)textNode.BoundsMm.Width - maxLineWidth) * 0.5f) - pad,
-                    _ => (float)textNode.BoundsMm.X - pad,
-                };
-                float totalTextHeight = ((lines.Length - 1) * lineStepMm) + firstAscent + lastDescent;
-                var pillRect = SKRect.Create(pillX, (float)textNode.BoundsMm.Y - pad, pillWidth, totalTextHeight + (pad * 2f));
+                float pillWidth = layout.WidthMm + (pad * 2f);
+                float pillX = StraightTextLayout.AlignedX(textNode, layout.WidthMm) - pad;
+                var pillRect = SKRect.Create(pillX, (float)textNode.BoundsMm.Y - pad, pillWidth, layout.HeightMm + (pad * 2f));
                 float radius = (float)effects.PillCornerRadiusMm;
                 using var pillPaint = new SKPaint
                 {
@@ -603,7 +649,7 @@ public sealed class SceneRenderer
                     IsAntialias = true,
                     ImageFilter = blur,
                 };
-                foreach ((SKTextBlob blob, _, _, _) in lineBlobs)
+                foreach (SKTextBlob blob in lineBlobs)
                 {
                     canvas.DrawText(blob, (float)shadow.OffsetXMm, (float)shadow.OffsetYMm, shadowPaint);
                 }
@@ -619,20 +665,20 @@ public sealed class SceneRenderer
                     StrokeJoin = SKStrokeJoin.Round,
                     IsAntialias = true,
                 };
-                foreach ((SKTextBlob blob, _, _, _) in lineBlobs)
+                foreach (SKTextBlob blob in lineBlobs)
                 {
                     canvas.DrawText(blob, 0f, 0f, outlinePaint);
                 }
             }
 
-            foreach ((SKTextBlob blob, _, _, _) in lineBlobs)
+            foreach (SKTextBlob blob in lineBlobs)
             {
                 canvas.DrawText(blob, 0f, 0f, textPaint);
             }
         }
         finally
         {
-            foreach ((SKTextBlob blob, _, _, _) in lineBlobs)
+            foreach (SKTextBlob blob in lineBlobs)
             {
                 blob.Dispose();
             }

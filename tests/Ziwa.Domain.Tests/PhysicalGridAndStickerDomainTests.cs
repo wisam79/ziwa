@@ -82,6 +82,23 @@ public sealed class PhysicalGridAndStickerDomainTests
         var page = new PageModel(PageId.New(), "شيت", 101.6, 152.4, 0, 3, new SolidBackground(ColorRgba.White), [], reflowed);
         var doc = new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [page], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
         Assert.True(SchemaValidator.ValidateDocument(doc).IsValid);
+
+        // Creative hero mixed preset in FitGridToPaper expands proportionally to fill the page
+        ImmutableArray<RectMm> heroRects = PhysicalGridBuilder.BuildSlotRects(148.0, 210.0, CollagePresets.CreativeHeroTop1x2);
+        Assert.Equal(3, heroRects.Length);
+        Assert.True(heroRects[0].Width > heroRects[1].Width);
+        Assert.True(heroRects[2].Bottom > 180.0);
+
+        // ComputeMaxFittingSpec maximizes sheet yield with physical size preserved
+        CollageGridSpec packedA4 = PhysicalGridBuilder.ComputeMaxFittingSpec(210.0, 297.0, CollagePresets.IdOfficial40x60, allowCellTranspose: true);
+        Assert.Equal(18, packedA4.Rows * packedA4.Columns);
+        ImmutableArray<RectMm> packedRects = PhysicalGridBuilder.BuildSlotRects(210.0, 297.0, packedA4);
+        Assert.Equal(18, packedRects.Length);
+        Assert.All(packedRects, r =>
+        {
+            Assert.Equal(60.0, r.Width, precision: 6);
+            Assert.Equal(40.0, r.Height, precision: 6);
+        });
     }
 
     [Fact]

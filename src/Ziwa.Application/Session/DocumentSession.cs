@@ -26,6 +26,7 @@ public sealed class DocumentSession
     public ImmutableArray<NodeId> SelectedNodeIds { get; private set; } = [];
     public SlotId? SelectedCollageSlotId { get; private set; }
     public NodeId? ActiveCropNodeId { get; private set; }
+    public SlotId? ActiveCropSlotId { get; private set; }
     public NodeId? ActiveTextEditNodeId { get; private set; }
     public NodeId? EditingStickerNodeId { get; private set; }
 
@@ -142,6 +143,7 @@ public sealed class DocumentSession
         SelectedNodeIds = [];
         SelectedCollageSlotId = null;
         ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         ActiveTextEditNodeId = null;
         EditingStickerNodeId = null;
         _history.Clear();
@@ -201,6 +203,7 @@ public sealed class DocumentSession
 
         SelectedNodeIds = filtered;
         SelectedCollageSlotId = null;
+        ActiveCropSlotId = null;
         if (ActiveCropNodeId is { } cropId && !filtered.Contains(cropId))
         {
             ActiveCropNodeId = null;
@@ -237,6 +240,11 @@ public sealed class DocumentSession
 
         SelectedNodeIds = [];
         ActiveCropNodeId = null;
+        if (ActiveCropSlotId != slotId)
+        {
+            ActiveCropSlotId = null;
+        }
+
         ActiveTextEditNodeId = null;
         EditingStickerNodeId = null;
         SelectedCollageSlotId = slotId;
@@ -256,6 +264,7 @@ public sealed class DocumentSession
             SelectedNodeIds = [id];
             SelectedCollageSlotId = null;
             ActiveCropNodeId = null;
+            ActiveCropSlotId = null;
             ActiveTextEditNodeId = null;
             EditingStickerNodeId = id;
             SessionChanged?.Invoke();
@@ -274,6 +283,7 @@ public sealed class DocumentSession
         if (SelectedNodeIds.IsDefaultOrEmpty &&
             SelectedCollageSlotId is null &&
             ActiveCropNodeId is null &&
+            ActiveCropSlotId is null &&
             ActiveTextEditNodeId is null &&
             EditingStickerNodeId is null)
         {
@@ -283,6 +293,7 @@ public sealed class DocumentSession
         SelectedNodeIds = [];
         SelectedCollageSlotId = null;
         ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         ActiveTextEditNodeId = null;
         EditingStickerNodeId = null;
         SessionChanged?.Invoke();
@@ -291,36 +302,63 @@ public sealed class DocumentSession
     public void EnterCropMode(NodeId imageNodeId)
     {
         SceneNode? node = EffectiveDocument.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
-        if (node is not ImageNode || node.IsLocked)
+        if (node is null || node.IsLocked || !node.IsVisible)
+        {
+            return;
+        }
+
+        if (node is not (ImageNode or ShapeNode { Fill: ImageShapeFill }))
         {
             return;
         }
 
         SelectedNodeIds = [imageNodeId];
+        SelectedCollageSlotId = null;
         ActiveCropNodeId = imageNodeId;
+        ActiveCropSlotId = null;
         ActiveTextEditNodeId = null;
         BeginInteraction("قص الصورة الموضعي");
     }
 
+    public void EnterSlotCropMode(SlotId slotId)
+    {
+        Domain.Collage.CollageSlot? slot = EffectiveDocument.ActivePage.CollageLayout?.Slots
+            .FirstOrDefault(s => s.Id == slotId);
+        if (slot is null || slot.AssignedAssetId is not { IsEmpty: false })
+        {
+            return;
+        }
+
+        SelectedNodeIds = [];
+        SelectedCollageSlotId = slotId;
+        ActiveCropNodeId = null;
+        ActiveCropSlotId = slotId;
+        ActiveTextEditNodeId = null;
+        EditingStickerNodeId = null;
+        BeginInteraction("قص وتأطير خانة الكولاج");
+    }
+
     public bool CommitCropMode()
     {
-        if (ActiveCropNodeId is null)
+        if (ActiveCropNodeId is null && ActiveCropSlotId is null)
         {
             return false;
         }
 
         ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         return CommitInteraction();
     }
 
     public void ExitCropMode(bool cancel = true)
     {
-        if (ActiveCropNodeId is null)
+        if (ActiveCropNodeId is null && ActiveCropSlotId is null)
         {
             return;
         }
 
         ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         if (cancel)
         {
             CancelInteraction();
@@ -342,6 +380,7 @@ public sealed class DocumentSession
         SelectedNodeIds = [textNodeId];
         ActiveTextEditNodeId = textNodeId;
         ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         SessionChanged?.Invoke();
     }
 
@@ -464,6 +503,12 @@ public sealed class DocumentSession
             EffectiveDocument.ActivePage.CollageLayout?.Slots.Any(s => s.Id == slotId) != true)
         {
             SelectedCollageSlotId = null;
+        }
+
+        if (ActiveCropSlotId is { } activeSlotId &&
+            EffectiveDocument.ActivePage.CollageLayout?.Slots.Any(s => s.Id == activeSlotId && s.AssignedAssetId is { IsEmpty: false }) != true)
+        {
+            ActiveCropSlotId = null;
         }
     }
 

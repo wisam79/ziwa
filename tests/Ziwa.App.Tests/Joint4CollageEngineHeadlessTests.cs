@@ -1,15 +1,26 @@
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using SkiaSharp;
 using Xunit;
+using Ziwa.App.Controls;
 using Ziwa.App.ViewModels;
 using Ziwa.App.Views;
+using Ziwa.App.Views.Inspector;
 using Ziwa.Application.Collage;
+using Ziwa.Application.Commands;
 using Ziwa.Application.Persistence;
 using Ziwa.Domain.Collage;
+using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 using Ziwa.Domain.Validation;
+using Ziwa.Rendering.Assets;
 
 namespace Ziwa.App.Tests;
 
@@ -156,5 +167,139 @@ public sealed class Joint4CollageEngineHeadlessTests
                 Directory.Delete(tempRoot, recursive: true);
             }
         }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(960, 640, false)]
+    [InlineData(1360, 860, true)]
+    public async Task CollageProStudio_EnableAutoPackSlotCropBackgroundContainOverflowPagesAndConvert_RenderCleanly(
+        int width,
+        int height,
+        bool dark)
+    {
+        var app = global::Avalonia.Application.Current!;
+        ThemeVariant? previousTheme = app.RequestedThemeVariant;
+        string tempRoot = Path.Combine(Path.GetTempPath(), "ziwa-collage-pro-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
+                storageOptions: new ProjectStorageOptions(tempRoot));
+            MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+            var assets = sp.GetRequiredService<AssetStore>();
+            var window = new MainWindow
+            {
+                DataContext = vm,
+                Width = width,
+                Height = height,
+                RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light,
+            };
+            try
+            {
+                window.Show();
+                InspectorUi.Layout(window);
+
+                // Enable collage directly on the active Freeform page
+                Assert.False(vm.IsCollageMode);
+                vm.SelectedCollagePresetOption = vm.AvailableCollagePresetOptions.First(p => p.PresetId == "id-35x45");
+                vm.EnableCollageOnPageCommand.Execute(null);
+                Assert.True(vm.IsCollageMode);
+
+                // Auto-pack maximizes physical slots on the active sheet (148x210mm A5: 6 -> 12 of 35x45mm)
+                vm.AutoPackCollageSheetCommand.Execute(null);
+                Assert.Equal(12, vm.ActivePage.CollageLayout!.Slots.Length);
+
+                // Register 2 raster assets & enqueue enough to trigger overflow multi-page distribution later
+                AssetId photoA = RegisterSolidAsset(assets, 240, 320, SKColors.SteelBlue);
+                AssetId photoB = RegisterSolidAsset(assets, 320, 180, SKColors.SeaGreen);
+                SlotId slot0Id = vm.ActivePage.CollageLayout!.Slots[0].Id;
+                SlotId slot1Id = vm.ActivePage.CollageLayout!.Slots[1].Id;
+
+                vm.Session.SelectCollageSlot(slot0Id);
+                vm.Session.ApplyCommand("تعيين صورة", d => CollageOperations.AssignAssetToSlot(d, slot0Id, photoA));
+                vm.CollageShowPrintCutGuides = true;
+
+                // Apply Contain fit, preset official blue background, shadow, and test Inspector controls visibility
+                vm.SetSelectedSlotContainModeCommand.Execute(null);
+                vm.SetSlotPresetBlueBgCommand.Execute(null);
+                vm.CollageSlotHasShadow = true;
+                InspectorUi.Layout(window);
+
+                var props = InspectorUi.Visible<InspectorPropertiesView>(window);
+                var slotCard = InspectorUi.Visible<StudioCard>(props, "CollageSlotQuickActionsCard");
+                var frameCard = InspectorUi.Visible<StudioCard>(props, "CollageSlotFrameCard");
+                slotCard.BringIntoView();
+                frameCard.BringIntoView();
+                InspectorUi.Layout(window);
+
+                CollageSlot styledSlot0 = vm.ActivePage.CollageLayout!.Slots[0];
+                Assert.Equal(CollageFitMode.Contain, styledSlot0.FitMode);
+                Assert.NotNull(styledSlot0.BackgroundColor);
+                Assert.NotNull(styledSlot0.Shadow);
+
+                // Copy slot 0 & paste into slot 1 via unified Ctrl+C / Ctrl+V commands
+                Assert.True(await vm.CommandRegistry.TryExecuteAsync(new CommandId("edit.copy")));
+                vm.Session.SelectCollageSlot(slot1Id);
+                Assert.True(await vm.CommandRegistry.TryExecuteAsync(new CommandId("edit.paste")));
+                Assert.Equal(photoA, vm.ActivePage.CollageLayout!.Slots[1].AssignedAssetId);
+
+                // Switch to Cover and enter interactive Slot Crop mode with Zoom + Arrow key pan + ghost overlay frame
+                vm.SetSelectedSlotCoverModeCommand.Execute(null);
+                vm.Session.SelectCollageSlot(slot0Id);
+                vm.EnterSelectedCropModeCommand.Execute(null);
+                Assert.True(vm.IsCropModeActive);
+                Assert.Equal(slot0Id, vm.Session.ActiveCropSlotId);
+                vm.ZoomInCropCommand.Execute(null);
+                SkiaViewportHost host = InspectorUi.Visible<SkiaViewportHost>(window);
+                Assert.True(host.Focus());
+                window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+                window.KeyReleaseQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.None);
+                InspectorUi.Layout(window);
+
+                using WriteableBitmap? cropFrame = window.CaptureRenderedFrame();
+                Assert.NotNull(cropFrame);
+
+                vm.ApplyCropModeCommand.Execute(null);
+                Assert.False(vm.IsCropModeActive);
+                CollageSlot croppedSlot = vm.ActivePage.CollageLayout!.Slots[0];
+                Assert.True(croppedSlot.EffectiveCrop.Zoom > 1.0);
+                Assert.True(Math.Abs(croppedSlot.EffectiveCrop.PanX) > 0.001);
+
+                // Overflow distribution across pages on a 2x2 grid
+                CollageGridSpec compact2x2 = CollagePresets.Custom2x2Fit;
+                vm.Session.ApplyCommand("شبكة 2x2", d =>
+                {
+                    ZiwaDocument resized = CollageOperations.EnableOrUpdateCollageSpec(d, compact2x2);
+                    return CollageOperations.EnqueuePendingAssets(resized, [photoB, photoA, photoB, photoA]);
+                });
+                vm.DistributePendingAcrossPagesCommand.Execute(null);
+                Assert.Equal(2, vm.Document.Pages.Length);
+
+                // Convert collage back to Freeform nodes cleanly
+                vm.ConvertCollageToFreeformCommand.Execute(null);
+                Assert.False(vm.IsCollageMode);
+                Assert.True(vm.ActivePage.Nodes.OfType<ImageNode>().Count() >= 2);
+            }
+            finally
+            {
+                app.RequestedThemeVariant = previousTheme;
+                window.Close();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
+    }
+
+    private static AssetId RegisterSolidAsset(AssetStore assets, int w, int h, SKColor color)
+    {
+        using var bmp = new SKBitmap(w, h);
+        bmp.Erase(color);
+        using SKData data = bmp.Encode(SKEncodedImageFormat.Png, 100);
+        return assets.RegisterAsset(data.ToArray());
     }
 }

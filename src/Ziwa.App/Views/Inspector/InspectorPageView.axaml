@@ -86,6 +86,33 @@
         </StackPanel>
       </controls:StudioCard>
 
+      <controls:StudioCard x:Name="EnableCollageCard"
+                           IsVisible="{Binding !IsCollageMode}"
+                           Header="تخطيط الكولاج على الصفحة"
+                           Subtitle="حوّل الصفحة الحالية إلى شبكة كولاج أو شيت صور هوية مع حفظ العناصر الحرة">
+        <StackPanel Spacing="8">
+          <ComboBox x:Name="InactiveCollagePresetComboBox"
+                    ItemsSource="{Binding AvailableCollagePresetOptions}"
+                    SelectedItem="{Binding SelectedCollagePresetOption}"
+                    HorizontalAlignment="Stretch"
+                    ToolTip.Tip="اختيار قالب الكولاج قبل التفعيل"
+                    AutomationProperties.Name="اختيار قالب الكولاج">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:CollagePresetOption">
+                <TextBlock Text="{Binding TitleAr}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button x:Name="EnableCollageOnPageButton"
+                  Classes="studioPrimary"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding EnableCollageOnPageCommand}"
+                  ToolTip.Tip="تفعيل شبكة الكولاج على هذه الصفحة"
+                  AutomationProperties.Name="تفعيل شبكة الكولاج"
+                  Content="تفعيل شبكة الكولاج" />
+        </StackPanel>
+      </controls:StudioCard>
+
       <controls:StudioCard IsVisible="{Binding IsCollageMode}"
                            Header="شبكة الكولاج"
                            Subtitle="{Binding CollageSheetSummaryText}">
@@ -163,12 +190,32 @@
             <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="الفجوة" Unit="مم"
                                         Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
                                         Value="{Binding CollageGapInputMm}"
-                                        ToolTip.Tip="المسافة بين خانات الكولاج بالمليمتر" AccessibleName="فجوة الكولاج" />
+                                        ToolTip.Tip="المسافة الأفقية (والموحدة عند الربط) بين الخانات بالمليمتر" AccessibleName="فجوة الكولاج" />
             <controls:StudioNumberField Grid.Row="1" Grid.Column="2" Label="الهامش" Unit="مم"
                                         Minimum="0" Maximum="30" Increment="0.5" FormatString="0.#"
                                         Value="{Binding CollageMarginInputMm}"
                                         ToolTip.Tip="هامش شبكة الكولاج الخارجي بالمليمتر" AccessibleName="هامش الكولاج" />
           </Grid>
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding !IsCollageGapLinked}">
+            <TextBlock Grid.Column="0" Text="فجوة رأسية:" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <controls:StudioNumberField Grid.Column="1" Grid.ColumnSpan="2" Unit="مم"
+                                        Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
+                                        Value="{Binding CollageGapYInputMm}"
+                                        ToolTip.Tip="المسافة الرأسية المستقلة بين الصفوف بالمليمتر"
+                                        AccessibleName="فجوة الكولاج الرأسية" />
+          </Grid>
+          <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="4">
+            <CheckBox x:Name="LinkCollageGapsCheckBox"
+                      IsChecked="{Binding IsCollageGapLinked}"
+                      ToolTip.Tip="توحيد الفجوة الأفقية والرأسية معاً"
+                      AutomationProperties.Name="توحيد الفجوات"
+                      Content="توحيد الفجوات" />
+            <CheckBox x:Name="CollagePrintCutGuidesCheckBox"
+                      IsChecked="{Binding CollageShowPrintCutGuides}"
+                      ToolTip.Tip="إدراج علامات قص دقيقة لخانات الشيت عند التصدير والطباعة"
+                      AutomationProperties.Name="طباعة علامات قص الخانات"
+                      Content="علامات قص مطبوعة" />
+          </WrapPanel>
           <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
             <Button x:Name="ApplyCollageGridButton"
                     Classes="studioPrimary"
@@ -176,12 +223,31 @@
                     ToolTip.Tip="تحديث صفوف وأعمدة ومقاس وفجوات شبكة الكولاج"
                     AutomationProperties.Name="تطبيق شبكة الكولاج"
                     Content="تطبيق الشبكة" />
+            <Button x:Name="AutoPackCollageButton"
+                    Classes="studioSubtle"
+                    Command="{Binding AutoPackCollageSheetCommand}"
+                    ToolTip.Tip="حساب أقصى عدد صور يتسع على مقاس الورقة الحالية بالمليمتر"
+                    AutomationProperties.Name="أقصى تعبئة للورقة"
+                    Content="أقصى تعبئة" />
+            <Button x:Name="TransposeCollageButton"
+                    Classes="studioSubtle"
+                    Command="{Binding TransposeCollageGridCommand}"
+                    ToolTip.Tip="عكس الصفوف والأعمدة وأبعاد الخلية"
+                    AutomationProperties.Name="عكس الصفوف والأعمدة"
+                    Content="عكس الشبكة" />
             <Button x:Name="ToggleAutoRepeatButton"
                     Classes="studioSubtle"
                     Command="{Binding ToggleAutoRepeatCommand}"
                     ToolTip.Tip="تفعيل أو إيقاف تكرار صورة الهوية على كامل الشيت"
                     AutomationProperties.Name="تكرار صورة الهوية"
                     Content="{Binding AutoRepeatToggleText}" />
+            <Button x:Name="ShuffleCollageButton"
+                    Classes="studioSubtle"
+                    Command="{Binding ShuffleCollageSlotsCommand}"
+                    IsVisible="{Binding CanShuffleCollage}"
+                    ToolTip.Tip="إعادة خلط وترتيب الصور بين الخانات الممتلئة"
+                    AutomationProperties.Name="خلط صور الكولاج"
+                    Content="خلط الصور" />
             <Button x:Name="ClearAllCollageSlotsButton"
                     Classes="studioDestructive"
                     Command="{Binding ClearAllCollageSlotsCommand}"
@@ -189,15 +255,43 @@
                     AutomationProperties.Name="تفريغ كل الخانات"
                     Content="تفريغ الكل" />
           </WrapPanel>
-          <StackPanel Spacing="4" IsVisible="{Binding HasPendingCollageAssets}">
-            <TextBlock Text="{Binding CollagePendingBadgeText}" FontSize="11" Foreground="{DynamicResource ZiwaInfoBrush}" />
-            <Button x:Name="DistributePendingCollageButton"
+          <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+            <Button x:Name="ConvertCollageToFreeformButton"
                     Classes="studioSubtle"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding AutoDistributePendingCollageAssetsCommand}"
-                    ToolTip.Tip="توزيع الصور المنتظرة تلقائياً في الخانات الشاغرة"
-                    AutomationProperties.Name="توزيع الصور المنتظرة"
-                    Content="توزيع الصور المنتظرة" />
+                    Command="{Binding ConvertCollageToFreeformCommand}"
+                    IsVisible="{Binding CanConvertOrShuffleCollage}"
+                    ToolTip.Tip="تحويل الصور داخل خانات الكولاج إلى عناصر حرة قابلة للتحريك"
+                    AutomationProperties.Name="تحويل لعناصر حرة"
+                    Content="تحويل لعناصر حرة" />
+            <Button x:Name="DisableCollageGridButton"
+                    Classes="studioSubtle"
+                    Command="{Binding DisableCollageGridCommand}"
+                    ToolTip.Tip="إزالة شبكة الكولاج والعودة للوضع الحر"
+                    AutomationProperties.Name="إلغاء شبكة الكولاج"
+                    Content="إلغاء الشبكة" />
+          </WrapPanel>
+          <StackPanel Spacing="6" IsVisible="{Binding HasPendingCollageAssets}">
+            <TextBlock Text="{Binding CollagePendingBadgeText}" FontSize="11" Foreground="{DynamicResource ZiwaInfoBrush}" />
+            <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+              <Button x:Name="DistributePendingCollageButton"
+                      Classes="studioSubtle"
+                      Command="{Binding AutoDistributePendingCollageAssetsCommand}"
+                      ToolTip.Tip="توزيع الصور المنتظرة تلقائياً في الخانات الشاغرة"
+                      AutomationProperties.Name="توزيع الصور المنتظرة"
+                      Content="توزيع الصور المنتظرة" />
+              <Button x:Name="DistributePendingAcrossPagesButton"
+                      Classes="studioPrimary"
+                      Command="{Binding DistributePendingAcrossPagesCommand}"
+                      ToolTip.Tip="تعبئة الخانات المتاحة وإنشاء صفحات إضافية بنفس الشبكة للصور المتبقية"
+                      AutomationProperties.Name="توزيع الفائض على صفحات جديدة"
+                      Content="صفحات إضافية للبقية" />
+              <Button x:Name="ClearPendingCollageButton"
+                      Classes="studioSubtle"
+                      Command="{Binding ClearPendingCollageAssetsCommand}"
+                      ToolTip.Tip="مسح الصور المنتظرة في القائمة"
+                      AutomationProperties.Name="مسح قائمة الانتظار"
+                      Content="مسح الانتظار" />
+            </WrapPanel>
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>

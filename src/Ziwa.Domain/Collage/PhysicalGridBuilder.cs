@@ -66,13 +66,90 @@ public static class CollagePresets
         GapYMm: 4.0,
         MarginMm: 6.0);
 
+    public static readonly CollageGridSpec IdArab30x40 = new(
+        PresetId: "id-30x40",
+        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
+        Rows: 3,
+        Columns: 3,
+        CellWidthMm: 30.0,
+        CellHeightMm: 40.0,
+        GapXMm: 3.0,
+        GapYMm: 3.0,
+        MarginMm: 4.0);
+
+    public static readonly CollageGridSpec IdCardFrontBackCr80 = new(
+        PresetId: "cr80-front-back",
+        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
+        Rows: 2,
+        Columns: 1,
+        CellWidthMm: 85.6,
+        CellHeightMm: 54.0,
+        GapXMm: 4.0,
+        GapYMm: 6.0,
+        MarginMm: 6.0);
+
+    public static readonly CollageGridSpec WalletPhotos60x90 = new(
+        PresetId: "wallet-60x90",
+        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
+        Rows: 2,
+        Columns: 2,
+        CellWidthMm: 60.0,
+        CellHeightMm: 90.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 5.0);
+
+    public static readonly CollageGridSpec Custom3x3Fit = new(
+        PresetId: "grid-3x3-fit",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 3,
+        Columns: 3,
+        CellWidthMm: 40.0,
+        CellHeightMm: 40.0,
+        GapXMm: 3.0,
+        GapYMm: 3.0,
+        MarginMm: 5.0);
+
+    public static readonly CollageGridSpec CreativeHeroTop1x2 = new(
+        PresetId: "hero-top-1-2",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 2,
+        Columns: 2,
+        CellWidthMm: 45.0,
+        CellHeightMm: 45.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0,
+        MixedBands:
+        [
+            new MixedRowBandSpec(Columns: 1, CellWidthMm: 90.0, CellHeightMm: 60.0, Rows: 1),
+            new MixedRowBandSpec(Columns: 2, CellWidthMm: 45.0, CellHeightMm: 45.0, Rows: 1),
+        ]);
+
+    public static readonly CollageGridSpec CreativeTriptych3x1 = new(
+        PresetId: "triptych-3x1",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 1,
+        Columns: 3,
+        CellWidthMm: 45.0,
+        CellHeightMm: 90.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0);
+
     public static ImmutableArray<CollageGridSpec> All { get; } =
     [
         IdPassport35x45,
         IdOfficial40x60,
+        IdArab30x40,
         VisaSquare50x50,
+        IdCardFrontBackCr80,
+        WalletPhotos60x90,
         MixedIdentitySheet,
         Custom2x2Fit,
+        Custom3x3Fit,
+        CreativeHeroTop1x2,
+        CreativeTriptych3x1,
     ];
 }
 
@@ -185,6 +262,14 @@ public static class PhysicalGridBuilder
             spilledAssets.AddRange(previous.PendingAssets);
         }
 
+        CollageSlot? templateSlot = previous is not null && !previous.Slots.IsDefaultOrEmpty
+            ? previous.Slots[0]
+            : null;
+        AssetId? repeatSeed = previous is { AutoRepeatMode: true }
+            ? previous.Slots.FirstOrDefault(sl => sl.AssignedAssetId is { IsEmpty: false })?.AssignedAssetId
+              ?? previous.PendingAssets.FirstOrDefault(a => !a.IsEmpty)
+            : null;
+
         for (int i = 0; i < rects.Length; i++)
         {
             if (previous is not null && i < previous.Slots.Length)
@@ -194,7 +279,18 @@ public static class PhysicalGridBuilder
             }
             else
             {
-                slots.Add(new CollageSlot(SlotId.New(), i, rects[i]));
+                slots.Add(new CollageSlot(
+                    Id: SlotId.New(),
+                    Index: i,
+                    BoundsMm: rects[i],
+                    AssignedAssetId: repeatSeed is { IsEmpty: false } seed1 ? seed1 : null,
+                    OriginalAssetId: repeatSeed is { IsEmpty: false } seed2 ? seed2 : null,
+                    Mask: templateSlot?.Mask ?? MaskShapeKind.None,
+                    CornerRadiusMm: templateSlot?.CornerRadiusMm ?? 0.0,
+                    Border: templateSlot?.Border,
+                    FitMode: templateSlot?.FitMode ?? CollageFitMode.Cover,
+                    BackgroundColor: templateSlot?.BackgroundColor,
+                    Shadow: templateSlot?.Shadow));
             }
         }
 
@@ -261,20 +357,25 @@ public static class PhysicalGridBuilder
 
         double rawBandsHeight = sanitizedBands.Sum(b => b.Rows * b.CellH);
         double maxCellsH = System.Math.Max(totalRows * MinCellSizeMm, availH - ((totalRows - 1) * gapY));
-        double yScale = System.Math.Min(1.0, maxCellsH / rawBandsHeight);
+        bool fitToPaper = spec.SizingMode == CollageSizingMode.FitGridToPaper;
+        double yScale = fitToPaper
+            ? maxCellsH / System.Math.Max(MinCellSizeMm, rawBandsHeight)
+            : System.Math.Min(1.0, maxCellsH / rawBandsHeight);
 
         double maxBandRawWidth = sanitizedBands.Max(b => (b.Cols * b.CellW) + (System.Math.Max(0, b.Cols - 1) * gapX));
         double xScale = maxBandRawWidth > availW
             ? System.Math.Min(1.0, availW / maxBandRawWidth)
             : 1.0;
-        double uniformScale = System.Math.Min(xScale, yScale);
+        double uniformScale = fitToPaper ? yScale : System.Math.Min(xScale, yScale);
 
         var rowHeights = new List<double>(totalRows);
         var bandMeta = new List<(int Cols, int Rows, double CellW, double CellH)>(sanitizedBands.Count);
         foreach ((int cols, int rows, double rawW, double rawH) in sanitizedBands)
         {
             double maxRowCellW = (availW - (System.Math.Max(0, cols - 1) * gapX)) / cols;
-            double cellW = System.Math.Clamp(rawW * uniformScale, MinCellSizeMm, System.Math.Max(MinCellSizeMm, maxRowCellW));
+            double cellW = fitToPaper
+                ? System.Math.Max(MinCellSizeMm, maxRowCellW)
+                : System.Math.Clamp(rawW * uniformScale, MinCellSizeMm, System.Math.Max(MinCellSizeMm, maxRowCellW));
             double cellH = System.Math.Max(MinCellSizeMm, rawH * uniformScale);
             bandMeta.Add((cols, rows, cellW, cellH));
             for (int r = 0; r < rows; r++)
@@ -384,6 +485,76 @@ public static class PhysicalGridBuilder
         double maxStartX = System.Math.Max(0.0, pageW - totalW);
         double maxStartY = System.Math.Max(0.0, pageH - totalH);
         return (System.Math.Clamp(x, 0.0, maxStartX), System.Math.Clamp(y, 0.0, maxStartY));
+    }
+
+    public static CollageGridSpec ComputeMaxFittingSpec(
+        double pageWidthMm,
+        double pageHeightMm,
+        CollageGridSpec baseSpec,
+        bool allowCellTranspose = true)
+    {
+        SchemaValidator.AssertFinitePositive(pageWidthMm, nameof(pageWidthMm));
+        SchemaValidator.AssertFinitePositive(pageHeightMm, nameof(pageHeightMm));
+        ArgumentNullException.ThrowIfNull(baseSpec);
+
+        double maxMargin = System.Math.Max(
+            0.0,
+            System.Math.Min((pageWidthMm - MinCellSizeMm) * 0.5, (pageHeightMm - MinCellSizeMm) * 0.5));
+        double margin = System.Math.Clamp(SanitizeNonNegative(baseSpec.MarginMm), 0.0, maxMargin);
+        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - (2.0 * margin));
+        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - (2.0 * margin));
+
+        double gapX = SanitizeNonNegative(baseSpec.GapXMm);
+        double gapY = SanitizeNonNegative(baseSpec.GapYMm);
+        double cw = SanitizePositiveOrDefault(baseSpec.CellWidthMm, 35.0);
+        double ch = SanitizePositiveOrDefault(baseSpec.CellHeightMm, 45.0);
+
+        static int CountAlongAxis(double availSpan, double cellSize, double gap)
+        {
+            if (availSpan < cellSize - 1e-6)
+            {
+                return 1;
+            }
+
+            double step = System.Math.Max(MinCellSizeMm * 0.1, cellSize + gap);
+            return 1 + System.Math.Max(0, (int)System.Math.Floor((availSpan - cellSize + 1e-6) / step));
+        }
+
+        int normalCols = CountAlongAxis(availW, cw, gapX);
+        int normalRows = CountAlongAxis(availH, ch, gapY);
+        int normalCount = normalCols * normalRows;
+
+        int bestCols = normalCols;
+        int bestRows = normalRows;
+        double bestCellW = cw;
+        double bestCellH = ch;
+
+        if (allowCellTranspose && System.Math.Abs(cw - ch) > 0.01)
+        {
+            int rotCols = CountAlongAxis(availW, ch, gapX);
+            int rotRows = CountAlongAxis(availH, cw, gapY);
+            if ((rotCols * rotRows) > normalCount)
+            {
+                bestCols = rotCols;
+                bestRows = rotRows;
+                bestCellW = ch;
+                bestCellH = cw;
+            }
+        }
+
+        return baseSpec with
+        {
+            PresetId = "auto-pack",
+            SizingMode = CollageSizingMode.FixedPhysicalCellMm,
+            Rows = System.Math.Max(1, bestRows),
+            Columns = System.Math.Max(1, bestCols),
+            CellWidthMm = bestCellW,
+            CellHeightMm = bestCellH,
+            GapXMm = gapX,
+            GapYMm = gapY,
+            MarginMm = margin,
+            MixedBands = default,
+        };
     }
 
     private static double SanitizeNonNegative(double v) => double.IsFinite(v) && v >= 0.0 ? v : 0.0;

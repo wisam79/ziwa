@@ -64,6 +64,37 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     }
 
     [AvaloniaFact]
+    public void InlineEditor_ReflectsReadingDirectionWithoutChangingTheDraft()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        var vm = sp.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm };
+        try
+        {
+            window.Show();
+            var node = vm.ActivePage.Nodes.OfType<TextNode>().First();
+            vm.Session.SetSelection([node.Id]);
+            vm.EnterSelectedTextEditCommand.Execute(null);
+            InspectorUi.Layout(window);
+            var box = InspectorUi.Visible<TextBox>(window, "InlineCanvasTextBox");
+            vm.SelectedTextDirectionOption = vm.AvailableTextDirections.Single(o => o.Mode == TextDirectionMode.AutoRtl);
+            box.SelectAll();
+            window.KeyTextInput("Studio 300 طباعة");
+            InspectorUi.Layout(window);
+            Assert.Equal(Avalonia.Media.FlowDirection.LeftToRight, box.FlowDirection);
+            vm.SelectedTextDirectionOption = vm.AvailableTextDirections.Single(o => o.Mode == TextDirectionMode.Rtl);
+            InspectorUi.Layout(window);
+            Assert.Equal(Avalonia.Media.FlowDirection.RightToLeft, box.FlowDirection);
+            Assert.Equal("Studio 300 طباعة", box.Text);
+            Assert.Equal(node.Text, vm.ActivePage.Nodes.OfType<TextNode>().Single(t => t.Id == node.Id).Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void InlineEditor_StaysInsideViewportAfterResizeAndDraftGrowth()
     {
         using ServiceProvider sp = Bootstrapper.BuildServiceProvider();

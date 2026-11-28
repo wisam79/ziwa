@@ -65,12 +65,12 @@ public sealed class Phase5UiPolishHeadlessTests
             var properties = InspectorUi.Visible<InspectorPropertiesView>(tabs);
             var textColor = InspectorUi.Visible<ColorPicker>(properties, "TextColorPicker");
             textColor.SetCurrentValue(ColorPicker.ColorProperty, Colors.Crimson);
-            vm.SelectedTextFontSizePt = 36.0;
-            vm.ApplySelectedTextStyleCommand.Execute(null);
+            InspectorUi.Visible<StudioNumberField>(properties, "TextFontSizeField")
+                .SetCurrentValue(StudioNumberField.ValueProperty, 36.25);
 
             TextNode updatedText = Assert.IsType<TextNode>(vm.ActivePage.Nodes.First(n => n.Id == textNode.Id));
             Assert.Equal(Colors.Crimson.R, updatedText.Color.R);
-            Assert.Equal(36.0, updatedText.FontSizePt);
+            Assert.Equal(36.25, updatedText.FontSizePt);
 
             // Shape fill color & opacity update via Inspector ColorPicker
             await vm.AddStarShapeCommand.ExecuteAsync(null);

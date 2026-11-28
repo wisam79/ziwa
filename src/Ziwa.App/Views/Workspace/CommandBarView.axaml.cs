@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace Ziwa.App.Views.Workspace;
 
@@ -11,8 +12,8 @@ public partial class CommandBarView : UserControl
     }
 
     private void OnProjectMenuItemClick(object? sender, RoutedEventArgs e) =>
-        ProjectFileMenuButton.Flyout?.Hide();
+        Dispatcher.UIThread.Post(() => ProjectFileMenuButton.Flyout?.Hide(), DispatcherPriority.Background);
 
     private void OnTemplateMenuItemClick(object? sender, RoutedEventArgs e) =>
-        TemplatesMenuButton.Flyout?.Hide();
+        Dispatcher.UIThread.Post(() => TemplatesMenuButton.Flyout?.Hide(), DispatcherPriority.Background);
 }

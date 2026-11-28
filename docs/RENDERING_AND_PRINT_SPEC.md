@@ -20,12 +20,13 @@
 1. **خلفية الورقة والنزيف:** رسم لون/تدرج الورقة داخل حدود `[-BleedMM .. PageWidth + BleedMM]`.
 2. **ترتيب الطبقات (`ZIndex` تصاعدي):**
    - `CollageSlotNode` / `ImageNode`:
-     - حساب نافذة القص غير الهدّام (`CropZoom`, `CropPanX`, `CropPanY`) عبر دالة نقية واحدة في `CropViewportMath`.
+     - في `CollageSlot`: دعم لون الخلفية للخانة (`BackgroundColor` خلف الصور المعزولة الخلفية)، ووضع الاحتواء (`CollageFitMode.Cover` أو `Contain`)، وعلامات القص المطبوعة للشيت (`ShowPrintCutGuides`) بنفس مسار التصدير والطباعة.
+     - حساب نافذة القص غير الهدّام (`CropZoom`, `CropPanX`, `CropPanY`) عبر دالة نقية واحدة في `CropViewportMath` (مع شبح الصورة الكاملة خارج الإطار أثناء القص الموضعي للعناصر وخانات الكولاج).
      - تطبيق مرشحات البكسل (`Brightness`, `Contrast`, `Saturation`, `Blur`, `Threshold`, `Pixelate`, `MagicScan`).
-     - تطبيق القناع الهندسي (`MaskShape`: `None`, `Circle`, `Arch`, `Hexagon`, `Diamond`, `Heart`, `Star`, `Seal`) عبر `MaskPathBuilder.Build(mask, rect)` — نفس المسار يُصدر كـ SVG لمعاينات الواجهة!
+     - تطبيق القناع الهندسي (`MaskShape`: `None`, `Circle`, `Arch`, `Hexagon`, `Diamond`, `Heart`, `Star`, `Seal`) عبر `MaskPathBuilder.Build(mask, rect)` والقلب غير الهدّام (`FlipHorizontal`, `FlipVertical`) — نفس المسار يُصدر كـ SVG لمعاينات الواجهة!
      - رسم الإطار والحد (`Stroke`) ثم ظل واحد نظيف (`DropShadow`) دون تراكب ظلال.
-   - `ShapeNode`: يدعم التعبئة باللون أو التدرج أو **تعبئة بصورة (`ImageFill`)** + استدارة زوايا موحدة أو مستقلة (`CornerRadii[4]`).
-   - `TextNode`: تشكيل النصوص العربية واللاتينية المختلطة (`BiDi`) بـ `HarfBuzzSharp` عبر `SKShaper` أو `RichText` مخصص، ودعم **النص المنحني على مسار (`DrawTextOnPath`)** والخلفيات والحدود والظلال والأختام.
+   - `ShapeNode`: يدعم التعبئة باللون أو التدرج أو **تعبئة بصورة (`ImageFill` الداعمة للقص والقلب والمرشحات)** + استدارة زوايا موحدة أو مستقلة (`CornerRadii[4]`).
+   - `TextNode`: يتحدد حجم الخط بالنقاط (`72 pt = 25.4 mm`)، وتباعد الأسطر بمضاعف حجم الخط. يحتفظ النص الحر بفواصل الأسطر الصريحة وبالرسم خارج حدوده كما في ملفات v1.0.0. عند تفعيل `WrapToFrame` تُقاس الكلمات بـ HarfBuzz، وتلتف الأسطر داخل عرض الإطار وتُقص عند حدوده؛ **لا يُحذف النص الزائد**. يعتمد تحذير «يتجاوز إطاره» على تخطيط الرسم نفسه، ولا يدخل التحذير في الطباعة. يبقى النص على المسار حالة مستقلة لا يطبَّق عليها التفاف الفقرات.
    - `SvgStickerNode`: استيراد متجه عبر `Svg.Skia` بعد تمريره عبر معقّم SVG (`SvgSanitizer`: إزالة `<script>` و`on*` و`foreignObject` والروابط الخارجية غير الموثوقة) ودعم تلوين الشعار بضغطة واحدة عبر `ColorFilter` أو استبدال `data-color-role`.
 3. **طبقة الطباعة النهائية (عند التصدير/الطباعة فقط، لا في معاينة المحرر إلا كدليل):**
    - علامات القص (`CropMarks`)، علامات التسجيل للبلوتر (`RegistrationMarks`)، ومسار **`CutContour`** كطبقة متجهة دقيقة بالمليمتر.

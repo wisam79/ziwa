@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using System.Text;
+using System.Globalization;
 using HarfBuzzSharp;
 using SkiaSharp;
 using Ziwa.Domain.Primitives;
@@ -34,7 +34,17 @@ public sealed class HarfBuzzArabicShaper
         int fontWeight,
         double fontSizeMm,
         TextDirectionMode directionMode,
-        double letterSpacingEm = 0.0)
+        double letterSpacingEm = 0.0) =>
+        ShapeLine(line, fontFamily, fontWeight, fontSizeMm, directionMode, letterSpacingEm, areaText: false);
+
+    internal ShapedLineResult ShapeLine(
+        string line,
+        string fontFamily,
+        int fontWeight,
+        double fontSizeMm,
+        TextDirectionMode directionMode,
+        double letterSpacingEm,
+        bool areaText)
     {
         FontRegistry.FontEntry entry = _fontRegistry.ResolveFont(fontFamily, fontWeight);
         using SKFont skFont = CreateSkFont(entry.Typeface, fontSizeMm);
@@ -47,8 +57,8 @@ public sealed class HarfBuzzArabicShaper
             return new ShapedLineResult([], 0f, ascent, descent);
         }
 
-        bool baseIsRtl = ResolveBaseDirectionIsRtl(line, directionMode);
-        List<TextRun> visualRuns = SplitAndOrderVisualRuns(line, baseIsRtl);
+        bool baseIsRtl = ResolveBaseDirectionIsRtl(line, directionMode, areaText);
+        List<TextRun> visualRuns = SplitAndOrderVisualRuns(line, baseIsRtl, areaText);
 
         var glyphs = ImmutableArray.CreateBuilder<ShapedGlyph>();
         float scale = (float)fontSizeMm / entry.UnitsPerEm;
@@ -120,87 +130,27 @@ public sealed class HarfBuzzArabicShaper
         return builder.Build();
     }
 
-    internal static bool ResolveBaseDirectionIsRtl(string text, TextDirectionMode mode)
+    public static bool ResolveBaseDirectionIsRtl(string text, TextDirectionMode mode, bool areaText = false)
     {
-        return mode switch
+        if (mode != TextDirectionMode.AutoRtl)
         {
-            TextDirectionMode.Rtl => true,
-            TextDirectionMode.Ltr => false,
-            _ => DetectFirstStrongIsRtl(text),
-        };
-    }
-
-    public static List<TextRun> SplitAndOrderVisualRuns(string text, bool baseIsRtl)
-    {
-        var logicalRuns = new List<TextRun>();
-        if (string.IsNullOrEmpty(text))
-        {
-            return logicalRuns;
+            return mode == TextDirectionMode.Rtl;
         }
 
-        var buffer = new StringBuilder();
-        bool currentIsRtl = baseIsRtl;
-        bool currentIsArabic = baseIsRtl;
-        bool hasStarted = false;
-
-        for (int i = 0; i < text.Length; i++)
-        {
-            char c = text[i];
-            CharBidiClass cls = ClassifyChar(c, i, text, baseIsRtl);
-
-            bool charIsRtl;
-            bool charIsArabic;
-            switch (cls)
-            {
-                case CharBidiClass.RtlArabic:
-                    charIsRtl = true;
-                    charIsArabic = true;
-                    break;
-                case CharBidiClass.Ltr:
-                    charIsRtl = false;
-                    charIsArabic = false;
-                    break;
-                default:
-                    charIsRtl = hasStarted ? currentIsRtl : baseIsRtl;
-                    charIsArabic = hasStarted ? currentIsArabic : baseIsRtl;
-                    break;
-            }
-
-            if (hasStarted && charIsRtl != currentIsRtl)
-            {
-                logicalRuns.Add(new TextRun(buffer.ToString(), currentIsRtl, currentIsArabic));
-                buffer.Clear();
-            }
-
-            currentIsRtl = charIsRtl;
-            currentIsArabic = charIsArabic;
-            hasStarted = true;
-            buffer.Append(c);
-        }
-
-        if (buffer.Length > 0)
-        {
-            logicalRuns.Add(new TextRun(buffer.ToString(), currentIsRtl, currentIsArabic));
-        }
-
-        if (baseIsRtl && logicalRuns.Count > 1)
-        {
-            logicalRuns.Reverse();
-        }
-
-        return logicalRuns;
-    }
-
-    private static bool DetectFirstStrongIsRtl(string text)
-    {
         foreach (char c in text)
         {
+            // Digits participate in an LTR run, but do not choose a paragraph's base direction.
+            if (areaText && !char.IsLetter(c))
+            {
+                continue;
+            }
+
             if (IsArabicChar(c) || IsHebrewChar(c))
             {
                 return true;
             }
 
-            if (IsLatinLetter(c))
+            if (areaText || IsLatinLetter(c))
             {
                 return false;
             }
@@ -209,111 +159,94 @@ public sealed class HarfBuzzArabicShaper
         return true;
     }
 
-    private static CharBidiClass ClassifyChar(char c, int index, string text, bool baseIsRtl)
+    public static List<TextRun> SplitAndOrderVisualRuns(string text, bool baseIsRtl) =>
+        SplitAndOrderVisualRuns(text, baseIsRtl, areaText: false);
+
+    private static List<TextRun> SplitAndOrderVisualRuns(string text, bool baseIsRtl, bool areaText)
     {
+        var runs = new List<TextRun>();
+        if (string.IsNullOrEmpty(text))
+        {
+            return runs;
+        }
+
+        bool currentRtl = baseIsRtl;
+        var previous = CharBidiClass.Neutral;
+        int runStart = 0;
+        for (int i = 0; i < text.Length;)
+        {
+            int start = i;
+            CharBidiClass kind = Classify(text[i++], areaText);
+            bool rtl;
+            if (kind != CharBidiClass.Neutral)
+            {
+                rtl = kind == CharBidiClass.RtlArabic;
+                previous = kind;
+                // Keep combining marks and joining controls in their base character's shaping run.
+                while (areaText && i < text.Length && IsMarkOrJoinControl(text[i]))
+                {
+                    i++;
+                }
+            }
+            else
+            {
+                // Resolve the whole neutral span at once rather than scanning both ways per character.
+                while (i < text.Length && Classify(text[i], areaText) == CharBidiClass.Neutral)
+                {
+                    i++;
+                }
+
+                var next = i < text.Length ? Classify(text[i], areaText) : CharBidiClass.Neutral;
+                rtl = previous == next && next != CharBidiClass.Neutral
+                    ? next == CharBidiClass.RtlArabic
+                    : baseIsRtl && currentRtl;
+            }
+
+            if (rtl != currentRtl)
+            {
+                if (start > runStart)
+                {
+                    runs.Add(new TextRun(text[runStart..start], currentRtl, currentRtl));
+                }
+
+                currentRtl = rtl;
+                runStart = start;
+            }
+        }
+
+        if (runStart < text.Length)
+        {
+            runs.Add(new TextRun(text[runStart..], currentRtl, currentRtl));
+        }
+
+        if (baseIsRtl)
+        {
+            runs.Reverse();
+        }
+
+        return runs;
+    }
+
+    private static CharBidiClass Classify(char c, bool areaText)
+    {
+        // The old free/curved classifier treats the entire Arabic block (including digits) as RTL.
+        // Keep its pixels; only opt-in area text gets directional number runs and inherited marks.
+        if (areaText && !char.IsLetter(c))
+        {
+            return char.IsDigit(c) ? CharBidiClass.Ltr : CharBidiClass.Neutral;
+        }
+
         if (IsArabicChar(c) || IsHebrewChar(c))
         {
             return CharBidiClass.RtlArabic;
         }
 
-        if (IsLatinLetter(c) || char.IsAsciiDigit(c))
-        {
-            return CharBidiClass.Ltr;
-        }
-
-        // Look ahead for neutral chars (spaces/symbols) between two LTR tokens inside an RTL line.
-        bool prevLtr = LookBackIsLtr(index, text);
-        bool nextLtr = LookAheadIsLtr(index, text);
-        if (prevLtr && nextLtr)
-        {
-            return CharBidiClass.Ltr;
-        }
-
-        bool prevRtl = LookBackIsRtl(index, text);
-        bool nextRtl = LookAheadIsRtl(index, text);
-        if (prevRtl && nextRtl)
-        {
-            return CharBidiClass.RtlArabic;
-        }
-
-        return baseIsRtl ? CharBidiClass.Neutral : CharBidiClass.Ltr;
+        return areaText || IsLatinLetter(c) || char.IsAsciiDigit(c) ? CharBidiClass.Ltr : CharBidiClass.Neutral;
     }
 
-    private static bool LookBackIsLtr(int index, string text)
-    {
-        for (int i = index - 1; i >= 0; i--)
-        {
-            char c = text[i];
-            if (IsLatinLetter(c) || char.IsAsciiDigit(c))
-            {
-                return true;
-            }
-
-            if (IsArabicChar(c) || IsHebrewChar(c))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool LookAheadIsLtr(int index, string text)
-    {
-        for (int i = index + 1; i < text.Length; i++)
-        {
-            char c = text[i];
-            if (IsLatinLetter(c) || char.IsAsciiDigit(c))
-            {
-                return true;
-            }
-
-            if (IsArabicChar(c) || IsHebrewChar(c))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool LookBackIsRtl(int index, string text)
-    {
-        for (int i = index - 1; i >= 0; i--)
-        {
-            char c = text[i];
-            if (IsArabicChar(c) || IsHebrewChar(c))
-            {
-                return true;
-            }
-
-            if (IsLatinLetter(c) || char.IsAsciiDigit(c))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool LookAheadIsRtl(int index, string text)
-    {
-        for (int i = index + 1; i < text.Length; i++)
-        {
-            char c = text[i];
-            if (IsArabicChar(c) || IsHebrewChar(c))
-            {
-                return true;
-            }
-
-            if (IsLatinLetter(c) || char.IsAsciiDigit(c))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
+    private static bool IsMarkOrJoinControl(char c) =>
+        c is '\u200C' or '\u200D' || char.GetUnicodeCategory(c) is
+            UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
     private static bool IsArabicChar(char c) =>
         (c >= '\u0600' && c <= '\u06FF') ||

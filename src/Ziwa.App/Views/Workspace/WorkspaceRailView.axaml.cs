@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 
 namespace Ziwa.App.Views.Workspace;
 
@@ -11,8 +12,8 @@ public partial class WorkspaceRailView : UserControl
     }
 
     private void OnShapeMenuItemClick(object? sender, RoutedEventArgs e) =>
-        ShapeToolButton.Flyout?.Hide();
+        Dispatcher.UIThread.Post(() => ShapeToolButton.Flyout?.Hide(), DispatcherPriority.Background);
 
     private void OnTextMenuItemClick(object? sender, RoutedEventArgs e) =>
-        TextToolButton.Flyout?.Hide();
+        Dispatcher.UIThread.Post(() => TextPresetsButton.Flyout?.Hide(), DispatcherPriority.Background);
 }

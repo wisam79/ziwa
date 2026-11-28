@@ -16,7 +16,8 @@ public static class PreflightChecker
         PageModel page,
         int pageIndex,
         double targetExportDpi,
-        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null)
+        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null,
+        Func<TextNode, bool>? hasTextOverflow = null)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -56,7 +57,7 @@ public static class PreflightChecker
         {
             foreach (SceneNode node in page.Nodes)
             {
-                CheckNodeRecursive(issues, node, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver);
+                CheckNodeRecursive(issues, node, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow);
             }
         }
 
@@ -65,7 +66,8 @@ public static class PreflightChecker
 
     public static ImmutableArray<PreflightIssue> CheckDocument(
         ZiwaDocument document,
-        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null)
+        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null,
+        Func<TextNode, bool>? hasTextOverflow = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -79,7 +81,7 @@ public static class PreflightChecker
 
         for (int i = 0; i < document.Pages.Length; i++)
         {
-            issues.AddRange(CheckPage(document.Pages[i], i, targetExportDpi, assetDimensionResolver));
+            issues.AddRange(CheckPage(document.Pages[i], i, targetExportDpi, assetDimensionResolver, hasTextOverflow));
         }
 
         return issues.ToImmutable();
@@ -92,7 +94,8 @@ public static class PreflightChecker
         int pageIndex,
         double safeDistMm,
         double targetExportDpi,
-        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver)
+        Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver,
+        Func<TextNode, bool>? hasTextOverflow)
     {
         if (!node.IsVisible)
         {
@@ -106,7 +109,7 @@ public static class PreflightChecker
                 {
                     foreach (SceneNode child in group.Children)
                     {
-                        CheckNodeRecursive(issues, child, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver);
+                        CheckNodeRecursive(issues, child, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow);
                     }
                 }
 
@@ -141,6 +144,13 @@ public static class PreflightChecker
                 break;
 
             case TextNode text:
+                if (text.WrapToFrame && hasTextOverflow?.Invoke(text) == true)
+                {
+                    issues.Add(new PreflightIssue(
+                        pageIndex, text.Id, null, PreflightSeverity.Warning, PreflightIssueKind.TextFrameOverflow,
+                        $"النص «{text.Name}» يتجاوز إطاره ولن يُطبع بالكامل. كبّر الإطار أو قلّل حجم الخط."));
+                }
+
                 RectMm b = text.BoundsMm;
                 double distMm = Math.Min(
                     Math.Min(b.X, page.WidthMm - b.Right),

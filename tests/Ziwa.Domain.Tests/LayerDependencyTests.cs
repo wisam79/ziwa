@@ -94,17 +94,25 @@ public sealed class LayerDependencyTests
         }
     }
 
-    private static string LocateRepoRoot()
+    private static string LocateRepoRoot([System.Runtime.CompilerServices.CallerFilePath] string callerPath = "")
     {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null)
+        foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory(), Path.GetDirectoryName(callerPath) ?? string.Empty })
         {
-            if (File.Exists(Path.Combine(dir.FullName, "Ziwa.sln")))
+            if (string.IsNullOrWhiteSpace(start))
             {
-                return dir.FullName;
+                continue;
             }
 
-            dir = dir.Parent;
+            DirectoryInfo? dir = new(start);
+            while (dir is not null)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "Ziwa.sln")))
+                {
+                    return dir.FullName;
+                }
+
+                dir = dir.Parent;
+            }
         }
 
         throw new DirectoryNotFoundException("Could not locate Ziwa.sln from test base directory.");

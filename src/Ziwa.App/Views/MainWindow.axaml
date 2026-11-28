@@ -100,6 +100,9 @@
                                    CommandRegistry="{Binding CommandRegistry}"
                                    Page="{Binding ActivePage}"
                                    SceneRenderer="{Binding SceneRenderer}"
+                                   AssetRegistrar="{Binding AssetRegistrar}"
+                                   IsHitTestVisible="{Binding !IsInlineTextEditOpen}"
+                                   IsTypeToolActive="{Binding IsTypeToolActive}"
                                    Viewport="{Binding Viewport}"
                                    PointerPageXMm="{Binding CanvasPointerXMm}"
                                    PointerPageYMm="{Binding CanvasPointerYMm}"
@@ -108,13 +111,22 @@
           <controls:SkiaViewportHost.ContextMenu>
             <ContextMenu FlowDirection="RightToLeft">
               <MenuItem Header="إدراج / استبدال صورة الخانة" Command="{Binding ImportImageCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+              <MenuItem Header="قص وتأطير الخانة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
               <MenuItem Header="تكرار الصورة على كامل الشيت" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
+              <MenuItem Header="تعميم تعديلات الخانة على الشيت" Command="{Binding SyncSelectedSlotToSheetCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
               <MenuItem Header="تدوير محتوى الخانة 90°" Command="{Binding RotateSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
               <MenuItem Header="قلب أفقي للخانة" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+              <MenuItem Header="قلب رأسي للخانة" Command="{Binding FlipSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
               <MenuItem Header="إعادة ضبط تأطير الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
               <MenuItem Header="تفريغ الخانة (Delete)" Command="{Binding ClearSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
               <Separator IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="قص الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsImageSelected}" />
+              <MenuItem Header="قص الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+              <MenuItem Header="استبدال الصورة…" Command="{Binding ReplaceSelectedPhotoCommand}" IsVisible="{Binding CanReplaceSelectedPhoto}" />
+              <MenuItem Header="تدوير الصورة 90°" Command="{Binding RotateSelectedPhoto90Command}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+              <MenuItem Header="قلب الصورة أفقياً" Command="{Binding FlipSelectedPhotoHorizontalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+              <MenuItem Header="قلب الصورة رأسياً" Command="{Binding FlipSelectedPhotoVerticalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+              <MenuItem Header="ملاءمة النسبة الأصلية" Command="{Binding FitImageToNaturalAspectCommand}" IsVisible="{Binding CanFitSelectedImageNaturalAspect}" />
+              <MenuItem Header="تمديد لملء الورقة" Command="{Binding FillPageWithImageCommand}" IsVisible="{Binding IsImageSelected}" />
               <MenuItem Header="تحرير النص" Command="{Binding EnterSelectedTextEditCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="تعديل الملصق" Command="{Binding EditSelectedStickerCommand}" IsVisible="{Binding IsStickerSelected}" />
               <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
@@ -125,6 +137,7 @@
               <MenuItem Header="فك التجميع (Ctrl+Shift+G)" Command="{Binding UngroupCommand}" IsVisible="{Binding CanUngroup}" />
               <Separator />
               <MenuItem Header="تحديد الكل (Ctrl+A)" Command="{Binding SelectAllNodesCommand}" />
+              <MenuItem Header="ملاءمة التحديد (Ctrl+2)" Command="{Binding FitSelectionInViewCommand}" IsEnabled="{Binding HasAnySelection}" />
               <MenuItem Header="ملاءمة الصفحة (Ctrl+0)" Command="{Binding FitPageCommand}" />
               <Separator />
               <MenuItem Header="حذف المحدد (Delete)" Command="{Binding DeleteSelectionCommand}" IsEnabled="{Binding HasAnySelection}" />
@@ -158,17 +171,18 @@
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
                 <TextBlock Grid.Column="1"
-                           Text="Enter للحفظ · Esc للإلغاء"
+                           Text="Ctrl+Enter للحفظ · Esc للإلغاء"
                            FontSize="10.5"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
               </Grid>
               <TextBox x:Name="InlineCanvasTextBox"
                        Text="{Binding InlineTextEditDraft}"
+                       FlowDirection="{Binding InlineTextFlowDirection}"
                        AcceptsReturn="True"
                        TextWrapping="Wrap"
                        MaxHeight="120"
-                       Watermark="اكتب النص واضغط Enter للحفظ أو Esc للإلغاء"
+                       Watermark="اكتب النص هنا؛ Enter لسطر جديد"
                        AutomationProperties.Name="محرر النص الموضعي" />
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
                 <Button x:Name="InlineTextCancelButton"
@@ -180,7 +194,7 @@
                 <Button x:Name="InlineTextSaveButton"
                         Classes="studioPrimary"
                         Command="{Binding CommitInlineTextEditCommand}"
-                        ToolTip.Tip="اعتماد النص المعدّل (Enter)"
+                        ToolTip.Tip="اعتماد النص المعدّل (Ctrl+Enter)"
                         AutomationProperties.Name="اعتماد النص"
                         Content="حفظ النص" />
               </StackPanel>
@@ -228,6 +242,13 @@
                       ToolTip.Tip="إعادة ضبط القص إلى الحجم الافتراضي"
                       AutomationProperties.Name="إعادة ضبط القص"
                       Content="1×" />
+              <Button x:Name="QuickCropFitAspectButton"
+                      Classes="quickBarChip"
+                      Command="{Binding FitImageToNaturalAspectCommand}"
+                      IsVisible="{Binding CanFitSelectedImageNaturalAspect}"
+                      ToolTip.Tip="ضبط إطار الصورة ليطابق نسبتها الأصلية"
+                      AutomationProperties.Name="ملاءمة النسبة الأصلية"
+                      Content="تناسب أصلي" />
               <Border Classes="workspaceDivider" />
               <Button x:Name="QuickCropApplyButton" Classes="quickBarPrimary quickBarIcon"
                       Command="{Binding ApplyCropModeCommand}"
@@ -243,6 +264,15 @@
 
             <!-- الشريط السياقي المعتاد عند التحديد -->
             <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsNotCropModeActive}">
+              <Button x:Name="QuickClearSelectionButton" Classes="quickBarChip"
+                      IsVisible="{Binding HasMultipleNodesSelected}" Command="{Binding ClearSelectionCommand}"
+                      ToolTip.Tip="فك التحديد دون حذف العناصر" AutomationProperties.Name="فك التحديد"
+                      AutomationProperties.HelpText="{Binding SelectionSummary}">
+                <StackPanel Classes="workspaceActionLabel">
+                  <TextBlock x:Name="QuickSelectionCount" Text="{Binding SelectedNodeCount, StringFormat='المحدد: {0}'}" />
+                  <PathIcon Data="{StaticResource IconWindowClose}" Width="10" Height="10" IsHitTestVisible="False" />
+                </StackPanel>
+              </Button>
               <Button x:Name="QuickEditStickerButton" Classes="quickBarPrimary quickBarLabeledIcon"
                       Command="{Binding EditSelectedStickerCommand}" IsVisible="{Binding IsStickerSelected}"
                       ToolTip.Tip="تعديل الملصق في مكانه" AutomationProperties.Name="تعديل الملصق">
@@ -260,7 +290,7 @@
                 </StackPanel>
               </Button>
               <Button x:Name="QuickEnterCropButton" Classes="quickBarPrimary quickBarLabeledIcon"
-                      Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsImageSelected}"
+                      Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}"
                       ToolTip.Tip="قص وتأطير الصورة موضعياً (نقر مزدوج)" AutomationProperties.Name="قص الصورة الموضعي">
                 <StackPanel Classes="workspaceActionLabel">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCrop}" />

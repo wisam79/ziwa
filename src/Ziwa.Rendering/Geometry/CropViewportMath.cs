@@ -56,4 +56,64 @@ public static class CropViewportMath
         float top = (float)(centerY - (cropH * 0.5));
         return SKRect.Create(left, top, (float)cropW, (float)cropH);
     }
+
+    public static RectMm ComputeFullImageGhostRect(
+        int imageWidthPx,
+        int imageHeightPx,
+        RectMm frameBoundsMm,
+        CropSpec crop)
+    {
+        SKRect srcRect = ComputeCoverSourceRect(
+            imageWidthPx,
+            imageHeightPx,
+            frameBoundsMm.Width,
+            frameBoundsMm.Height,
+            crop);
+        double mmPerPxX = frameBoundsMm.Width / Math.Max(0.001, srcRect.Width);
+        double mmPerPxY = frameBoundsMm.Height / Math.Max(0.001, srcRect.Height);
+        return new RectMm(
+            frameBoundsMm.X - (srcRect.Left * mmPerPxX),
+            frameBoundsMm.Y - (srcRect.Top * mmPerPxY),
+            imageWidthPx * mmPerPxX,
+            imageHeightPx * mmPerPxY);
+    }
+
+    public static SKRect ComputeContainDestRect(
+        int imageWidthPx,
+        int imageHeightPx,
+        double slotWidthMm,
+        double slotHeightMm)
+    {
+        if (imageWidthPx <= 0 || imageHeightPx <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(imageWidthPx), "Image dimensions must be positive.");
+        }
+
+        if (slotWidthMm <= 0.0 || slotHeightMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(slotWidthMm), "Slot dimensions must be positive.");
+        }
+
+        double imageAspect = (double)imageWidthPx / imageHeightPx;
+        double slotAspect = slotWidthMm / slotHeightMm;
+
+        double destW;
+        double destH;
+        if (imageAspect > slotAspect)
+        {
+            destW = slotWidthMm;
+            destH = slotWidthMm / imageAspect;
+        }
+        else
+        {
+            destH = slotHeightMm;
+            destW = slotHeightMm * imageAspect;
+        }
+
+        return SKRect.Create(
+            -(float)(destW * 0.5),
+            -(float)(destH * 0.5),
+            (float)destW,
+            (float)destH);
+    }
 }

@@ -32,6 +32,7 @@ public static class SnapEngine
         List<(double Position, double Start, double End)> xTargets = BuildAxisTargets(
             page.WidthMm,
             page.HeightMm,
+            page.SafeMarginMm,
             siblings,
             candidateBounds.Width,
             isVertical: true);
@@ -39,6 +40,7 @@ public static class SnapEngine
         List<(double Position, double Start, double End)> yTargets = BuildAxisTargets(
             page.HeightMm,
             page.WidthMm,
+            page.SafeMarginMm,
             siblings,
             candidateBounds.Height,
             isVertical: false);
@@ -79,11 +81,130 @@ public static class SnapEngine
         return new SnapResult(snapped, guides.ToImmutable());
     }
 
-    private static List<(double Position, double Start, double End)> BuildAxisTargets(
+    public static SnapResult ComputeResizeSnap(
+        RectMm candidateBounds,
+        TransformHandleKind handle,
+        PageModel page,
+        IReadOnlySet<NodeId> excludedIds,
+        double toleranceMm = DefaultSnapToleranceMm,
+        bool bypassSnap = false,
+        double minSizeMm = 2.0)
+    {
+        if (bypassSnap || toleranceMm <= 0.0 || handle is TransformHandleKind.None or TransformHandleKind.Rotate)
+        {
+            return new SnapResult(candidateBounds, []);
+        }
+
+        bool movesLeft = handle is TransformHandleKind.TopLeft or TransformHandleKind.Left or TransformHandleKind.BottomLeft;
+        bool movesRight = handle is TransformHandleKind.TopRight or TransformHandleKind.Right or TransformHandleKind.BottomRight;
+        bool movesTop = handle is TransformHandleKind.TopLeft or TransformHandleKind.Top or TransformHandleKind.TopRight;
+        bool movesBottom = handle is TransformHandleKind.BottomLeft or TransformHandleKind.Bottom or TransformHandleKind.BottomRight;
+
+        List<RectMm> siblings = page.Nodes
+            .Where(n => n.IsVisible && !excludedIds.Contains(n.Id))
+            .Select(n => HitTestEngine.ComputeRotatedAabb(n.BoundsMm, n.RotationDeg))
+            .ToList();
+
+        double left = candidateBounds.X;
+        double top = candidateBounds.Y;
+        double right = candidateBounds.Right;
+        double bottom = candidateBounds.Bottom;
+        var guides = ImmutableArray.CreateBuilder<SnapGuideLine>();
+
+        if (movesLeft || movesRight)
+        {
+            List<(double Position, double Start, double End)> xTargets = BuildSimpleEdgeTargets(
+                page.WidthMm,
+                page.HeightMm,
+                page.SafeMarginMm,
+                siblings,
+                isVertical: true);
+
+            double movingEdge = movesRight ? right : left;
+            (double dx, SnapGuideLine? xGuide) = FindBestAxisSnap([movingEdge], xTargets, toleranceMm, isVertical: true);
+            if (xGuide is not null)
+            {
+                if (movesRight)
+                {
+                    double snappedRight = right + dx;
+                    if (snappedRight - left >= minSizeMm)
+                    {
+                        right = snappedRight;
+                        guides.Add(xGuide with
+                        {
+                            StartMm = Math.Min(xGuide.StartMm, top),
+                            EndMm = Math.Max(xGuide.EndMm, bottom),
+                        });
+                    }
+                }
+                else
+                {
+                    double snappedLeft = left + dx;
+                    if (right - snappedLeft >= minSizeMm)
+                    {
+                        left = snappedLeft;
+                        guides.Add(xGuide with
+                        {
+                            StartMm = Math.Min(xGuide.StartMm, top),
+                            EndMm = Math.Max(xGuide.EndMm, bottom),
+                        });
+                    }
+                }
+            }
+        }
+
+        if (movesTop || movesBottom)
+        {
+            List<(double Position, double Start, double End)> yTargets = BuildSimpleEdgeTargets(
+                page.HeightMm,
+                page.WidthMm,
+                page.SafeMarginMm,
+                siblings,
+                isVertical: false);
+
+            double movingEdge = movesBottom ? bottom : top;
+            (double dy, SnapGuideLine? yGuide) = FindBestAxisSnap([movingEdge], yTargets, toleranceMm, isVertical: false);
+            if (yGuide is not null)
+            {
+                if (movesBottom)
+                {
+                    double snappedBottom = bottom + dy;
+                    if (snappedBottom - top >= minSizeMm)
+                    {
+                        bottom = snappedBottom;
+                        guides.Add(yGuide with
+                        {
+                            StartMm = Math.Min(yGuide.StartMm, left),
+                            EndMm = Math.Max(yGuide.EndMm, right),
+                        });
+                    }
+                }
+                else
+                {
+                    double snappedTop = top + dy;
+                    if (bottom - snappedTop >= minSizeMm)
+                    {
+                        top = snappedTop;
+                        guides.Add(yGuide with
+                        {
+                            StartMm = Math.Min(yGuide.StartMm, left),
+                            EndMm = Math.Max(yGuide.EndMm, right),
+                        });
+                    }
+                }
+            }
+        }
+
+        return new SnapResult(
+            new RectMm(left, top, Math.Max(minSizeMm, right - left), Math.Max(minSizeMm, bottom - top)),
+            guides.ToImmutable());
+    }
+
+    private static List<(double Position, double Start, double End)> BuildSimpleEdgeTargets(
         double primaryPageLength,
         double crossPageLength,
+        double safeMarginMm,
         List<RectMm> siblings,
-        double candidateSpan,
         bool isVertical)
     {
         var targets = new List<(double Position, double Start, double End)>
@@ -92,6 +213,12 @@ public static class SnapEngine
             (primaryPageLength * 0.5, 0.0, crossPageLength),
             (primaryPageLength, 0.0, crossPageLength),
         };
+
+        if (safeMarginMm > 0.0 && (safeMarginMm * 2.0) < primaryPageLength)
+        {
+            targets.Add((safeMarginMm, safeMarginMm, crossPageLength - safeMarginMm));
+            targets.Add((primaryPageLength - safeMarginMm, safeMarginMm, crossPageLength - safeMarginMm));
+        }
 
         foreach (RectMm s in siblings)
         {
@@ -105,6 +232,24 @@ public static class SnapEngine
             targets.Add((pc, c0, c1));
             targets.Add((p1, c0, c1));
         }
+
+        return targets;
+    }
+
+    private static List<(double Position, double Start, double End)> BuildAxisTargets(
+        double primaryPageLength,
+        double crossPageLength,
+        double safeMarginMm,
+        List<RectMm> siblings,
+        double candidateSpan,
+        bool isVertical)
+    {
+        List<(double Position, double Start, double End)> targets = BuildSimpleEdgeTargets(
+            primaryPageLength,
+            crossPageLength,
+            safeMarginMm,
+            siblings,
+            isVertical);
 
         // Equal-spacing targets between ordered pairs of siblings
         if (siblings.Count >= 2)

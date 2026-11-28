@@ -136,6 +136,98 @@ public sealed class FiltersAndStickersVisualTests
         });
     }
 
+    [Fact]
+    public void CollageSlot_BackgroundColorContainModeShadowAndPrintCutGuides_RenderConsistentlyAcross96And300Dpi()
+    {
+        using var store = new AssetStore();
+        using var registry = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(registry);
+        var renderer = new SceneRenderer(store, shaper, new TextOnCurveRenderer(registry, shaper));
+        var exporter = new PngJpegExporter(renderer);
+
+        // Create a wide transparent-border image (opaque crimson square in middle, transparent sides)
+        using var bmpSrc = new SKBitmap(160, 80, SKColorType.Rgba8888, SKAlphaType.Premul);
+        bmpSrc.Erase(SKColors.Transparent);
+        using (var c = new SKCanvas(bmpSrc))
+        using (var p = new SKPaint { Color = SKColors.Crimson, Style = SKPaintStyle.Fill })
+        {
+            c.DrawRect(40, 10, 80, 60, p);
+        }
+
+        using SKData encoded = bmpSrc.Encode(SKEncodedImageFormat.Png, 100);
+        AssetId assetId = store.RegisterAsset(encoded.ToArray());
+
+        var spec = new CollageGridSpec(
+            "test-bg-contain",
+            CollageSizingMode.FixedPhysicalCellMm,
+            Rows: 1,
+            Columns: 2,
+            CellWidthMm: 40.0,
+            CellHeightMm: 50.0,
+            GapXMm: 6.0,
+            GapYMm: 6.0,
+            MarginMm: 5.0,
+            ShowPrintCutGuides: true);
+
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(100.0, 60.0, spec);
+        var idBlue = new ColorRgba(24, 90, 189, 255);
+        var slotShadow = new ShadowSpec(new ColorRgba(15, 23, 42, 90), 1.0, 1.5, 2.0);
+        layout = layout with
+        {
+            Slots =
+            [
+                layout.Slots[0] with
+                {
+                    AssignedAssetId = assetId,
+                    OriginalAssetId = assetId,
+                    FitMode = CollageFitMode.Contain,
+                    BackgroundColor = idBlue,
+                    Shadow = slotShadow,
+                },
+                layout.Slots[1],
+            ],
+        };
+
+        var page = new PageModel(
+            PageId.New(),
+            "كولاج متقدم",
+            100.0,
+            60.0,
+            0.0,
+            3.0,
+            new SolidBackground(ColorRgba.White),
+            [],
+            layout);
+
+        byte[] previewBytes = exporter.ExportPageToBytes(page, 96.0, RasterExportFormat.Png);
+        byte[] printBytes = exporter.ExportPageToBytes(page, 300.0, RasterExportFormat.Png);
+        using SKBitmap previewBmp = SKBitmap.Decode(previewBytes);
+        using SKBitmap printBmp = SKBitmap.Decode(printBytes);
+
+        // Top portion inside slot 0 (above Contain-letterboxed 160x80 image centered inside 40x50mm slot) must show idBlue background!
+        RectMm s0 = layout.Slots[0].BoundsMm;
+        SKColor prevBgSample = SampleAtMm(previewBmp, s0.X + 4.0, s0.Y + 4.0, 96.0);
+        SKColor printBgSample = SampleAtMm(printBmp, s0.X + 4.0, s0.Y + 4.0, 300.0);
+        Assert.InRange(prevBgSample.Blue - prevBgSample.Red, 120, 255);
+        Assert.InRange(printBgSample.Blue - printBgSample.Red, 120, 255);
+
+        // Center of slot 0 must show Crimson subject
+        SKColor printSubject = SampleAtMm(printBmp, s0.CenterX, s0.CenterY, 300.0);
+        Assert.InRange(printSubject.Red - printSubject.Blue, 150, 255);
+
+        // Cut guide corner at slot 1 top-left should not be pure white
+        RectMm s1 = layout.Slots[1].BoundsMm;
+        SKColor guideSample = SampleAtMm(printBmp, s1.X, s1.Y, 300.0);
+        Assert.True(guideSample.Red < 245, $"Expected printed cut guide tick at slot corner, got {guideSample}.");
+    }
+
+    private static SKColor SampleAtMm(SKBitmap bmp, double xMm, double yMm, double dpi)
+    {
+        int x = Math.Clamp((int)Math.Round(xMm / 25.4 * dpi), 0, bmp.Width - 1);
+        int y = Math.Clamp((int)Math.Round(yMm / 25.4 * dpi), 0, bmp.Height - 1);
+        return bmp.GetPixel(x, y);
+    }
+
     private static void AssertStrictlyBlackAndWhiteInsideRect(SKBitmap bmp, double xMm, double yMm, double wMm, double hMm, double dpi)
     {
         int x0 = (int)Math.Round(xMm / 25.4 * dpi);

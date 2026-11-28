@@ -49,7 +49,8 @@ public static class FreeformSceneOperations
         double pointerXMm,
         double pointerYMm,
         bool lockAspectRatio,
-        double minSizeMm = 2.0)
+        double minSizeMm = 2.0,
+        bool fromCenter = false)
     {
         if (selectedIds.IsDefaultOrEmpty || handle is TransformHandleKind.None or TransformHandleKind.Rotate)
         {
@@ -72,7 +73,8 @@ public static class FreeformSceneOperations
                 pointerXMm,
                 pointerYMm,
                 lockAspectRatio,
-                minSizeMm);
+                minSizeMm,
+                fromCenter);
 
             SceneNode updatedNode = ResizeSingleNodeRecursive(target, newBounds);
             return ReplaceNode(doc, target.Id, updatedNode);
@@ -85,7 +87,7 @@ public static class FreeformSceneOperations
         }
 
         RectMm oldBox = selInfo.BoundsMm;
-        RectMm newBox = ComputeAxisAlignedResizedBounds(oldBox, handle, pointerXMm, pointerYMm, lockAspectRatio, minSizeMm);
+        RectMm newBox = ComputeAxisAlignedResizedBounds(oldBox, handle, pointerXMm, pointerYMm, lockAspectRatio, minSizeMm, fromCenter);
         double scaleX = newBox.Width / oldBox.Width;
         double scaleY = newBox.Height / oldBox.Height;
 
@@ -363,7 +365,7 @@ public static class FreeformSceneOperations
     public static ZiwaDocument UpdateImageCrop(ZiwaDocument doc, NodeId imageNodeId, CropSpec newCrop)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
-        if (node is not ImageNode img || img.IsLocked)
+        if (node is null || node.IsLocked)
         {
             return doc;
         }
@@ -372,10 +374,157 @@ public static class FreeformSceneOperations
             DomainMath.Clamp(newCrop.Zoom, 1.0, 20.0),
             DomainMath.Clamp(newCrop.PanX, -1.0, 1.0),
             DomainMath.Clamp(newCrop.PanY, -1.0, 1.0));
-        return ReplaceNode(doc, img.Id, img with { Crop = clamped });
+
+        if (node is ImageNode img)
+        {
+            return ReplaceNode(doc, img.Id, img with { Crop = clamped });
+        }
+
+        if (node is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            return ReplaceNode(doc, shape.Id, shape with { Fill = imgFill with { Crop = clamped } });
+        }
+
+        return doc;
     }
 
     public static ZiwaDocument RestoreOriginalImage(ZiwaDocument doc, NodeId imageNodeId)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
+        if (node is null || node.IsLocked)
+        {
+            return doc;
+        }
+
+        if (node is ImageNode img)
+        {
+            return ReplaceNode(doc, img.Id, img with
+            {
+                CurrentAssetId = img.OriginalAssetId,
+                Crop = CropSpec.Identity,
+                Mask = MaskShapeKind.None,
+                FlipHorizontal = false,
+                FlipVertical = false,
+            });
+        }
+
+        if (node is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            return ReplaceNode(doc, shape.Id, shape with
+            {
+                Fill = imgFill with
+                {
+                    CurrentAssetId = imgFill.OriginalAssetId,
+                    Crop = CropSpec.Identity,
+                    FlipHorizontal = false,
+                    FlipVertical = false,
+                },
+            });
+        }
+
+        return doc;
+    }
+
+    public static ZiwaDocument ReplaceImageAsset(
+        ZiwaDocument doc,
+        NodeId nodeId,
+        AssetId newAssetId,
+        string? newName = null)
+    {
+        if (newAssetId.IsEmpty)
+        {
+            return doc;
+        }
+
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == nodeId);
+        if (node is null || node.IsLocked)
+        {
+            return doc;
+        }
+
+        if (node is ImageNode img)
+        {
+            string nextName = string.IsNullOrWhiteSpace(newName) ? img.Name : newName.Trim();
+            return ReplaceNode(doc, img.Id, img with
+            {
+                Name = nextName,
+                CurrentAssetId = newAssetId,
+                OriginalAssetId = newAssetId,
+                Crop = CropSpec.Identity,
+                FlipHorizontal = false,
+                FlipVertical = false,
+            });
+        }
+
+        if (node is ShapeNode shape && shape.Kind != ShapeKind.Line)
+        {
+            ImageFilterSpec? preservedFilters = shape.Fill is ImageShapeFill existingFill ? existingFill.Filters : null;
+            return ReplaceNode(doc, shape.Id, shape with
+            {
+                Fill = new ImageShapeFill(
+                    newAssetId,
+                    newAssetId,
+                    CropSpec.Identity,
+                    FlipHorizontal: false,
+                    FlipVertical: false,
+                    Filters: preservedFilters),
+            });
+        }
+
+        return doc;
+    }
+
+    public static ZiwaDocument TransformImageOrientation(
+        ZiwaDocument doc,
+        NodeId nodeId,
+        double rotationDeltaDeg = 0.0,
+        bool toggleFlipHorizontal = false,
+        bool toggleFlipVertical = false)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == nodeId);
+        if (node is null || node.IsLocked)
+        {
+            return doc;
+        }
+
+        double nextRot = double.IsFinite(rotationDeltaDeg) && Math.Abs(rotationDeltaDeg) > 0.0001
+            ? (((node.RotationDeg + rotationDeltaDeg) % 360.0) + 360.0) % 360.0
+            : node.RotationDeg;
+
+        if (node is ImageNode img)
+        {
+            return ReplaceNode(doc, img.Id, img with
+            {
+                RotationDeg = nextRot,
+                FlipHorizontal = toggleFlipHorizontal ? !img.FlipHorizontal : img.FlipHorizontal,
+                FlipVertical = toggleFlipVertical ? !img.FlipVertical : img.FlipVertical,
+            });
+        }
+
+        if (node is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            return ReplaceNode(doc, shape.Id, shape with
+            {
+                RotationDeg = nextRot,
+                Fill = imgFill with
+                {
+                    FlipHorizontal = toggleFlipHorizontal ? !imgFill.FlipHorizontal : imgFill.FlipHorizontal,
+                    FlipVertical = toggleFlipVertical ? !imgFill.FlipVertical : imgFill.FlipVertical,
+                },
+            });
+        }
+
+        return doc;
+    }
+
+    public static ZiwaDocument UpdateImageFrameStyle(
+        ZiwaDocument doc,
+        NodeId imageNodeId,
+        double? cornerRadiusMm = null,
+        StrokeSpec? border = null,
+        bool updateBorder = false,
+        ShadowSpec? shadow = null,
+        bool updateShadow = false)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
         if (node is not ImageNode img || img.IsLocked)
@@ -383,11 +532,99 @@ public static class FreeformSceneOperations
             return doc;
         }
 
+        double nextCorner = cornerRadiusMm is { } cr && double.IsFinite(cr)
+            ? DomainMath.Clamp(cr, 0.0, 50.0)
+            : img.CornerRadiusMm;
+
+        StrokeSpec? nextBorder = img.Border;
+        if (updateBorder)
+        {
+            nextBorder = border is { } b && double.IsFinite(b.WidthMm) && b.WidthMm > 0.001
+                ? new StrokeSpec(b.Color, DomainMath.Clamp(b.WidthMm, 0.1, 20.0))
+                : null;
+        }
+
+        ShadowSpec? nextShadow = updateShadow ? shadow : img.Shadow;
+
+        ImageNode updated = img with
+        {
+            CornerRadiusMm = nextCorner,
+            Border = nextBorder,
+            Shadow = nextShadow,
+        };
+        return updated == img ? doc : ReplaceNode(doc, img.Id, updated);
+    }
+
+    public static ZiwaDocument FitImageToNaturalAspect(
+        ZiwaDocument doc,
+        NodeId imageNodeId,
+        int naturalWidthPx,
+        int naturalHeightPx)
+    {
+        if (naturalWidthPx <= 0 || naturalHeightPx <= 0)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        SceneNode? node = page.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
+        if (node is not ImageNode img || img.IsLocked)
+        {
+            return doc;
+        }
+
+        double aspect = (double)naturalWidthPx / naturalHeightPx;
+        double currentArea = Math.Max(4.0, img.BoundsMm.Width * img.BoundsMm.Height);
+        double newW = Math.Sqrt(currentArea * aspect);
+        double newH = newW / aspect;
+
+        double maxPageW = Math.Max(4.0, page.WidthMm - 4.0);
+        double maxPageH = Math.Max(4.0, page.HeightMm - 4.0);
+        double downScale = Math.Min(1.0, Math.Min(maxPageW / newW, maxPageH / newH));
+        newW = Math.Max(2.0, newW * downScale);
+        newH = Math.Max(2.0, newH * downScale);
+
+        double cx = img.BoundsMm.CenterX;
+        double cy = img.BoundsMm.CenterY;
+        var nextBounds = new RectMm(
+            cx - (newW * 0.5),
+            cy - (newH * 0.5),
+            newW,
+            newH);
+
         return ReplaceNode(doc, img.Id, img with
         {
-            CurrentAssetId = img.OriginalAssetId,
+            BoundsMm = nextBounds,
             Crop = CropSpec.Identity,
+        });
+    }
+
+    public static ZiwaDocument FillPageWithImage(
+        ZiwaDocument doc,
+        NodeId imageNodeId,
+        bool includeBleed = true)
+    {
+        PageModel page = doc.ActivePage;
+        SceneNode? node = page.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
+        if (node is not ImageNode img || img.IsLocked)
+        {
+            return doc;
+        }
+
+        double bleed = includeBleed && page.BleedMm > 0.0 ? page.BleedMm : 0.0;
+        var fullBounds = new RectMm(
+            -bleed,
+            -bleed,
+            page.WidthMm + (bleed * 2.0),
+            page.HeightMm + (bleed * 2.0));
+
+        return ReplaceNode(doc, img.Id, img with
+        {
+            BoundsMm = fullBounds,
+            RotationDeg = 0.0,
             Mask = MaskShapeKind.None,
+            CornerRadiusMm = 0.0,
+            Crop = CropSpec.Identity,
         });
     }
 
@@ -446,7 +683,13 @@ public static class FreeformSceneOperations
 
         ShapeNode maskedShape = shape with
         {
-            Fill = new ImageShapeFill(image.CurrentAssetId, image.OriginalAssetId, image.Crop),
+            Fill = new ImageShapeFill(
+                image.CurrentAssetId,
+                image.OriginalAssetId,
+                image.Crop,
+                image.FlipHorizontal,
+                image.FlipVertical,
+                image.Filters),
         };
         resultingShapeId = maskedShape.Id;
 
@@ -493,7 +736,9 @@ public static class FreeformSceneOperations
         TextCurveKind? curveKind = null,
         double? curveBendFactor = null,
         TextEffectSpec? effects = null,
-        bool updateEffects = false)
+        bool updateEffects = false,
+        double? lineHeight = null,
+        bool? wrapToFrame = null)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
         if (node is not TextNode text || text.IsLocked)
@@ -529,7 +774,7 @@ public static class FreeformSceneOperations
 
         TextEffectSpec? nextEffects = updateEffects ? effects : text.Effects;
 
-        return ReplaceNode(doc, text.Id, text with
+        TextNode updated = text with
         {
             Color = color ?? text.Color,
             FontSizePt = clampedSize,
@@ -538,8 +783,26 @@ public static class FreeformSceneOperations
             FontWeight = clampedWeight,
             LetterSpacingEm = clampedSpacing,
             Direction = direction ?? text.Direction,
+            LineHeight = lineHeight is { } leading && double.IsFinite(leading) && leading > 0 ? leading : text.LineHeight,
+            WrapToFrame = wrapToFrame ?? text.WrapToFrame,
             Curve = nextCurve,
             Effects = nextEffects,
+        };
+        return updated == text ? doc : ReplaceNode(doc, text.Id, updated);
+    }
+
+    public static ZiwaDocument UpdateTextNodeEffects(
+        ZiwaDocument doc, NodeId textNodeId, Func<TextEffectSpec, TextEffectSpec> change)
+    {
+        if (doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId) is not TextNode { IsLocked: false } text)
+        {
+            return doc;
+        }
+
+        TextEffectSpec effects = change(text.EffectiveEffects);
+        return effects == text.EffectiveEffects ? doc : ReplaceNode(doc, text.Id, text with
+        {
+            Effects = effects == TextEffectSpec.None ? null : effects,
         });
     }
 
@@ -696,12 +959,22 @@ public static class FreeformSceneOperations
     public static ZiwaDocument ApplyImageFilters(ZiwaDocument doc, NodeId imageNodeId, ImageFilterSpec filters)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
-        if (node is not ImageNode img || img.IsLocked)
+        if (node is null || node.IsLocked)
         {
             return doc;
         }
 
-        return ReplaceNode(doc, img.Id, img with { Filters = filters });
+        if (node is ImageNode img)
+        {
+            return ReplaceNode(doc, img.Id, img with { Filters = filters });
+        }
+
+        if (node is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            return ReplaceNode(doc, shape.Id, shape with { Fill = imgFill with { Filters = filters } });
+        }
+
+        return doc;
     }
 
     public static ZiwaDocument ResetImageFilters(ZiwaDocument doc, NodeId imageNodeId) =>
@@ -798,7 +1071,8 @@ public static class FreeformSceneOperations
         double pointerXMm,
         double pointerYMm,
         bool lockAspectRatio,
-        double minSizeMm)
+        double minSizeMm,
+        bool fromCenter)
     {
         double oldCx = oldBounds.CenterX;
         double oldCy = oldBounds.CenterY;
@@ -810,9 +1084,10 @@ public static class FreeformSceneOperations
             localPx,
             localPy,
             lockAspectRatio,
-            minSizeMm);
+            minSizeMm,
+            fromCenter);
 
-        if (Math.Abs(rotationDeg) < 0.0001)
+        if (fromCenter || Math.Abs(rotationDeg) < 0.0001)
         {
             return localNew;
         }
@@ -851,7 +1126,8 @@ public static class FreeformSceneOperations
         double px,
         double py,
         bool lockAspectRatio,
-        double minSizeMm)
+        double minSizeMm,
+        bool fromCenter)
     {
         double left = oldBounds.X;
         double top = oldBounds.Y;
@@ -863,24 +1139,45 @@ public static class FreeformSceneOperations
         bool movesTop = handle is TransformHandleKind.TopLeft or TransformHandleKind.Top or TransformHandleKind.TopRight;
         bool movesBottom = handle is TransformHandleKind.BottomLeft or TransformHandleKind.Bottom or TransformHandleKind.BottomRight;
 
-        if (movesLeft)
+        if (fromCenter)
         {
-            left = Math.Min(px, right - minSizeMm);
-        }
+            double cx = oldBounds.CenterX;
+            double cy = oldBounds.CenterY;
+            if (movesLeft || movesRight)
+            {
+                double halfW = Math.Max(minSizeMm * 0.5, movesRight ? (px - cx) : (cx - px));
+                left = cx - halfW;
+                right = cx + halfW;
+            }
 
-        if (movesRight)
-        {
-            right = Math.Max(px, left + minSizeMm);
+            if (movesTop || movesBottom)
+            {
+                double halfH = Math.Max(minSizeMm * 0.5, movesBottom ? (py - cy) : (cy - py));
+                top = cy - halfH;
+                bottom = cy + halfH;
+            }
         }
-
-        if (movesTop)
+        else
         {
-            top = Math.Min(py, bottom - minSizeMm);
-        }
+            if (movesLeft)
+            {
+                left = Math.Min(px, right - minSizeMm);
+            }
 
-        if (movesBottom)
-        {
-            bottom = Math.Max(py, top + minSizeMm);
+            if (movesRight)
+            {
+                right = Math.Max(px, left + minSizeMm);
+            }
+
+            if (movesTop)
+            {
+                top = Math.Min(py, bottom - minSizeMm);
+            }
+
+            if (movesBottom)
+            {
+                bottom = Math.Max(py, top + minSizeMm);
+            }
         }
 
         double w = right - left;
@@ -894,7 +1191,11 @@ public static class FreeformSceneOperations
             if (Math.Abs(w - oldBounds.Width) >= Math.Abs(h - oldBounds.Height))
             {
                 h = Math.Max(minSizeMm, candidateHFromW);
-                if (movesTop)
+                if (fromCenter)
+                {
+                    top = oldBounds.CenterY - (h * 0.5);
+                }
+                else if (movesTop)
                 {
                     top = bottom - h;
                 }
@@ -902,7 +1203,11 @@ public static class FreeformSceneOperations
             else
             {
                 w = Math.Max(minSizeMm, candidateWFromH);
-                if (movesLeft)
+                if (fromCenter)
+                {
+                    left = oldBounds.CenterX - (w * 0.5);
+                }
+                else if (movesLeft)
                 {
                     left = right - w;
                 }

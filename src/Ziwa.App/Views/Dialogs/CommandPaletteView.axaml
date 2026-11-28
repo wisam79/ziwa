@@ -2,12 +2,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
              xmlns:cmd="using:Ziwa.Application.Commands"
+             xmlns:dialogs="using:Ziwa.App.Views.Dialogs"
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Dialogs.CommandPaletteView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
   <controls:StudioDialogShell Title="لوحة الأوامر السريعة (Ctrl+K)"
-                              Subtitle="ابحث بالاسم أو التصنيف واضغط Enter لتنفيذ أول نتيجة"
+                              Subtitle="ابحث بالاسم أو التصنيف أو الاختصار، وتنقّل بالسهمين ↑ و↓ ثم اضغط Enter لتنفيذ الأمر المحدد"
                               CloseCommand="{Binding ToggleCommandPaletteCommand}"
                               CloseToolTip="إغلاق لوحة الأوامر (Esc)"
                               CloseAccessibleName="إغلاق لوحة الأوامر"
@@ -41,44 +42,51 @@
         </Grid>
       </Border>
       <Grid Grid.Row="1">
-        <ScrollViewer MaxHeight="300">
-          <ItemsControl ItemsSource="{Binding FilteredCommands}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="cmd:CommandDefinition">
-                <Button Margin="0,0,0,4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Stretch"
-                        Classes="studioSubtle"
-                        Background="{DynamicResource ZiwaSurfaceBrush}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ExecutePaletteCommandCommand}"
-                        CommandParameter="{Binding}"
-                        ToolTip.Tip="{Binding TitleAr}"
-                        AutomationProperties.Name="{Binding TitleAr}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <Border Grid.Column="0" Classes="statusPill" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Category}"
-                                 FontSize="10.5"
-                                 Foreground="{DynamicResource ZiwaInfoBrush}" />
-                    </Border>
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding TitleAr}"
-                               VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" />
-                    <Border Grid.Column="2"
-                            Classes="shortcutBadge"
-                            IsVisible="{Binding ShortcutGesture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                      <TextBlock Text="{Binding ShortcutGesture}"
-                                 FontSize="11"
-                                 FlowDirection="LeftToRight"
-                                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                    </Border>
-                  </Grid>
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+        <ListBox x:Name="CommandResults"
+                 ItemsSource="{Binding FilteredCommands}"
+                 SelectionMode="AlwaysSelected"
+                 AutoScrollToSelectedItem="True"
+                 Focusable="False"
+                 MaxHeight="300"
+                 IsVisible="{Binding !HasNoFilteredCommands}"
+                 Tapped="OnResultTapped"
+                 AutomationProperties.Name="نتائج البحث عن الأوامر">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem" x:DataType="cmd:CommandDefinition">
+              <Setter Property="Focusable" Value="False" />
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding TitleAr}" />
+              <Setter Property="ToolTip.Tip" Value="{Binding TitleAr}" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="cmd:CommandDefinition">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Border Grid.Column="0" Classes="statusPill" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Category}"
+                             FontSize="10.5"
+                             Foreground="{DynamicResource ZiwaInfoBrush}" />
+                </Border>
+                <TextBlock Grid.Column="1"
+                           Text="{Binding TitleAr}"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="غير متاح"
+                           IsVisible="{Binding ., Converter={x:Static dialogs:CommandPaletteView.IsUnavailable}}"
+                           VerticalAlignment="Center" FontSize="11"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <Border Grid.Column="3"
+                        Classes="shortcutBadge"
+                        IsVisible="{Binding ShortcutGesture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                  <TextBlock Text="{Binding ShortcutGesture}"
+                             FontSize="11"
+                             FlowDirection="LeftToRight"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
         <TextBlock IsVisible="{Binding HasNoFilteredCommands}"
                    Text="لا توجد أوامر مطابقة للبحث"
                    FontSize="12"

@@ -124,7 +124,13 @@ public sealed record LinearGradientShapeFill(
 public sealed record ImageShapeFill(
     AssetId CurrentAssetId,
     AssetId OriginalAssetId,
-    CropSpec Crop) : ShapeFill;
+    CropSpec Crop,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FlipHorizontal = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FlipVertical = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImageFilterSpec? Filters = null) : ShapeFill
+{
+    public ImageFilterSpec EffectiveFilters => Filters ?? ImageFilterSpec.None;
+}
 
 public enum TextAlignmentKind
 {

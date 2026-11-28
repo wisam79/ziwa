@@ -21,10 +21,19 @@
           </StackPanel>
         </Button>
         <Button x:Name="TextToolButton" Classes="workspaceAction railTool"
-                ToolTip.Tip="إدراج نص عربي أو شارة أو ختم منحنٍ" AutomationProperties.Name="إدراج نص عربي">
+                Classes.active="{Binding IsTypeToolActive}" Command="{Binding ActivateTypeToolCommand}"
+                IsEnabled="{Binding IsProjectEditable}"
+                ToolTip.Tip="أداة النص (T): انقر للكتابة أو اسحب لرسم إطار فقرة" AutomationProperties.Name="أداة النص">
           <StackPanel Classes="workspaceRailLabel">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconText}" />
             <TextBlock Text="نص" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="TextPresetsButton" Classes="workspaceAction railTool"
+                ToolTip.Tip="قوالب النص: عنوان أو شارة أو ختم أو علامة مائية" AutomationProperties.Name="قوالب النص الجاهزة">
+          <StackPanel Classes="workspaceRailLabel">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconChevronDown}" />
+            <TextBlock Text="قوالب نص" />
           </StackPanel>
           <Button.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop">

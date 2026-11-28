@@ -26,8 +26,18 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
         AddHandler(DragDrop.DropEvent, OnDropAsync);
-        InlineCanvasTextBox.AddHandler(KeyDownEvent, OnInlineCanvasTextKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        ViewportHost.TextPlacementRequested += (bounds, wrap, id) =>
+        {
+            if (_activeDialog is null) { _subscribedViewModel?.OpenPlacedText(bounds, wrap, id); }
+        };
+        ViewportHost.TypeToolCancelRequested += () => _subscribedViewModel?.DisarmTypeTool();
+        ViewportHost.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == SkiaViewportHost.ViewportProperty) { PositionInlineEditor(); }
+        };
+        InlineTextEditOverlay.AddHandler(KeyDownEvent, OnInlineCanvasTextKeyDown, RoutingStrategies.Tunnel);
         _dialogViews = ((Panel)Content!).Children.OfType<UserControl>()
             .Where(view => view.Content is StudioDialogShell).ToArray();
         Opened += (_, _) =>
@@ -57,6 +67,10 @@ public partial class MainWindow : Window
             _subscribedViewModel = vm;
             _subscribedViewModel.ToastRequested += OnToastRequested;
             _subscribedViewModel.ViewportFitRequested += OnViewportFitRequested;
+            _subscribedViewModel.ViewportFitSelectionRequested += OnViewportFitSelectionRequested;
+            _subscribedViewModel.ViewportActualSizeRequested += OnViewportActualSizeRequested;
+            _subscribedViewModel.ViewportZoomStepRequested += OnViewportZoomStepRequested;
+            _subscribedViewModel.ViewportFocusRequested += OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened += OnInlineTextEditOpened;
             _subscribedViewModel.InspectorPreflightReviewRequested += InspectorPanelView.ScrollToPreflight;
         }
@@ -68,6 +82,10 @@ public partial class MainWindow : Window
         {
             _subscribedViewModel.ToastRequested -= OnToastRequested;
             _subscribedViewModel.ViewportFitRequested -= OnViewportFitRequested;
+            _subscribedViewModel.ViewportFitSelectionRequested -= OnViewportFitSelectionRequested;
+            _subscribedViewModel.ViewportActualSizeRequested -= OnViewportActualSizeRequested;
+            _subscribedViewModel.ViewportZoomStepRequested -= OnViewportZoomStepRequested;
+            _subscribedViewModel.ViewportFocusRequested -= OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened -= OnInlineTextEditOpened;
             _subscribedViewModel.InspectorPreflightReviewRequested -= InspectorPanelView.ScrollToPreflight;
             _subscribedViewModel = null;
@@ -76,15 +94,29 @@ public partial class MainWindow : Window
 
     private void OnViewportFitRequested() => ViewportHost.FitToPage();
 
+    private void OnViewportFitSelectionRequested() => ViewportHost.FitSelectionOrPage();
+
+    private void OnViewportActualSizeRequested() => ViewportHost.ResetZoomActualSize();
+
+    private void OnViewportZoomStepRequested(double factor) => ViewportHost.ZoomByFactorAroundCenter(factor);
+
+    private void OnViewportFocusRequested()
+    {
+        if (_activeDialog is null) { ViewportHost.Focus(); }
+    }
+
     private Point _inlineAnchorMm;
+    private bool _anchorAtRight;
 
     private void OnInlineTextEditOpened(TextNode txt)
     {
-        _inlineAnchorMm = new Point(txt.BoundsMm.X, txt.BoundsMm.Y);
+        _anchorAtRight = !txt.WrapToFrame && txt.Alignment == Ziwa.Domain.Primitives.TextAlignmentKind.Right;
+        _inlineAnchorMm = new Point(_anchorAtRight ? txt.BoundsMm.Right : txt.BoundsMm.X, txt.BoundsMm.Y);
         PositionInlineEditor();
         Dispatcher.UIThread.Post(() =>
         {
-            if (InlineCanvasTextBox.IsEffectivelyVisible && InlineCanvasTextBox.Focus())
+            if (_activeDialog is null && _subscribedViewModel?.IsInlineTextEditOpen == true &&
+                InlineCanvasTextBox.IsEffectivelyVisible && InlineCanvasTextBox.Focus())
             {
                 InlineCanvasTextBox.SelectAll();
             }
@@ -103,6 +135,7 @@ public partial class MainWindow : Window
 
         (double x, double y) = ViewportHost.Viewport.PageMmToDip(_inlineAnchorMm.X, _inlineAnchorMm.Y);
         const double margin = 16;
+        if (_anchorAtRight) { x -= InlineTextEditOverlay.Bounds.Width; }
         Canvas.SetLeft(InlineTextEditOverlay, Math.Clamp(x, margin, Math.Max(margin, layer.Bounds.Width - InlineTextEditOverlay.Bounds.Width - margin)));
         Canvas.SetTop(InlineTextEditOverlay, Math.Clamp(y, margin, Math.Max(margin, layer.Bounds.Height - InlineTextEditOverlay.Bounds.Height - margin)));
     }
@@ -124,16 +157,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control)
         {
-            vm.CommitInlineTextEditCommand.Execute(null);
-            ViewportHost.Focus();
+            if (vm.CommitInlineTextEditCommand.CanExecute(null)) { vm.CommitInlineTextEditCommand.Execute(null); }
             e.Handled = true;
         }
         else if (e.Key == Key.Escape)
         {
             vm.CancelInlineTextEditCommand.Execute(null);
-            ViewportHost.Focus();
             e.Handled = true;
         }
     }
@@ -168,6 +199,7 @@ public partial class MainWindow : Window
             if (_activeDialog is null) { _workspaceFocus = focused ?? ViewportHost; }
             else if (focused is not null && IsInDialog(_activeDialog, focused)) { _dialogFocus[_activeDialog] = focused; }
             _activeDialog = top;
+            if (top is not null) { _subscribedViewModel?.DisarmTypeTool(); }
         }
 
         foreach (var view in _dialogViews)
@@ -238,9 +270,24 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (e.Source == ViewportHost && ViewportHost.IsFocused && e.Key == Key.T && e.KeyModifiers == KeyModifiers.None)
+        {
+            vm.ActivateTypeToolCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         string? gesture = KeyboardCommandRouter.GetGesture(e.Key, e.KeyModifiers);
         bool textInput = e.Source is TextBox || (e.Source is Avalonia.Visual visual && visual.FindAncestorOfType<TextBox>() is not null);
-        if (textInput && gesture is "Ctrl+A" or "Ctrl+C" or "Ctrl+V" or "Ctrl+Z" or "Ctrl+Y" or "Delete") { return; }
+        // The draft is native TextBox input, not a canvas command surface (including local undo/redo).
+        if (textInput && (vm.IsInlineTextEditOpen || gesture is "Ctrl+A" or "Ctrl+C" or "Ctrl+V" or "Ctrl+Z" or "Ctrl+Shift+Z" or "Ctrl+Y" or "Delete")) { return; }
+        if (e.Key == Key.Escape && (vm.IsTypeToolActive || vm.IsInlineTextEditOpen))
+        {
+            vm.DisarmTypeTool();
+            vm.CancelInlineTextEditCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (gesture is not null && vm.CommandRegistry.TryGetByShortcut(gesture, out _))
         {
             _ = vm.CommandRegistry.TryExecuteShortcutAsync(gesture);
@@ -251,15 +298,41 @@ public partial class MainWindow : Window
     private void OnDragOver(object? sender, DragEventArgs e)
     {
         IEnumerable<IStorageItem>? items = e.DataTransfer.TryGetFiles();
-        e.DragEffects = items is not null && items.Any()
+        bool hasFiles = items is not null && items.Any();
+        e.DragEffects = hasFiles
             ? DragDropEffects.Copy
             : DragDropEffects.None;
+
+        if (hasFiles && _activeDialog is null)
+        {
+            Point viewportPos = e.GetPosition(ViewportHost);
+            if (viewportPos.X >= 0 && viewportPos.Y >= 0 &&
+                viewportPos.X <= ViewportHost.Bounds.Width && viewportPos.Y <= ViewportHost.Bounds.Height)
+            {
+                ViewportHost.SetExternalDragPreview(viewportPos, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+            }
+            else
+            {
+                ViewportHost.ClearExternalDragPreview();
+            }
+        }
+        else
+        {
+            ViewportHost.ClearExternalDragPreview();
+        }
+
         e.Handled = true;
+    }
+
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        ViewportHost.ClearExternalDragPreview();
     }
 
     private async void OnDropAsync(object? sender, DragEventArgs e)
     {
         e.Handled = true;
+        ViewportHost.ClearExternalDragPreview();
         if (DataContext is not MainWindowViewModel vm)
         {
             return;
@@ -279,7 +352,16 @@ public partial class MainWindow : Window
 
         if (paths.Length > 0)
         {
-            await vm.HandleDroppedPathsAsync(paths);
+            CanvasDropTarget? dropTarget = null;
+            Point viewportPos = e.GetPosition(ViewportHost);
+            if (_activeDialog is null &&
+                viewportPos.X >= 0 && viewportPos.Y >= 0 &&
+                viewportPos.X <= ViewportHost.Bounds.Width && viewportPos.Y <= ViewportHost.Bounds.Height)
+            {
+                dropTarget = ViewportHost.ResolveExternalDropTarget(viewportPos, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+            }
+
+            await vm.HandleDroppedPathsAsync(paths, dropTarget);
         }
     }
 }

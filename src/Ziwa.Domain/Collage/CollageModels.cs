@@ -1,7 +1,14 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Domain.Collage;
+
+public enum CollageFitMode
+{
+    Cover = 0,
+    Contain = 1,
+}
 
 public enum GridAlignment9
 {
@@ -39,7 +46,8 @@ public sealed record CollageGridSpec(
     double GapYMm,
     double MarginMm,
     GridAlignment9 Alignment = GridAlignment9.MiddleCenter,
-    ImmutableArray<MixedRowBandSpec> MixedBands = default);
+    ImmutableArray<MixedRowBandSpec> MixedBands = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ShowPrintCutGuides = false);
 
 public sealed record CollageSlot(
     SlotId Id,
@@ -54,7 +62,10 @@ public sealed record CollageSlot(
     MaskShapeKind Mask = MaskShapeKind.None,
     double CornerRadiusMm = 0.0,
     ImageFilterSpec? Filters = null,
-    StrokeSpec? Border = null)
+    StrokeSpec? Border = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] CollageFitMode FitMode = CollageFitMode.Cover,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ColorRgba? BackgroundColor = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ShadowSpec? Shadow = null)
 {
     public CropSpec EffectiveCrop => Crop ?? CropSpec.Identity;
     public ImageFilterSpec EffectiveFilters => Filters ?? ImageFilterSpec.None;

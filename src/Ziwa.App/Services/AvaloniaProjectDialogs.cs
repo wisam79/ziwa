@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Ziwa.Application.Persistence;
@@ -16,6 +17,7 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
     public Window? Owner { get; set; }
 
     public bool CanPickExportSavePath => Owner?.StorageProvider is { CanSave: true };
+    public bool HasClipboardAccess => Owner?.Clipboard is not null;
 
     public Task<string?> PickSaveExportAsync(string suggestedFileName, string extension, string fileTypeLabel, CancellationToken cancellationToken = default) =>
         PickSaveAsync(
@@ -30,6 +32,79 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
 
     public Task<string?> PickOpenImageAsync(CancellationToken cancellationToken = default) =>
         PickOpenAsync("إدراج صورة", ImageType, cancellationToken);
+
+    public async Task<IReadOnlyList<string>> PickOpenImagesAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Owner?.StorageProvider is not { CanOpen: true } provider)
+        {
+            return [];
+        }
+
+        IReadOnlyList<IStorageFile> files = await provider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "إدراج صور",
+            AllowMultiple = true,
+            FileTypeFilter = [ImageType],
+        });
+        cancellationToken.ThrowIfCancellationRequested();
+        return files
+            .Select(static f => f.TryGetLocalPath())
+            .Where(static p => !string.IsNullOrWhiteSpace(p))
+            .Select(static p => p!)
+            .ToArray();
+    }
+
+    public async Task TrySetClipboardTextAsync(string text, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Owner?.Clipboard is { } clipboard && !string.IsNullOrEmpty(text))
+        {
+            await ClipboardExtensions.SetTextAsync(clipboard, text);
+        }
+    }
+
+    public async Task<ClipboardPasteData?> TryReadClipboardPasteDataAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Owner?.Clipboard is not { } clipboard)
+        {
+            return null;
+        }
+
+        string? text = await ClipboardExtensions.TryGetTextAsync(clipboard);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!string.IsNullOrWhiteSpace(text) && text.Contains("ZiwaClipboardV1", StringComparison.Ordinal))
+        {
+            return new ClipboardPasteData(text, null, null);
+        }
+
+        using Avalonia.Media.Imaging.Bitmap? bitmap = await ClipboardExtensions.TryGetBitmapAsync(clipboard);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (bitmap is not null)
+        {
+            using var ms = new MemoryStream();
+            bitmap.Save(ms);
+            return new ClipboardPasteData(null, ms.ToArray(), null);
+        }
+
+        IStorageItem[]? files = await ClipboardExtensions.TryGetFilesAsync(clipboard);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (files is { Length: > 0 })
+        {
+            string[] paths = files
+                .Select(static f => f.TryGetLocalPath())
+                .Where(static p => !string.IsNullOrWhiteSpace(p))
+                .Select(static p => p!)
+                .ToArray();
+            if (paths.Length > 0)
+            {
+                return new ClipboardPasteData(null, null, paths);
+            }
+        }
+
+        return null;
+    }
 
     public Task<string?> PickSaveSupportLogsAsync(CancellationToken cancellationToken = default) =>
         PickSaveAsync("تصدير سجلات الدعم الفني", $"ziwa-support-logs-{DateTime.UtcNow:yyyyMMdd}.zip", "zip", SupportZipType, cancellationToken);

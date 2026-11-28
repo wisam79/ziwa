@@ -1,7 +1,11 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Ziwa.App.Controls;
 using Ziwa.Application.Abstractions;
+using Ziwa.Application.Collage;
 using Ziwa.Application.Commands;
+using Ziwa.Application.Interaction;
+using Ziwa.Domain.Models;
 using Ziwa.Domain.Platform;
 using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Primitives;
@@ -245,7 +249,10 @@ public sealed partial class MainWindowViewModel
         await _projects.OpenAsync(filePath, ct);
     }
 
-    public async Task HandleDroppedPathsAsync(IEnumerable<string> rawPaths, CancellationToken ct = default)
+    public async Task HandleDroppedPathsAsync(
+        IEnumerable<string> rawPaths,
+        CanvasDropTarget? dropTarget = null,
+        CancellationToken ct = default)
     {
         string[] paths = rawPaths
             .Where(p => !string.IsNullOrWhiteSpace(p))
@@ -278,25 +285,13 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        int importedCount = 0;
+        var imported = new List<(AssetId Id, string Name)>(imagePaths.Count);
         foreach (string imagePath in imagePaths)
         {
             try
             {
                 AssetId importedId = await _imageImporter.ImportImageFileAsync(imagePath, ct);
-                AssetPixelDimensions? dims = _assetRegistrar?.TryGetAssetDimensions(importedId);
-                int w = dims?.WidthPx ?? 0;
-                int h = dims?.HeightPx ?? 0;
-                Ziwa.Application.Bridge.PhoneBridgeCanvasInserter.InsertReceivedPhoto(
-                    _session,
-                    new PhoneBridgeReceivedPhoto(
-                        importedId,
-                        w,
-                        h,
-                        Domain.Bridge.PhoneBridgePhotoSource.LocalLan,
-                        DateTimeOffset.UtcNow,
-                        Path.GetFileNameWithoutExtension(imagePath)));
-                importedCount++;
+                imported.Add((importedId, Path.GetFileNameWithoutExtension(imagePath)));
             }
             catch (Exception ex)
             {
@@ -304,9 +299,104 @@ public sealed partial class MainWindowViewModel
             }
         }
 
-        StatusMessage = importedCount > 0
-            ? $"تم إدراج {importedCount} صورة مسحوبة في مساحة العمل"
-            : "تعذر استيراد الصور المسحوبة";
+        if (imported.Count == 0)
+        {
+            StatusMessage = "تعذر استيراد الصور المسحوبة";
+            return;
+        }
+
+        if (dropTarget is { Kind: CanvasDropTargetKind.ShapeImageFill, NodeId: { } shapeId })
+        {
+            _session.ApplyCommand("تعبئة الشكل بالصورة المسحوبة", doc =>
+                FreeformSceneOperations.ApplyImageFillToShape(doc, shapeId, imported[0].Id));
+            _session.SetSelection([shapeId]);
+            StatusMessage = "تم إدراج الصورة داخل الشكل";
+            return;
+        }
+
+        if (dropTarget is { Kind: CanvasDropTargetKind.ReplaceImage, NodeId: { } replaceId })
+        {
+            _session.ApplyCommand("استبدال الصورة بالسحب", doc =>
+                FreeformSceneOperations.ReplaceImageAsset(doc, replaceId, imported[0].Id, imported[0].Name));
+            _session.SetSelection([replaceId]);
+            StatusMessage = "تم استبدال الصورة المحددة";
+            return;
+        }
+
+        if (dropTarget is { Kind: CanvasDropTargetKind.CollageSlot, SlotId: { } targetSlotId })
+        {
+            _session.ApplyCommand("إدراج صور مسحوبة في الكولاج", doc =>
+            {
+                ZiwaDocument current = CollageOperations.AssignAssetToSlot(doc, targetSlotId, imported[0].Id);
+                if (imported.Count > 1)
+                {
+                    current = CollageOperations.EnqueuePendingAssets(current, imported.Skip(1).Select(x => x.Id));
+                    current = CollageOperations.AutoDistributePendingToSlots(current);
+                }
+
+                return current;
+            });
+            _session.SelectCollageSlot(targetSlotId);
+            StatusMessage = imported.Count == 1
+                ? "تم إدراج الصورة في خانة الكولاج"
+                : $"تم إدراج {imported.Count} صور في شيت الكولاج";
+            return;
+        }
+
+        if (ActivePage.CollageLayout is not null)
+        {
+            _session.ApplyCommand("إدراج صور مسحوبة في الكولاج", doc =>
+            {
+                ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, imported.Select(x => x.Id));
+                return CollageOperations.AutoDistributePendingToSlots(enqueued);
+            });
+            StatusMessage = imported.Count == 1
+                ? "تم إدراج الصورة في شيت الكولاج"
+                : $"تم إدراج {imported.Count} صور في شيت الكولاج";
+            return;
+        }
+
+        (double XMm, double YMm)? anchor = dropTarget is { Kind: CanvasDropTargetKind.FreeformPoint } dt
+            ? (dt.PageXMm, dt.PageYMm)
+            : null;
+        var createdIds = new List<NodeId>(imported.Count);
+        _session.ApplyCommand(
+            imported.Count == 1 ? "إدراج صورة مسحوبة" : $"إدراج {imported.Count} صور مسحوبة",
+            doc =>
+            {
+                ZiwaDocument current = doc;
+                PageModel page = current.ActivePage;
+                for (int i = 0; i < imported.Count; i++)
+                {
+                    (AssetId importedId, string name) = imported[i];
+                    AssetPixelDimensions? dims = _assetRegistrar?.TryGetAssetDimensions(importedId);
+                    RectMm bounds = CanvasImagePlacementPlanner.ComputeProportionalPlacementBounds(
+                        page,
+                        dims?.WidthPx ?? 0,
+                        dims?.HeightPx ?? 0,
+                        anchor,
+                        i,
+                        imported.Count);
+                    var node = new ImageNode(
+                        Id: NodeId.New(),
+                        Name: string.IsNullOrWhiteSpace(name) ? "صورة" : name,
+                        BoundsMm: bounds,
+                        CurrentAssetId: importedId,
+                        OriginalAssetId: importedId,
+                        Crop: CropSpec.Identity);
+                    current = FreeformSceneOperations.AddNode(current, node);
+                    createdIds.Add(node.Id);
+                }
+
+                return current;
+            });
+
+        if (createdIds.Count > 0)
+        {
+            _session.SetSelection([.. createdIds]);
+        }
+
+        StatusMessage = $"تم إدراج {imported.Count} صورة مسحوبة في مساحة العمل";
     }
 
     private async Task ExportSupportLogsCoreAsync(CancellationToken ct)

@@ -26,6 +26,7 @@ public enum PreflightIssueKind
 {
     LowEffectiveImageDpi,
     TextNearTrimLine,
+    TextFrameOverflow,
 }
 
 public readonly record struct AssetPixelDimensions(int WidthPx, int HeightPx);

@@ -36,7 +36,9 @@ public sealed record ImageNode(
     double RotationDeg = 0.0,
     double Opacity = 1.0,
     bool IsVisible = true,
-    bool IsLocked = false) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
+    bool IsLocked = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FlipHorizontal = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool FlipVertical = false) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
 {
     public ImageFilterSpec EffectiveFilters => Filters ?? ImageFilterSpec.None;
 }
@@ -77,7 +79,9 @@ public sealed record TextNode(
     double RotationDeg = 0.0,
     double Opacity = 1.0,
     bool IsVisible = true,
-    bool IsLocked = false) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
+    bool IsLocked = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WrapToFrame = false)
+    : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
 {
     public TextEffectSpec EffectiveEffects => Effects ?? TextEffectSpec.None;
 }

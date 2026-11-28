@@ -92,7 +92,7 @@ public sealed partial class MainWindowViewModel
         IsCollageSlotSelected && SelectedCollageSlot?.AssignedAssetId is { IsEmpty: false };
 
     public bool IsPhotoAiTargetVisible => (IsImageSelected || IsCollageSlotWithImageSelected) && !IsStickerSelected;
-    public bool CanRestoreOriginalTarget => IsImageSelected || IsCollageSlotWithImageSelected;
+    public bool CanRestoreOriginalTarget => IsImageSelected || IsImageFillShapeSelected || IsCollageSlotWithImageSelected;
 
     public bool IsEraseBrushActive => SelectedMaskBrushMode == MaskBrushMode.Erase;
     public bool IsRestoreBrushActive => SelectedMaskBrushMode == MaskBrushMode.Restore;
@@ -390,6 +390,116 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
+        {
+            string? singlePath = await _dialogs.PickOpenImageAsync(ct);
+            if (string.IsNullOrWhiteSpace(singlePath))
+            {
+                return;
+            }
+
+            try
+            {
+                AssetId importedId = await _imageImporter.ImportImageFileAsync(singlePath, ct);
+                _session.ApplyCommand("تعيين صورة في خانة الكولاج", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
+                StatusMessage = "تم إدراج الصورة في خانة الكولاج";
+            }
+            catch (OperationCanceledException)
+            {
+                StatusMessage = "تم إلغاء استيراد الصورة";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"تعذر استيراد الصورة: {ex.Message}";
+            }
+
+            return;
+        }
+
+        IReadOnlyList<string> filePaths = await _dialogs.PickOpenImagesAsync(ct);
+        if (filePaths.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var imported = new List<(AssetId Id, string Name)>(filePaths.Count);
+            foreach (string path in filePaths)
+            {
+                AssetId id = await _imageImporter.ImportImageFileAsync(path, ct);
+                imported.Add((id, Path.GetFileNameWithoutExtension(path)));
+            }
+
+            if (ActivePage.CollageLayout is not null)
+            {
+                _session.ApplyCommand("إضافة صور إلى شيت الكولاج", doc =>
+                {
+                    ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, imported.Select(x => x.Id));
+                    return CollageOperations.AutoDistributePendingToSlots(enqueued);
+                });
+                StatusMessage = imported.Count == 1
+                    ? "تمت إضافة الصورة إلى شيت الكولاج"
+                    : $"تمت إضافة {imported.Count} صور إلى شيت الكولاج";
+                return;
+            }
+
+            var createdIds = new List<NodeId>(imported.Count);
+            _session.ApplyCommand(imported.Count == 1 ? "إدراج صورة" : $"إدراج {imported.Count} صور", doc =>
+            {
+                ZiwaDocument current = doc;
+                PageModel page = current.ActivePage;
+                for (int i = 0; i < imported.Count; i++)
+                {
+                    (AssetId importedId, string name) = imported[i];
+                    AssetPixelDimensions? dims = _assetRegistrar?.TryGetAssetDimensions(importedId);
+                    RectMm bounds = CanvasImagePlacementPlanner.ComputeProportionalPlacementBounds(
+                        page,
+                        dims?.WidthPx ?? 0,
+                        dims?.HeightPx ?? 0,
+                        anchorMm: null,
+                        batchIndex: i,
+                        batchCount: imported.Count);
+                    var node = new ImageNode(
+                        Id: NodeId.New(),
+                        Name: string.IsNullOrWhiteSpace(name) ? "صورة" : name,
+                        BoundsMm: bounds,
+                        CurrentAssetId: importedId,
+                        OriginalAssetId: importedId,
+                        Crop: CropSpec.Identity);
+                    current = FreeformSceneOperations.AddNode(current, node);
+                    createdIds.Add(node.Id);
+                }
+
+                return current;
+            });
+
+            if (createdIds.Count > 0)
+            {
+                _session.SetSelection([.. createdIds]);
+            }
+
+            StatusMessage = imported.Count == 1
+                ? "تم إدراج الصورة في الورقة مع حفظ الأصل"
+                : $"تم إدراج {imported.Count} صور في الورقة";
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "تم إلغاء استيراد الصورة";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"تعذر استيراد الصورة: {ex.Message}";
+        }
+    }
+
+    private async Task ReplaceSelectedPhotoCoreAsync(CancellationToken ct)
+    {
+        if (_imageImporter is null || _dialogs is null || !CanReplaceSelectedPhoto)
+        {
+            return;
+        }
+
         string? filePath = await _dialogs.PickOpenImageAsync(ct);
         if (string.IsNullOrWhiteSpace(filePath))
         {
@@ -401,48 +511,117 @@ public sealed partial class MainWindowViewModel
             AssetId importedId = await _imageImporter.ImportImageFileAsync(filePath, ct);
             if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
             {
-                _session.ApplyCommand("تعيين صورة في خانة الكولاج", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
-                StatusMessage = "تم إدراج الصورة في خانة الكولاج";
-                return;
+                _session.ApplyCommand("استبدال صورة الخانة", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
+                StatusMessage = "تم استبدال صورة الخانة";
             }
-
-            if (ActivePage.CollageLayout is not null)
+            else if (SelectedNodes.Count == 1 &&
+                     SelectedNodes[0] is { } target &&
+                     target is ImageNode or ShapeNode { Fill: ImageShapeFill })
             {
-                _session.ApplyCommand("إضافة صورة لقائمة انتظار الكولاج", doc =>
-                {
-                    ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, [importedId]);
-                    return CollageOperations.AutoDistributePendingToSlots(enqueued);
-                });
-                StatusMessage = "تمت إضافة الصورة إلى شيت الكولاج";
-                return;
+                string? nextName = target is ImageNode ? Path.GetFileNameWithoutExtension(filePath) : null;
+                _session.ApplyCommand(
+                    "استبدال الصورة",
+                    doc => FreeformSceneOperations.ReplaceImageAsset(doc, target.Id, importedId, nextName));
+                StatusMessage = "تم استبدال الصورة في موضعها مع الحفاظ على الإطار";
             }
-
-            AssetPixelDimensions? dims = _assetRegistrar?.TryGetAssetDimensions(importedId);
-            double aspect = dims is { WidthPx: > 0, HeightPx: > 0 } d ? (double)d.WidthPx / d.HeightPx : 1.0;
-            double targetW = Math.Clamp(ActivePage.WidthMm * 0.45, 24.0, Math.Max(24.0, ActivePage.WidthMm - 16.0));
-            double targetH = Math.Clamp(targetW / Math.Max(0.2, aspect), 20.0, Math.Max(20.0, ActivePage.HeightMm - 16.0));
-            var node = new ImageNode(
-                Id: NodeId.New(),
-                Name: Path.GetFileNameWithoutExtension(filePath),
-                BoundsMm: new RectMm(
-                    Math.Max(4.0, (ActivePage.WidthMm - targetW) * 0.5),
-                    Math.Max(4.0, (ActivePage.HeightMm - targetH) * 0.5),
-                    targetW,
-                    targetH),
-                CurrentAssetId: importedId,
-                OriginalAssetId: importedId,
-                Crop: CropSpec.Identity);
-            _session.ApplyCommand("إدراج صورة", doc => FreeformSceneOperations.AddNode(doc, node));
-            _session.SetSelection([node.Id]);
-            StatusMessage = "تم إدراج الصورة في الورقة مع حفظ الأصل";
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "تم إلغاء استيراد الصورة";
+            StatusMessage = "تم إلغاء استبدال الصورة";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"تعذر استيراد الصورة: {ex.Message}";
+            StatusMessage = $"تعذر استبدال الصورة: {ex.Message}";
+        }
+    }
+
+    private async Task PasteFromClipboardCoreAsync(CancellationToken ct)
+    {
+        ClipboardPasteData? external = _dialogs is { HasClipboardAccess: true }
+            ? await _dialogs.TryReadClipboardPasteDataAsync(ct)
+            : null;
+
+        if (external?.RasterPngBytes is { Length: > 0 } pngBytes && _assetStore is not null)
+        {
+            try
+            {
+                AssetId pastedAssetId = _assetStore.RegisterAsset(pngBytes);
+                if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
+                {
+                    _session.ApplyCommand("لصق صورة في خانة الكولاج", doc => CollageOperations.AssignAssetToSlot(doc, sid, pastedAssetId));
+                    StatusMessage = "تم لصق الصورة من الحافظة في الخانة";
+                    return;
+                }
+
+                if (ActivePage.CollageLayout is not null)
+                {
+                    _session.ApplyCommand("لصق صورة في شيت الكولاج", doc =>
+                    {
+                        ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, [pastedAssetId]);
+                        return CollageOperations.AutoDistributePendingToSlots(enqueued);
+                    });
+                    StatusMessage = "تم لصق الصورة من الحافظة في الكولاج";
+                    return;
+                }
+
+                AssetPixelDimensions? dims = _assetRegistrar?.TryGetAssetDimensions(pastedAssetId);
+                RectMm bounds = CanvasImagePlacementPlanner.ComputeProportionalPlacementBounds(
+                    ActivePage,
+                    dims?.WidthPx ?? 0,
+                    dims?.HeightPx ?? 0);
+                var node = new ImageNode(
+                    Id: NodeId.New(),
+                    Name: "صورة من الحافظة",
+                    BoundsMm: bounds,
+                    CurrentAssetId: pastedAssetId,
+                    OriginalAssetId: pastedAssetId,
+                    Crop: CropSpec.Identity);
+                _session.ApplyCommand("لصق صورة من الحافظة", doc => FreeformSceneOperations.AddNode(doc, node));
+                _session.SetSelection([node.Id]);
+                StatusMessage = "تم لصق الصورة من الحافظة على الورقة";
+                return;
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"تعذر لصق الصورة من الحافظة: {ex.Message}";
+                return;
+            }
+        }
+
+        if (external?.FilePaths is { Count: > 0 } filePaths)
+        {
+            await HandleDroppedPathsAsync(filePaths, ct: ct);
+            return;
+        }
+
+        if (IsCollageSlotSelected &&
+            _session.SelectedCollageSlotId is { } targetSlotId &&
+            string.IsNullOrWhiteSpace(external?.InternalJsonPayload) &&
+            _copiedCollageSlot is { } slotCopy)
+        {
+            _session.ApplyCommand("لصق في خانة الكولاج", doc => CollageOperations.CopySlotToSlot(doc, slotCopy, targetSlotId));
+            StatusMessage = $"تم لصق محتوى الخانة المنسوخة في الخانة #{(SelectedCollageSlot?.Index ?? 0) + 1}";
+            return;
+        }
+
+        string? payload = !string.IsNullOrWhiteSpace(external?.InternalJsonPayload)
+            ? external.InternalJsonPayload
+            : _internalClipboard;
+
+        if (ClipboardPayloadSerializer.TryDeserializeAndClone(payload, out System.Collections.Immutable.ImmutableArray<SceneNode> clones))
+        {
+            _session.ApplyCommand("لصق عناصر", doc =>
+            {
+                ZiwaDocument current = doc;
+                foreach (SceneNode clone in clones)
+                {
+                    current = FreeformSceneOperations.AddNode(current, clone);
+                }
+
+                return current;
+            });
+            _session.SetSelection([.. clones.Select(c => c.Id)]);
+            StatusMessage = $"تم لصق {clones.Length} عنصر بأمان";
         }
     }
 

@@ -43,6 +43,36 @@ public sealed class Phase4PersistenceTests
         Assert.Single(actual.Assets.Where(a => a.Kind == ProjectAssetKind.Svg));
     }
 
+    [Fact]
+    public async Task Project_PreservesFreeTextAndWrappedParagraphsIncludingClippedContent()
+    {
+        using var fixture = new Fixture();
+        var free = fixture.Document.ActivePage.Nodes.OfType<TextNode>().First() with { Text = "عنوان حر" };
+        var area = free with
+        {
+            Id = NodeId.New(),
+            Text = "طباعة 300 DPI\n\nنَصّ يتجاوز الإطار ولا يُحذف",
+            BoundsMm = new RectMm(20, 30, 12, 3),
+            WrapToFrame = true,
+            FontSizePt = 12.5,
+            LineHeight = 1.65,
+            Direction = TextDirectionMode.Rtl,
+        };
+        var page = fixture.Document.ActivePage with { Nodes = [free, area] };
+        var document = fixture.Document with { Pages = [page], ActivePageIndex = 0 };
+        string path = fixture.Path("نص.ziwa");
+        await fixture.Store.SaveAsync(path, fixture.Assets.Capture(document));
+        var saved = (await fixture.Store.LoadAsync(path)).Document.ActivePage.Nodes;
+        Assert.Equal(free, Assert.IsType<TextNode>(saved[0]));
+        Assert.Equal(area, Assert.IsType<TextNode>(saved[1]));
+
+        using var archive = ZipFile.OpenRead(path);
+        using var manifest = archive.GetEntry("manifest.json")!.Open();
+        JsonNode nodes = JsonNode.Parse(manifest)!["document"]!["pages"]![0]!["nodes"]!;
+        Assert.False(nodes[0]!.AsObject().ContainsKey("wrapToFrame")); // v1 free text has no frame setting.
+        Assert.True(nodes[1]!["wrapToFrame"]!.GetValue<bool>());
+    }
+
     [Theory]
     [InlineData("missing")]
     [InlineData("checksum")]

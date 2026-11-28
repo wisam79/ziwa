@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Ziwa.App.ViewModels;
 using Ziwa.App.Views;
+using Ziwa.Application.Interaction;
+using Ziwa.Application.Session;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 using Ziwa.Domain.Stickers;
@@ -71,6 +73,64 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
     }
 
     [AvaloniaFact]
+    public void TextEffectEdits_PreserveOtherFieldsAndUndoByPropertyAndNode()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        ZiwaDocument seed = sp.GetRequiredService<DocumentSession>().CommittedDocument;
+        var outline = new StrokeSpec(new ColorRgba(50, 60, 70, 80), 0.345);
+        var effects = new TextEffectSpec(outline, new ColorRgba(12, 23, 34, 100), 4.7, 8.6,
+            new ShadowSpec(new ColorRgba(42, 71, 94, 120), -1.25, 2.75, 3.25));
+        var first = seed.ActivePage.Nodes.OfType<TextNode>().First() with { Id = NodeId.New(), Curve = null, Effects = effects };
+        var second = first with { Id = NodeId.New() };
+        var locked = first with { Id = NodeId.New(), IsLocked = true };
+        var page = seed.ActivePage with { Nodes = [first, second, locked] };
+        // A generous interval exercises the keys, not the machine's wall-clock speed.
+        var session = new DocumentSession(seed with { Pages = seed.Pages.SetItem(seed.ActivePageIndex, page) }, TimeSpan.FromMinutes(5));
+        var vm = ActivatorUtilities.CreateInstance<MainWindowViewModel>(sp, session);
+        TextEffectSpec EffectsOf(NodeId id) => vm.ActivePage.Nodes.OfType<TextNode>().Single(t => t.Id == id).EffectiveEffects;
+
+        session.SetSelection([first.Id]);
+        vm.SelectedTextOutlineWidthMm = 0.7;
+        vm.SelectedTextOutlineWidthMm = 0.8;
+        Assert.Equal(1, session.UndoCount);
+        var wider = effects with { Outline = outline with { WidthMm = 0.8 } };
+        Assert.Equal(wider, EffectsOf(first.Id));
+
+        session.SetSelection([second.Id]);
+        vm.SelectedTextOutlineWidthMm = 1.2;
+        Assert.Equal(2, session.UndoCount);
+        Assert.True(session.Undo());
+        Assert.Equal(effects, EffectsOf(second.Id));
+        Assert.Equal(wider, EffectsOf(first.Id));
+        Assert.True(session.Undo());
+        Assert.Equal(effects, EffectsOf(first.Id));
+        Assert.True(session.Redo());
+
+        session.SetSelection([first.Id]);
+        vm.SelectedTextOutlineColor = Colors.Orchid;
+        Assert.Equal(2, session.UndoCount);
+        Assert.Equal(wider with { Outline = outline with { WidthMm = 0.8, Color = new ColorRgba(218, 112, 214) } }, EffectsOf(first.Id));
+        vm.SelectedTextHasOutline = false;
+        Assert.Equal(effects with { Outline = null }, EffectsOf(first.Id));
+        vm.SelectedTextPillColor = Colors.Teal;
+        Assert.Equal(effects with { Outline = null, PillBackgroundColor = new ColorRgba(0, 128, 128) }, EffectsOf(first.Id));
+        vm.SelectedTextHasShadow = false;
+        Assert.Null(EffectsOf(first.Id).Shadow);
+        Assert.True(session.Undo());
+        Assert.Equal(effects.Shadow, EffectsOf(first.Id).Shadow);
+
+        session.SetSelection([locked.Id]);
+        int before = session.UndoCount;
+        vm.SelectedTextHasShadow = false;
+        vm.SelectedTextDirectionOption = vm.AvailableTextDirections.Single(o => o.Mode == TextDirectionMode.Ltr);
+        Assert.False(session.ApplyCommand("locked style", doc => FreeformSceneOperations.UpdateTextNodeStyle(doc, locked.Id,
+            direction: TextDirectionMode.Ltr, lineHeight: 2.2, wrapToFrame: true)));
+        Assert.False(session.ApplyCommand("locked effect", doc => FreeformSceneOperations.UpdateTextNodeEffects(doc, locked.Id, _ => TextEffectSpec.None)));
+        Assert.Equal(locked, vm.ActivePage.Nodes.Single(t => t.Id == locked.Id));
+        Assert.Equal(before, session.UndoCount);
+    }
+
+    [AvaloniaFact]
     public async Task CurvedTextControlsTypographyPresetsBoldSpacingAndEffects_WorkWithUndo()
     {
         using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
@@ -103,7 +163,6 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
             vm.SelectedTextOutlineWidthMm = 0.6;
             vm.SelectedTextOutlineColor = Colors.Yellow;
             vm.SelectedTextHasShadow = true;
-            vm.ApplySelectedTextEffectsCommand.Execute(null);
 
             TextNode styled = Assert.IsType<TextNode>(vm.ActivePage.Nodes.First(n => n.Id == heading.Id));
             Assert.NotNull(styled.Curve);
@@ -113,6 +172,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
             Assert.Equal(0.12, styled.LetterSpacingEm, 2);
             Assert.NotNull(styled.EffectiveEffects.Outline);
             Assert.Equal(0.6, styled.EffectiveEffects.Outline!.WidthMm, 2);
+            Assert.Equal(new ColorRgba(255, 255, 0), styled.EffectiveEffects.Outline.Color);
             Assert.NotNull(styled.EffectiveEffects.Shadow);
             Assert.True(SchemaValidator.ValidateDocument(vm.Document).IsValid);
 

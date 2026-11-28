@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,6 +16,8 @@ public sealed record FilterPresetOption(PhotoFilterPreset Preset, string TitleAr
 
 public sealed record TextCurveOption(TextCurveKind Kind, string TitleAr);
 
+public sealed record TextDirectionOption(TextDirectionMode Mode, string TitleAr);
+
 public sealed record SceneLayerItemViewModel(
     NodeId Id,
     string Name,
@@ -23,6 +27,60 @@ public sealed record SceneLayerItemViewModel(
     bool IsLocked,
     bool IsSelected)
 {
+    public string? MatchSnippet { get; init; }
+
+    internal static string SearchKey(string text)
+    {
+        StringBuilder? folded = null;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (IsSearchDecoration(text[i]))
+            {
+                folded ??= new StringBuilder(text.Length).Append(text, 0, i);
+            }
+            else
+            {
+                folded?.Append(text[i]);
+            }
+        }
+
+        return folded?.ToString() ?? text;
+    }
+
+    internal static string? FindContentSnippet(string text, string query)
+    {
+        string key = SearchKey(text);
+        int hit = key.IndexOf(query, StringComparison.OrdinalIgnoreCase);
+        if (hit < 0)
+        {
+            return null;
+        }
+
+        // The search key omits marks; translate the hit back before taking an excerpt of the original.
+        int sourceHit = hit;
+        if (!ReferenceEquals(key, text))
+        {
+            sourceHit = 0;
+            for (int remaining = hit; remaining > 0 || IsSearchDecoration(text[sourceHit]); sourceHit++)
+            {
+                if (!IsSearchDecoration(text[sourceHit]))
+                {
+                    remaining--;
+                }
+            }
+        }
+
+        int start = Math.Max(0, sourceHit - 8);
+        int end = sourceHit + Math.Min(40, text.Length - sourceHit);
+        if (char.IsLowSurrogate(text[start]) && start > 0) { start--; }
+        if (end < text.Length && char.IsLowSurrogate(text[end])) { end++; }
+        return (start > 0 ? "…" : "") + text[start..end].ReplaceLineEndings(" ") + (end < text.Length ? "…" : "");
+    }
+
+    private static bool IsSearchDecoration(char c) => c == '\u0640' ||
+        (c is (>= '\u0600' and <= '\u06FF') or (>= '\u0890' and <= '\u08FF') &&
+         char.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark);
+
     public string VisibilityLabel => IsVisible ? "إخفاء" : "إظهار";
     public string LockLabel => IsLocked ? "فتح" : "قفل";
     public bool CanSelectOnCanvas => IsVisible && !IsLocked;
@@ -63,6 +121,22 @@ public sealed partial class MainWindowViewModel
     }
 
     public ObservableCollection<SceneLayerItemViewModel> LayerItems { get; } = [];
+
+    [ObservableProperty]
+    private string _layerSearchQuery = string.Empty;
+    private (long Generation, PageId Page) _layerSearchScope;
+
+    partial void OnLayerSearchQueryChanged(string value)
+    {
+        if (!_isSyncingInspectorFields)
+        {
+            RefreshLayerRows();
+        }
+    }
+
+    [RelayCommand]
+    private void ClearLayerSearch() => LayerSearchQuery = string.Empty;
+
     private NodeId? _syncedTransformNodeId;
     private RectMm _syncedTransformBounds;
     private double _syncedTransformRotation;
@@ -114,6 +188,18 @@ public sealed partial class MainWindowViewModel
     private double _selectedShapeStrokeWidthMm = 1.0;
 
     [ObservableProperty]
+    private double _selectedImageCornerRadiusMm;
+
+    [ObservableProperty]
+    private double _selectedImageBorderWidthMm;
+
+    [ObservableProperty]
+    private Color _selectedImageBorderColor = Color.FromRgb(15, 23, 42);
+
+    [ObservableProperty]
+    private bool _selectedImageHasShadow;
+
+    [ObservableProperty]
     private MaskOption? _selectedMaskOption;
 
     [ObservableProperty]
@@ -121,6 +207,24 @@ public sealed partial class MainWindowViewModel
 
     [ObservableProperty]
     private bool _selectedTextBold;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InlineTextFlowDirection))]
+    private TextDirectionOption? _selectedTextDirectionOption;
+
+    [ObservableProperty]
+    private double _selectedTextLineHeight = 1.35;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(InlineTextFlowDirection))]
+    private bool _selectedTextWrapToFrame;
+
+    public IReadOnlyList<TextDirectionOption> AvailableTextDirections { get; } =
+    [
+        new(TextDirectionMode.AutoRtl, "تلقائي"),
+        new(TextDirectionMode.Rtl, "من اليمين إلى اليسار"),
+        new(TextDirectionMode.Ltr, "من اليسار إلى اليمين"),
+    ];
 
     [ObservableProperty]
     private TextCurveOption? _selectedTextCurveOption;
@@ -137,14 +241,17 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     private Color _selectedTextOutlineColor = Colors.White;
 
+    private const double DefaultOutlineWidthMm = 0.35;
+    private static readonly ColorRgba DefaultPillColor = new(17, 107, 54);
+
     [ObservableProperty]
-    private double _selectedTextOutlineWidthMm = 0.35;
+    private double _selectedTextOutlineWidthMm = DefaultOutlineWidthMm;
 
     [ObservableProperty]
     private bool _selectedTextHasPill;
 
     [ObservableProperty]
-    private Color _selectedTextPillColor = Color.FromRgb(17, 107, 54);
+    private Color _selectedTextPillColor = ToAvaloniaColor(DefaultPillColor);
 
     [ObservableProperty]
     private bool _selectedTextHasShadow;
@@ -159,13 +266,134 @@ public sealed partial class MainWindowViewModel
 
     public bool IsSingleNodeSelected => SelectedNodes.Count == 1;
 
+    public string SelectedPhotoResolutionAndDpiText
+    {
+        get
+        {
+            if (SelectedNodes.Count == 1)
+            {
+                if (SelectedNodes[0] is ImageNode img)
+                {
+                    return FormatPhotoResolutionText(img.CurrentAssetId, img.BoundsMm.Width, img.BoundsMm.Height, img.Crop);
+                }
+
+                if (SelectedNodes[0] is ShapeNode { Fill: ImageShapeFill fill } shape)
+                {
+                    return FormatPhotoResolutionText(fill.CurrentAssetId, shape.BoundsMm.Width, shape.BoundsMm.Height, fill.Crop);
+                }
+            }
+
+            if (IsCollageSlotWithImageSelected &&
+                SelectedCollageSlot is { AssignedAssetId: { IsEmpty: false } slotAsset } slot)
+            {
+                bool swapsAxes = slot.QuarterTurns is 1 or 3;
+                double wMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
+                double hMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+                return FormatPhotoResolutionText(slotAsset, wMm, hMm, slot.EffectiveCrop);
+            }
+
+            return string.Empty;
+        }
+    }
+
+    public bool IsSelectedPhotoLowDpi
+    {
+        get
+        {
+            double? eff = ComputeSelectedPhotoEffectiveDpi();
+            return eff is < Ziwa.Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi;
+        }
+    }
+
+    private string FormatPhotoResolutionText(AssetId assetId, double widthMm, double heightMm, CropSpec crop)
+    {
+        if (_assetRegistrar?.TryGetAssetDimensions(assetId) is not { WidthPx: > 0, HeightPx: > 0 } dims)
+        {
+            return "أبعاد الصورة: قيد التحديث";
+        }
+
+        double effDpi = ComputeEffectiveDpi(dims, widthMm, heightMm, crop);
+        string status = effDpi < Ziwa.Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi
+            ? "منخفضة للطباعة"
+            : "مناسبة للطباعة";
+        return $"{dims.WidthPx}×{dims.HeightPx} px · {effDpi:0} DPI ({status})";
+    }
+
+    private double? ComputeSelectedPhotoEffectiveDpi()
+    {
+        AssetId assetId = AssetId.Empty;
+        double widthMm = 0;
+        double heightMm = 0;
+        CropSpec crop = CropSpec.Identity;
+
+        if (SelectedNodes.Count == 1)
+        {
+            if (SelectedNodes[0] is ImageNode img)
+            {
+                assetId = img.CurrentAssetId;
+                widthMm = img.BoundsMm.Width;
+                heightMm = img.BoundsMm.Height;
+                crop = img.Crop;
+            }
+            else if (SelectedNodes[0] is ShapeNode { Fill: ImageShapeFill fill } shape)
+            {
+                assetId = fill.CurrentAssetId;
+                widthMm = shape.BoundsMm.Width;
+                heightMm = shape.BoundsMm.Height;
+                crop = fill.Crop;
+            }
+        }
+        else if (IsCollageSlotWithImageSelected && SelectedCollageSlot is { AssignedAssetId: { IsEmpty: false } slotAsset } slot)
+        {
+            bool swapsAxes = slot.QuarterTurns is 1 or 3;
+            assetId = slotAsset;
+            widthMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
+            heightMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+            crop = slot.EffectiveCrop;
+        }
+
+        if (assetId.IsEmpty || widthMm <= 0 || heightMm <= 0 ||
+            _assetRegistrar?.TryGetAssetDimensions(assetId) is not { WidthPx: > 0, HeightPx: > 0 } dims)
+        {
+            return null;
+        }
+
+        return ComputeEffectiveDpi(dims, widthMm, heightMm, crop);
+    }
+
+    private static double ComputeEffectiveDpi(Ziwa.Domain.PrePress.AssetPixelDimensions dims, double widthMm, double heightMm, CropSpec crop)
+    {
+        double zoom = Math.Max(1.0, double.IsFinite(crop.Zoom) ? crop.Zoom : 1.0);
+        double dpiX = (dims.WidthPx / zoom) / (widthMm / Ziwa.Domain.Math.DomainMath.MmPerInch);
+        double dpiY = (dims.HeightPx / zoom) / (heightMm / Ziwa.Domain.Math.DomainMath.MmPerInch);
+        return Math.Min(dpiX, dpiY);
+    }
+
     public bool IsTextAlignRight => SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode { Alignment: TextAlignmentKind.Right };
     public bool IsTextAlignCenter => SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode { Alignment: TextAlignmentKind.Center };
     public bool IsTextAlignLeft => SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode { Alignment: TextAlignmentKind.Left };
-    public bool HasSelectedTextCurve => IsTextSelected && SelectedTextCurveOption?.Kind is { } k && k != TextCurveKind.None;
+    public bool HasSelectedTextCurve => SelectedTextCurveOption?.Kind is not (null or TextCurveKind.None);
+    public bool HasSelectedTextArc => SelectedTextCurveOption?.Kind is TextCurveKind.ArcUp or TextCurveKind.ArcDown;
 
-    public bool HasNoFreeformLayers => LayerItems.Count == 0;
-    public string LayerCountBadgeText => LayerItems.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string SelectedTextExcerpt
+    {
+        get
+        {
+            if (SelectedNodes is not [TextNode text]) { return string.Empty; }
+            // Bound the preview without cutting a grapheme (Arabic marks, emoji, etc.).
+            int end = 0;
+            while (end < text.Text.Length && end < 96)
+            {
+                end += StringInfo.GetNextTextElementLength(text.Text.AsSpan(end));
+            }
+
+            return text.Text[..end].ReplaceLineEndings(" ") + (end < text.Text.Length ? "…" : "");
+        }
+    }
+
+    public bool HasNoFreeformLayers => ActivePage.Nodes.IsEmpty;
+    public bool HasNoLayerMatches => !HasNoFreeformLayers && LayerItems.Count == 0;
+    public string LayerCountBadgeText => FormattableString.Invariant($"{LayerItems.Count} / {ActivePage.Nodes.Length}");
 
     public IBrush StudioPrimaryBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.Primary));
     public IBrush StudioSecondaryBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.Secondary));
@@ -216,7 +444,22 @@ public sealed partial class MainWindowViewModel
 
                 SelectedNodeOpacityPercent = Math.Round(single.Opacity * 100.0);
 
-                if (single is ShapeNode shape)
+                if (single is ImageNode imgNode)
+                {
+                    SelectedImageCornerRadiusMm = Math.Round(imgNode.CornerRadiusMm, 1);
+                    if (imgNode.Border is { } ib)
+                    {
+                        SelectedImageBorderWidthMm = Math.Round(ib.WidthMm, 1);
+                        SelectedImageBorderColor = ToAvaloniaColor(ib.Color);
+                    }
+                    else
+                    {
+                        SelectedImageBorderWidthMm = 0.0;
+                    }
+
+                    SelectedImageHasShadow = imgNode.Shadow is { Color.A: > 0 };
+                }
+                else if (single is ShapeNode shape)
                 {
                     if (shape.Stroke is { } stroke)
                     {
@@ -231,27 +474,22 @@ public sealed partial class MainWindowViewModel
                 else if (single is TextNode txt)
                 {
                     SelectedTextBold = txt.FontWeight >= 600;
+                    SelectedTextDirectionOption = AvailableTextDirections.FirstOrDefault(o => o.Mode == txt.Direction);
+                    SelectedTextLineHeight = txt.LineHeight;
+                    SelectedTextWrapToFrame = txt.WrapToFrame;
                     TextCurveKind ck = txt.Curve?.Kind ?? TextCurveKind.None;
                     SelectedTextCurveOption = AvailableTextCurveOptions.FirstOrDefault(o => o.Kind == ck)
                         ?? AvailableTextCurveOptions[0];
-                    SelectedTextCurveBend = Math.Round(txt.Curve?.BendFactor ?? 0.65, 2);
-                    SelectedTextLetterSpacingEm = Math.Round(txt.LetterSpacingEm, 2);
+                    SelectedTextCurveBend = txt.Curve?.BendFactor ?? 0.65;
+                    SelectedTextLetterSpacingEm = txt.LetterSpacingEm;
 
                     TextEffectSpec fx = txt.EffectiveEffects;
-                    SelectedTextHasOutline = fx.Outline is { WidthMm: > 0.0 };
-                    if (fx.Outline is { } outline)
-                    {
-                        SelectedTextOutlineColor = ToAvaloniaColor(outline.Color);
-                        SelectedTextOutlineWidthMm = Math.Round(outline.WidthMm, 2);
-                    }
-
-                    SelectedTextHasPill = fx.PillBackgroundColor is { A: > 0 };
-                    if (fx.PillBackgroundColor is { } pill)
-                    {
-                        SelectedTextPillColor = ToAvaloniaColor(pill);
-                    }
-
-                    SelectedTextHasShadow = fx.Shadow is { Color.A: > 0 };
+                    SelectedTextHasOutline = fx.Outline is not null;
+                    SelectedTextOutlineColor = ToAvaloniaColor(fx.Outline?.Color ?? ColorRgba.White);
+                    SelectedTextOutlineWidthMm = fx.Outline?.WidthMm ?? DefaultOutlineWidthMm;
+                    SelectedTextHasPill = fx.PillBackgroundColor is not null;
+                    SelectedTextPillColor = ToAvaloniaColor(fx.PillBackgroundColor ?? DefaultPillColor);
+                    SelectedTextHasShadow = fx.Shadow is not null;
                 }
             }
             else
@@ -264,20 +502,14 @@ public sealed partial class MainWindowViewModel
             SelectedFilterPresetOption = AvailableFilterPresetOptions.FirstOrDefault(p => p.Preset == SelectedFilterPreset)
                 ?? AvailableFilterPresetOptions[0];
 
-            HashSet<NodeId> selectedSet = _session.SelectedNodeIds.ToHashSet();
-            LayerItems.Clear();
-            for (int i = ActivePage.Nodes.Length - 1; i >= 0; i--)
+            var scope = (_session.Generation, ActivePage.Id);
+            if (_layerSearchScope != scope)
             {
-                SceneNode n = ActivePage.Nodes[i];
-                LayerItems.Add(new SceneLayerItemViewModel(
-                    n.Id,
-                    n.Name,
-                    ResolveNodeKindBadge(n),
-                    $"{n.BoundsMm.Width:0.#}×{n.BoundsMm.Height:0.#} mm",
-                    n.IsVisible,
-                    n.IsLocked,
-                    selectedSet.Contains(n.Id)));
+                _layerSearchScope = scope;
+                ClearLayerSearch();
             }
+
+            RefreshLayerRows();
         }
         finally
         {
@@ -285,16 +517,48 @@ public sealed partial class MainWindowViewModel
         }
 
         OnPropertyChanged(nameof(IsSingleNodeSelected));
+        OnPropertyChanged(nameof(SelectedPhotoResolutionAndDpiText));
+        OnPropertyChanged(nameof(IsSelectedPhotoLowDpi));
         OnPropertyChanged(nameof(IsTextAlignRight));
         OnPropertyChanged(nameof(IsTextAlignCenter));
         OnPropertyChanged(nameof(IsTextAlignLeft));
-        OnPropertyChanged(nameof(HasSelectedTextCurve));
+        OnPropertyChanged(nameof(SelectedTextExcerpt));
         OnPropertyChanged(nameof(SelectedStickerTemplateTitle));
         OnPropertyChanged(nameof(SelectedStickerPrimaryBrush));
         OnPropertyChanged(nameof(SelectedStickerSecondaryBrush));
         OnPropertyChanged(nameof(SelectedStickerAccentBrush));
         OnPropertyChanged(nameof(SelectedStickerSurfaceBrush));
+    }
+
+    private void RefreshLayerRows()
+    {
+        string query = SceneLayerItemViewModel.SearchKey(LayerSearchQuery ?? string.Empty).Trim();
+        HashSet<NodeId> selected = _session.SelectedNodeIds.ToHashSet();
+        LayerItems.Clear();
+        for (int i = ActivePage.Nodes.Length - 1; i >= 0; i--)
+        {
+            SceneNode node = ActivePage.Nodes[i];
+            string kind = ResolveNodeKindBadge(node);
+            string? snippet = null;
+            if (query.Length != 0)
+            {
+                snippet = node is TextNode text ? SceneLayerItemViewModel.FindContentSnippet(text.Text, query) : null;
+                if (snippet is null && !SceneLayerItemViewModel.SearchKey(node.Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !kind.Contains(query, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+            }
+
+            LayerItems.Add(new SceneLayerItemViewModel(node.Id, node.Name, kind,
+                $"{node.BoundsMm.Width:0.#}×{node.BoundsMm.Height:0.#} mm", node.IsVisible, node.IsLocked, selected.Contains(node.Id))
+            {
+                MatchSnippet = snippet,
+            });
+        }
+
         OnPropertyChanged(nameof(HasNoFreeformLayers));
+        OnPropertyChanged(nameof(HasNoLayerMatches));
         OnPropertyChanged(nameof(LayerCountBadgeText));
     }
 
@@ -361,31 +625,63 @@ public sealed partial class MainWindowViewModel
             coalesceKey: "shape.stroke.color");
     }
 
-    partial void OnSelectedTextFontSizePtChanged(double value)
+    partial void OnSelectedImageCornerRadiusMmChanged(double value) =>
+        ApplyLiveImageFrameStyle("image.frame.corner", "تعديل استدارة زوايا الصورة");
+
+    partial void OnSelectedImageBorderWidthMmChanged(double value) =>
+        ApplyLiveImageFrameStyle("image.frame.border", "تعديل سُمك إطار الصورة");
+
+    partial void OnSelectedImageBorderColorChanged(Color value)
     {
-        if (_isSyncingInspectorFields || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt || !double.IsFinite(value))
+        if (!_isSyncingInspectorFields && SelectedImageBorderWidthMm > 0.05)
+        {
+            ApplyLiveImageFrameStyle("image.frame.borderColor", "تغيير لون إطار الصورة");
+        }
+    }
+
+    partial void OnSelectedImageHasShadowChanged(bool value) =>
+        ApplyLiveImageFrameStyle(null, value ? "إضافة ظل للصورة" : "إزالة ظل الصورة");
+
+    private void ApplyLiveImageFrameStyle(string? coalesceKey, string descriptionAr)
+    {
+        if (_isSyncingInspectorFields || !IsProjectEditable || SelectedNodes is not [ImageNode { IsLocked: false } img])
         {
             return;
         }
 
+        double corner = double.IsFinite(SelectedImageCornerRadiusMm) ? Math.Clamp(SelectedImageCornerRadiusMm, 0.0, 50.0) : 0.0;
+        double borderW = double.IsFinite(SelectedImageBorderWidthMm) ? Math.Clamp(SelectedImageBorderWidthMm, 0.0, 20.0) : 0.0;
+        StrokeSpec? border = borderW > 0.05 ? new StrokeSpec(ToColorRgba(SelectedImageBorderColor), borderW) : null;
+        ShadowSpec? shadow = SelectedImageHasShadow ? (img.Shadow ?? new ShadowSpec(new ColorRgba(15, 23, 42, 72), 0.8, 1.4, 2.6)) : null;
+
         _session.ApplyCommand(
-            "تغيير حجم الخط",
-            doc => FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, fontSizePt: value),
-            coalesceKey: "text.size");
+            descriptionAr,
+            doc => FreeformSceneOperations.UpdateImageFrameStyle(
+                doc,
+                img.Id,
+                cornerRadiusMm: corner,
+                border: border,
+                updateBorder: true,
+                shadow: shadow,
+                updateShadow: true),
+            coalesceKey: coalesceKey);
     }
 
-    partial void OnSelectedTextFontFamilyChanged(string value)
+    private void EditSelectedText(string description, string property, Func<ZiwaDocument, NodeId, ZiwaDocument> edit)
     {
-        if (_isSyncingInspectorFields || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt || string.IsNullOrWhiteSpace(value))
+        if (!_isSyncingInspectorFields && IsProjectEditable && SelectedNodes is [TextNode { IsLocked: false, IsVisible: true } text])
         {
-            return;
+            _session.ApplyCommand(description, doc => edit(doc, text.Id), $"text.{text.Id.Value:N}.{property}");
         }
-
-        _session.ApplyCommand(
-            "تغيير نوع الخط",
-            doc => FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, fontFamily: value),
-            coalesceKey: "text.family");
     }
+
+    partial void OnSelectedTextFontSizePtChanged(double value) =>
+        EditSelectedText("تغيير حجم الخط", nameof(SelectedTextFontSizePt),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, fontSizePt: value));
+
+    partial void OnSelectedTextFontFamilyChanged(string value) =>
+        EditSelectedText("تغيير نوع الخط", nameof(SelectedTextFontFamily),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, fontFamily: value));
 
     [RelayCommand]
     private void ApplyNumericTransform()
@@ -451,131 +747,115 @@ public sealed partial class MainWindowViewModel
 
     private void ApplyTextAlignment(TextAlignmentKind alignment)
     {
-        if (SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt)
+        if (!HasSelectedTextCurve)
         {
-            return;
+            EditSelectedText("تغيير محاذاة النص", nameof(TextNode.Alignment),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, alignment: alignment));
         }
-
-        _session.ApplyCommand("تغيير محاذاة النص", doc =>
-            FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, alignment: alignment));
     }
 
-    partial void OnSelectedTextBoldChanged(bool value)
+    partial void OnSelectedTextDirectionOptionChanged(TextDirectionOption? value)
     {
-        if (_isSyncingInspectorFields || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt)
+        if (value is not null)
         {
-            return;
-        }
-
-        int targetWeight = value ? 700 : 400;
-        if (txt.FontWeight != targetWeight)
-        {
-            _session.ApplyCommand("تغيير سُمك الخط", doc =>
-                FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, fontWeight: targetWeight));
+            EditSelectedText("تغيير اتجاه قراءة النص", nameof(SelectedTextDirectionOption),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, direction: value.Mode));
         }
     }
+
+    partial void OnSelectedTextLineHeightChanged(double value)
+    {
+        if (!HasSelectedTextCurve)
+        {
+            EditSelectedText("تغيير تباعد الأسطر", nameof(SelectedTextLineHeight),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, lineHeight: value));
+        }
+    }
+
+    partial void OnSelectedTextWrapToFrameChanged(bool value)
+    {
+        if (!HasSelectedTextCurve)
+        {
+            EditSelectedText("تغيير التفاف النص", nameof(SelectedTextWrapToFrame),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, wrapToFrame: value));
+        }
+    }
+
+    partial void OnSelectedTextBoldChanged(bool value) =>
+        EditSelectedText("تغيير سُمك الخط", nameof(SelectedTextBold),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, fontWeight: value ? 700 : 400));
 
     partial void OnSelectedTextCurveOptionChanged(TextCurveOption? value)
     {
         OnPropertyChanged(nameof(HasSelectedTextCurve));
-        if (_isSyncingInspectorFields || value is null || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt)
+        OnPropertyChanged(nameof(HasSelectedTextArc));
+        if (value is not null)
         {
-            return;
-        }
-
-        TextCurveKind currentKind = txt.Curve?.Kind ?? TextCurveKind.None;
-        if (currentKind != value.Kind)
-        {
-            double bend = Math.Clamp(SelectedTextCurveBend, 0.2, 1.0);
-            _session.ApplyCommand("تغيير انحناء النص", doc =>
-                FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, curveKind: value.Kind, curveBendFactor: bend));
+            EditSelectedText("تغيير مسار النص", nameof(SelectedTextCurveOption),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, curveKind: value.Kind));
         }
     }
 
     partial void OnSelectedTextCurveBendChanged(double value)
     {
-        if (_isSyncingInspectorFields || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt ||
-            txt.Curve is not { Kind: not TextCurveKind.None } || !double.IsFinite(value))
+        if (HasSelectedTextArc)
         {
-            return;
+            EditSelectedText("تعديل شدة انحناء النص", nameof(SelectedTextCurveBend),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, curveBendFactor: value));
         }
-
-        _session.ApplyCommand(
-            "تعديل شدة انحناء النص",
-            doc => FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, curveBendFactor: value),
-            coalesceKey: "text.curve.bend");
     }
 
-    partial void OnSelectedTextLetterSpacingEmChanged(double value)
-    {
-        if (_isSyncingInspectorFields || SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt || !double.IsFinite(value))
-        {
-            return;
-        }
+    partial void OnSelectedTextLetterSpacingEmChanged(double value) =>
+        EditSelectedText("تعديل تباعد أحرف النص", nameof(SelectedTextLetterSpacingEm),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, letterSpacingEm: value));
 
-        _session.ApplyCommand(
-            "تعديل تباعد أحرف النص",
-            doc => FreeformSceneOperations.UpdateTextNodeStyle(doc, txt.Id, letterSpacingEm: value),
-            coalesceKey: "text.spacing");
-    }
+    private void EditTextEffect(string description, string property, Func<TextEffectSpec, TextEffectSpec> change) =>
+        EditSelectedText(description, property, (doc, id) => FreeformSceneOperations.UpdateTextNodeEffects(doc, id, change));
 
-    partial void OnSelectedTextHasOutlineChanged(bool value)
-    {
-        if (!_isSyncingInspectorFields)
+    partial void OnSelectedTextHasOutlineChanged(bool value) =>
+        EditTextEffect("تغيير حد النص", nameof(SelectedTextHasOutline), fx => fx with
         {
-            ApplySelectedTextEffects();
+            Outline = value ? fx.Outline ?? new StrokeSpec(ColorRgba.White, DefaultOutlineWidthMm) : null,
+        });
+
+    partial void OnSelectedTextOutlineColorChanged(Color value) =>
+        EditTextEffect("تغيير لون حد النص", nameof(SelectedTextOutlineColor), fx => fx.Outline is { } outline
+            ? fx with { Outline = outline with { Color = ToColorRgba(value) } } : fx);
+
+    partial void OnSelectedTextOutlineWidthMmChanged(double value)
+    {
+        if (double.IsFinite(value))
+        {
+            EditTextEffect("تغيير سُمك حد النص", nameof(SelectedTextOutlineWidthMm), fx => fx.Outline is { } outline
+                ? fx with { Outline = outline with { WidthMm = Math.Clamp(value, 0.1, 5.0) } } : fx);
         }
     }
 
     partial void OnSelectedTextHasPillChanged(bool value)
     {
-        if (!_isSyncingInspectorFields)
+        if (!HasSelectedTextCurve)
         {
-            ApplySelectedTextEffects();
+            EditTextEffect("تغيير خلفية النص", nameof(SelectedTextHasPill), fx => fx with
+            {
+                PillBackgroundColor = value ? fx.PillBackgroundColor ?? DefaultPillColor : null,
+            });
         }
     }
 
-    partial void OnSelectedTextHasShadowChanged(bool value)
+    partial void OnSelectedTextPillColorChanged(Color value)
     {
-        if (!_isSyncingInspectorFields)
+        if (!HasSelectedTextCurve)
         {
-            ApplySelectedTextEffects();
+            EditTextEffect("تغيير لون خلفية النص", nameof(SelectedTextPillColor), fx => fx.PillBackgroundColor is not null
+                ? fx with { PillBackgroundColor = ToColorRgba(value) } : fx);
         }
     }
 
-    [RelayCommand]
-    private void ApplySelectedTextEffects()
-    {
-        if (SelectedNodes.Count != 1 || SelectedNodes[0] is not TextNode txt)
+    partial void OnSelectedTextHasShadowChanged(bool value) =>
+        EditTextEffect("تغيير ظل النص", nameof(SelectedTextHasShadow), fx => fx with
         {
-            return;
-        }
-
-        StrokeSpec? outline = SelectedTextHasOutline
-            ? new StrokeSpec(ToColorRgba(SelectedTextOutlineColor), Math.Clamp(SelectedTextOutlineWidthMm, 0.1, 5.0))
-            : null;
-        ColorRgba? pill = SelectedTextHasPill ? ToColorRgba(SelectedTextPillColor) : null;
-        ShadowSpec? shadow = SelectedTextHasShadow
-            ? new ShadowSpec(new ColorRgba(15, 23, 42, 70), 0.4, 0.8, 1.4)
-            : null;
-
-        TextEffectSpec? nextEffects = outline is null && pill is null && shadow is null
-            ? null
-            : new TextEffectSpec(
-                Outline: outline,
-                PillBackgroundColor: pill,
-                PillPaddingMm: txt.Effects?.PillPaddingMm ?? 2.2,
-                PillCornerRadiusMm: txt.Effects?.PillCornerRadiusMm ?? 4.5,
-                Shadow: shadow);
-
-        _session.ApplyCommand("تحديث تأثيرات النص", doc =>
-            FreeformSceneOperations.UpdateTextNodeStyle(
-                doc,
-                txt.Id,
-                effects: nextEffects,
-                updateEffects: true));
-        StatusMessage = "تم تحديث تأثيرات النص";
-    }
+            Shadow = value ? fx.Shadow ?? new ShadowSpec(new ColorRgba(15, 23, 42, 70), 0.4, 0.8, 1.4) : null,
+        });
 
     [RelayCommand]
     private void SelectLayer(SceneLayerItemViewModel? layer)

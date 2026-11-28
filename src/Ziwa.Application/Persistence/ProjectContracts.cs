@@ -71,6 +71,11 @@ public enum UnsavedChangesChoice
     Discard,
 }
 
+public sealed record ClipboardPasteData(
+    string? InternalJsonPayload,
+    byte[]? RasterPngBytes,
+    IReadOnlyList<string>? FilePaths);
+
 public interface IProjectDialogs
 {
     Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default);
@@ -79,6 +84,14 @@ public interface IProjectDialogs
     Task<string?> PickSaveBackupAsync(CancellationToken cancellationToken = default);
     Task<UnsavedChangesChoice> ConfirmUnsavedChangesAsync(CancellationToken cancellationToken = default);
     Task<string?> PickOpenImageAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+    async Task<IReadOnlyList<string>> PickOpenImagesAsync(CancellationToken cancellationToken = default) =>
+        await PickOpenImageAsync(cancellationToken).ConfigureAwait(false) is { Length: > 0 } single
+            ? [single]
+            : [];
+    bool HasClipboardAccess => false;
+    Task TrySetClipboardTextAsync(string text, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    Task<ClipboardPasteData?> TryReadClipboardPasteDataAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<ClipboardPasteData?>(null);
     Task<string?> PickSaveSupportLogsAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     bool CanPickExportSavePath => false;
     Task<string?> PickSaveExportAsync(string suggestedFileName, string extension, string fileTypeLabel, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);

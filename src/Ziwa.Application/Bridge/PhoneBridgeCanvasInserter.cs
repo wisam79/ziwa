@@ -59,12 +59,10 @@ public static class PhoneBridgeCanvasInserter
             }
         }
 
-        double aspect = photo.WidthPx > 0 && photo.HeightPx > 0
-            ? (double)photo.WidthPx / photo.HeightPx
-            : 1.0;
-
-        double targetW = Math.Clamp(page.WidthMm * 0.45, 24.0, Math.Max(24.0, page.WidthMm - 16.0));
-        double targetH = Math.Clamp(targetW / Math.Max(0.2, aspect), 20.0, Math.Max(20.0, page.HeightMm - 16.0));
+        RectMm bounds = CanvasImagePlacementPlanner.ComputeProportionalPlacementBounds(
+            page,
+            photo.WidthPx,
+            photo.HeightPx);
 
         string displayName = string.IsNullOrWhiteSpace(photo.DisplayName)
             ? $"صورة الهاتف {photo.ReceivedAtUtc.ToLocalTime():HH:mm:ss}"
@@ -73,11 +71,7 @@ public static class PhoneBridgeCanvasInserter
         var node = new ImageNode(
             Id: NodeId.New(),
             Name: displayName,
-            BoundsMm: new RectMm(
-                Math.Max(4.0, (page.WidthMm - targetW) * 0.5),
-                Math.Max(4.0, (page.HeightMm - targetH) * 0.5),
-                targetW,
-                targetH),
+            BoundsMm: bounds,
             CurrentAssetId: photo.AssetId,
             OriginalAssetId: photo.AssetId,
             Crop: CropSpec.Identity);

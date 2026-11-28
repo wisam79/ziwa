@@ -85,7 +85,7 @@ public sealed class InspectorNavigationHeadlessTests
             Assert.False(effects.IsExpanded);
             effects.IsExpanded = true;
             Layout(window);
-            Visible<Button>(properties, "ApplyTextEffectsButton").BringIntoView();
+            Visible<CheckBox>(properties, "TextShadowCheckBox").BringIntoView();
             Layout(window);
             Assert.Equal(closeBounds, BoundsIn(close, window));
             Assert.Equal(warningBounds, BoundsIn(warnings, window));
@@ -188,6 +188,102 @@ public sealed class InspectorNavigationHeadlessTests
             Layout(window);
             Assert.True(CurrentRow().IsVisible);
             Assert.True(LayerAction(list, vm.SelectLayerCommand, id).IsEffectivelyEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void TextInspector_UsesCanvasForContentAndShowsOnlyEffectivePathControls()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var text = vm.ActivePage.Nodes.OfType<TextNode>().First() with
+        {
+            Id = NodeId.New(),
+            Text = string.Concat(Enumerable.Repeat("شهادة Studio 123\n", 8)),
+            Curve = null,
+            Alignment = TextAlignmentKind.Center,
+            Direction = TextDirectionMode.AutoRtl,
+            WrapToFrame = false,
+        };
+        vm.Session.ApplyCommand("نص مختلط", doc => doc with
+        {
+            Pages = doc.Pages.SetItem(doc.ActivePageIndex, doc.ActivePage with { Nodes = doc.ActivePage.Nodes.Add(text) }),
+        });
+        vm.Session.SetSelection([text.Id]);
+        TextNode Current() => vm.ActivePage.Nodes.OfType<TextNode>().Single(t => t.Id == text.Id);
+
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 892 };
+        try
+        {
+            window.Show();
+            Layout(window);
+            var props = Visible<InspectorPropertiesView>(window);
+            var content = Visible<StudioCard>(props, "TextContentCard");
+            Assert.Empty(content.GetVisualDescendants().OfType<TextBox>());
+            string excerpt = Assert.IsType<string>(Visible<TextBlock>(content, "TextContentExcerpt").Text);
+            Assert.StartsWith("شهادة Studio 123 ", excerpt);
+            Assert.EndsWith("…", excerpt);
+            var edit = Visible<Button>(content, "InspectorEditTextButton");
+            Assert.Same(vm.EnterSelectedTextEditCommand, edit.Command);
+            Click(window, edit);
+            Assert.Equal(text.Id, vm.Session.ActiveTextEditNodeId);
+            Assert.Equal(text.Text, vm.InlineTextEditDraft);
+            vm.CancelInlineTextEditCommand.Execute(null);
+
+            Visible<Expander>(props, "TextParagraphExpander").IsExpanded = true;
+            Visible<Expander>(props, "TextPathExpander").IsExpanded = true;
+            Visible<Expander>(props, "TextEffectsExpander").IsExpanded = true;
+            Layout(window);
+            var directions = Visible<ComboBox>(props, "TextDirectionComboBox");
+            Assert.Equal(TextDirectionMode.AutoRtl, Assert.IsType<TextDirectionOption>(directions.SelectedItem).Mode);
+            foreach (var mode in new[] { TextDirectionMode.Rtl, TextDirectionMode.Ltr, TextDirectionMode.AutoRtl })
+            {
+                directions.SetCurrentValue(ComboBox.SelectedItemProperty, vm.AvailableTextDirections.Single(o => o.Mode == mode));
+                Assert.Equal(mode, Current().Direction);
+                Assert.Equal(TextAlignmentKind.Center, Current().Alignment);
+                Assert.Equal(text.Text, Current().Text);
+            }
+            Click(window, Visible<Button>(props, "AlignTextLeftButton"));
+            Assert.Equal(TextAlignmentKind.Left, Current().Alignment);
+            Assert.Equal(TextDirectionMode.AutoRtl, Current().Direction);
+            directions.SetCurrentValue(ComboBox.SelectedItemProperty, vm.AvailableTextDirections.Single(o => o.Mode == TextDirectionMode.Rtl));
+            Assert.True(vm.Session.Undo());
+            Assert.Equal(TextDirectionMode.AutoRtl, Current().Direction);
+            Assert.Equal(TextAlignmentKind.Left, Current().Alignment);
+            Assert.True(vm.Session.Redo());
+            Assert.Equal(TextDirectionMode.Rtl, Assert.IsType<TextDirectionOption>(directions.SelectedItem).Mode);
+            Visible<StudioNumberField>(props, "TextLineHeightField").SetCurrentValue(StudioNumberField.ValueProperty, 1.65);
+            Click(window, Visible<CheckBox>(props, "TextWrapToFrameCheckBox"));
+            Assert.Equal(1.65, Current().LineHeight);
+            Assert.True(Current().WrapToFrame);
+            Assert.True(vm.Session.Undo());
+            Assert.False(Current().WrapToFrame);
+            Assert.True(vm.Session.Redo());
+
+            var path = Visible<ComboBox>(props, "TextCurveKindComboBox");
+            var layout = Visible<StackPanel>(props, "StraightTextLayoutPanel");
+            var pill = Visible<Grid>(props, "TextPillPanel");
+            void SetPath(TextCurveKind kind)
+            {
+                path.SetCurrentValue(ComboBox.SelectedItemProperty, vm.AvailableTextCurveOptions.Single(o => o.Kind == kind));
+                Layout(window);
+            }
+            SetPath(TextCurveKind.ArcDown);
+            var bend = Visible<StudioSliderRow>(props, "TextCurveBendSlider");
+            Assert.False(layout.IsEffectivelyVisible);
+            Assert.False(pill.IsEffectivelyVisible);
+            Assert.True(directions.IsEffectivelyVisible);
+            SetPath(TextCurveKind.FullCircle);
+            Assert.False(bend.IsEffectivelyVisible);
+            SetPath(TextCurveKind.None);
+            Assert.True(layout.IsEffectivelyVisible);
+            Assert.True(pill.IsEffectivelyVisible);
+            Assert.True(Current().WrapToFrame);
+            Assert.Equal(1.65, Current().LineHeight);
         }
         finally
         {

@@ -296,6 +296,7 @@ public static class SchemaValidator
                     }
 
                     ValidateCrop(imgFill.Crop, $"{prefix}.Fill.Crop", errors);
+                    ValidateFilters(imgFill.Filters, $"{prefix}.Fill.Filters", errors);
                     break;
             }
         }
@@ -425,7 +426,16 @@ public static class SchemaValidator
             return;
         }
 
-        if (layout.Spec is null) { errors.Add($"{prefix}.Spec cannot be null."); }
+        if (layout.Spec is null)
+        {
+            errors.Add($"{prefix}.Spec cannot be null.");
+        }
+        else
+        {
+            if (!Enum.IsDefined(layout.Spec.SizingMode)) { errors.Add($"{prefix}.Spec.SizingMode is unsupported."); }
+            if (!Enum.IsDefined(layout.Spec.Alignment)) { errors.Add($"{prefix}.Spec.Alignment is unsupported."); }
+        }
+
         if (layout.Slots.IsDefault)
         {
             errors.Add($"{prefix}.Slots cannot be default.");
@@ -438,6 +448,7 @@ public static class SchemaValidator
             string slotPrefix = $"{prefix}.Slots[{i}]";
             if (slot is null) { errors.Add($"{slotPrefix}: slot cannot be null."); continue; }
             if (!Enum.IsDefined(slot.Mask)) { errors.Add($"{slotPrefix}.Mask is unsupported."); }
+            if (!Enum.IsDefined(slot.FitMode)) { errors.Add($"{slotPrefix}.FitMode is unsupported."); }
             if (slot.Id.IsEmpty)
             {
                 errors.Add($"{slotPrefix}.Id cannot be empty.");
@@ -474,6 +485,7 @@ public static class SchemaValidator
 
             ValidateFilters(slot.Filters, $"{slotPrefix}.Filters", errors);
             ValidateStroke(slot.Border, $"{slotPrefix}.Border", errors);
+            ValidateShadow(slot.Shadow, $"{slotPrefix}.Shadow", errors);
         }
     }
 

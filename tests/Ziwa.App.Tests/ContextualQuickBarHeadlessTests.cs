@@ -161,6 +161,63 @@ public sealed class ContextualQuickBarHeadlessTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(960, 640, false)]
+    [InlineData(960, 640, true)]
+    [InlineData(1360, 860, false)]
+    [InlineData(1360, 860, true)]
+    public void MultiSelection_ShowsScopeAndClearsWithoutEditing(int width, int height, bool dark)
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow
+        {
+            DataContext = vm,
+            Width = width,
+            Height = height,
+            RequestedThemeVariant = dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light,
+        };
+        try
+        {
+            window.Show();
+            vm.AddRectangleShapeCommand.Execute(null);
+            var shape = Assert.Single(vm.Session.SelectedNodeIds);
+            var image = vm.ActivePage.Nodes.OfType<ImageNode>().First().Id;
+            vm.Session.SetSelection([image, shape]);
+            Layout(window);
+            var canvas = InspectorUi.Visible<SkiaViewportHost>(window);
+            var bar = InspectorUi.Visible<Border>(window, "ContextualQuickBar");
+            var clear = InspectorUi.Visible<Button>(bar, "QuickClearSelectionButton");
+            Assert.Equal("المحدد: 2", InspectorUi.Visible<TextBlock>(clear, "QuickSelectionCount").Text);
+            Assert.Equal("فك التحديد", AutomationProperties.GetName(clear));
+            Assert.True(vm.CanMaskImageWithShape);
+            AssertInside(bar, canvas);
+            var buttons = bar.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToArray();
+            Assert.All(buttons, b => AssertInside(b, bar));
+            Assert.Single(buttons.Select(b => b.PointToScreen(new Point(0, b.Bounds.Height / 2)).Y).Distinct());
+
+            var document = vm.Session.CommittedDocument;
+            int undo = vm.Session.UndoCount;
+            Assert.True(clear.Focus(NavigationMethod.Tab));
+            Press(window, PhysicalKey.Enter);
+            Assert.Empty(vm.Session.SelectedNodeIds);
+            Assert.False(bar.IsEffectivelyVisible);
+            Assert.Same(document, vm.Session.CommittedDocument);
+            Assert.Equal(undo, vm.Session.UndoCount);
+
+            vm.Session.SetSelection([image]);
+            vm.EnterSelectedCropModeCommand.Execute(null);
+            Layout(window);
+            Assert.False(clear.IsEffectivelyVisible);
+            Assert.True(InspectorUi.Visible<Button>(bar, "QuickCropApplyButton").IsEffectivelyEnabled);
+            Assert.True(InspectorUi.Visible<Button>(bar, "QuickCropCancelButton").IsEffectivelyEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void AssertInside(Control control, Control owner)
     {
         // Screen space is shared by the native popup, the RTL toolbar and the LTR canvas.
