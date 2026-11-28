@@ -174,6 +174,78 @@ public sealed class Phase4PersistenceTests
         Assert.True(Directory.Exists(fixture.Path("recovery-root/recovery/" + recovery.Id)));
     }
 
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(-1, true)]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    public async Task CrashGuard_OffersOnlyDifferentEditableContentRegardlessOfFileTime(int savedTimeOffsetDays, bool edited)
+    {
+        using var fixture = new Fixture();
+        string path = fixture.Path("original.ziwa");
+        await fixture.Store.SaveAsync(path, fixture.Assets.Capture(fixture.Document));
+        var captured = fixture.Document with { ActivePageIndex = 1, UpdatedAtUtc = fixture.Document.UpdatedAtUtc.AddHours(1) };
+        if (edited)
+        {
+            PageModel page = captured.Pages[2];
+            captured = captured with { Pages = captured.Pages.SetItem(2, page with { Name = "تعديل في صفحة أخرى" }) };
+        }
+
+        var options = new ProjectStorageOptions(fixture.Root);
+        using (var first = new CrashGuard(options, fixture.Store, fixture.Writer))
+        {
+            await first.StartAsync();
+            await first.CaptureAsync(fixture.Assets.Capture(captured), path);
+        }
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(savedTimeOffsetDays));
+        using var next = new CrashGuard(options, fixture.Store, fixture.Writer);
+        IReadOnlyList<RecoveryEntry> entries = await next.StartAsync();
+        if (edited)
+        {
+            ProjectSnapshot restored = await next.LoadRecoveryAsync(Assert.Single(entries).Id);
+            Assert.Equal(ProjectDocumentSerializer.CanonicalFingerprint(captured), ProjectDocumentSerializer.CanonicalFingerprint(restored.Document));
+        }
+        else
+        {
+            Assert.Empty(entries);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CrashGuard_LockedOrAssetCorruptOriginalDoesNotHideValidRecovery(bool lockOriginal)
+    {
+        using var fixture = new Fixture();
+        var options = new ProjectStorageOptions(fixture.Root);
+        string path = fixture.Path("original.ziwa");
+        ProjectSnapshot snapshot = fixture.Assets.Capture(fixture.Document);
+        await fixture.Store.SaveAsync(path, snapshot);
+        using (var first = new CrashGuard(options, fixture.Store, fixture.Writer))
+        {
+            await first.StartAsync();
+            await first.CaptureAsync(snapshot, path);
+        }
+
+        if (!lockOriginal)
+        {
+            using var archive = ZipFile.Open(path, ZipArchiveMode.Update);
+            using Stream asset = archive.Entries.First(e => e.FullName.StartsWith("assets/", StringComparison.Ordinal)).Open();
+            int firstByte = asset.ReadByte();
+            asset.Position = 0;
+            asset.WriteByte((byte)(firstByte ^ 1));
+        }
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddDays(1));
+        using FileStream? locked = lockOriginal ? File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None) : null;
+        using var next = new CrashGuard(options, fixture.Store, fixture.Writer);
+        RecoveryEntry entry = Assert.Single(await next.StartAsync());
+        ProjectSnapshot restored = await next.LoadRecoveryAsync(entry.Id);
+        Assert.Equal(ProjectDocumentSerializer.CanonicalFingerprint(snapshot.Document), ProjectDocumentSerializer.CanonicalFingerprint(restored.Document));
+        Assert.Equal(snapshot.Assets.Length, restored.Assets.Length);
+    }
+
     [Fact]
     public async Task CrashGuard_MetadataFailureKeepsPreviousCompleteSnapshotAndCleanExitOnlyDeletesOwnSession()
     {

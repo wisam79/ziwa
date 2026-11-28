@@ -104,6 +104,9 @@ public static class ProjectDocumentSerializer
         catch (JsonException ex) { throw new InvalidDataException("Invalid persistence JSON.", ex); }
     }
 
+    public static string EditableContentFingerprint(ZiwaDocument document) =>
+        CanonicalFingerprint(document with { ActivePageIndex = 0, UpdatedAtUtc = default });
+
     public static string CanonicalFingerprint(ZiwaDocument document)
     {
         JsonNode? node = JsonNode.Parse(Serialize(document), documentOptions: new JsonDocumentOptions { MaxDepth = 128 });

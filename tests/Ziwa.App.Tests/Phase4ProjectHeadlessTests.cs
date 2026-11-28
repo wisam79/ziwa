@@ -83,33 +83,45 @@ public sealed class Phase4ProjectHeadlessTests
     }
 
     [AvaloniaFact]
-    public async Task AbandonedRecovery_IsOfferedRestoredAndRetainedUntilSaved()
+    public async Task AbandonedRecovery_RestoresAsUnsavedAndSaveAsLeavesOriginalUnmodified()
     {
         string root = Path.Combine(Path.GetTempPath(), "ziwa-p4-recovery-ui-" + Guid.NewGuid().ToString("N"));
+        string originalPath = Path.Combine(root, "original.ziwa");
+        string restoredPath = Path.Combine(root, "restored.ziwa");
         try
         {
+            byte[] originalBytes;
             using (ServiceProvider first = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root)))
             {
                 var session = first.GetRequiredService<Ziwa.Application.Session.DocumentSession>();
-                session.ApplyCommand("عمل قبل الانهيار", doc => doc with { Title = "عمل مستعاد بأصوله" });
+                IProjectAssetStore assets = first.GetRequiredService<IProjectAssetStore>();
                 ICrashGuard crash = first.GetRequiredService<ICrashGuard>();
                 await crash.StartAsync();
-                await crash.CaptureAsync(first.GetRequiredService<IProjectAssetStore>().Capture(session.CommittedDocument), null);
+                await first.GetRequiredService<IProjectStore>().SaveAsync(originalPath, assets.Capture(session.CommittedDocument));
+                originalBytes = await File.ReadAllBytesAsync(originalPath);
+                session.ApplyCommand("عمل قبل الانهيار", doc => doc with { Title = "عمل مستعاد بأصوله" });
+                await crash.CaptureAsync(assets.Capture(session.CommittedDocument), originalPath);
             }
 
-            using ServiceProvider next = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(Path.Combine(root, "restored.ziwa")));
+            File.SetLastWriteTimeUtc(originalPath, DateTime.UtcNow.AddDays(1));
+            using ServiceProvider next = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(restoredPath));
             MainWindowViewModel vm = next.GetRequiredService<MainWindowViewModel>();
             await vm.InitializeProjectsAsync();
             Assert.True(vm.IsProjectLibraryOpen);
-            Assert.Single(vm.RecoveryEntries);
+            Assert.Equal(originalPath, Assert.Single(vm.RecoveryEntries).ProjectPath);
             await vm.RestoreSelectedRecoveryCommand.ExecuteAsync(null);
             Assert.Equal("عمل مستعاد بأصوله", vm.DocumentTitle);
             Assert.True(vm.HasUnsavedChanges);
+            Assert.Null(vm.Projects.CurrentPath);
             Assert.Single(vm.RecoveryEntries);
             Assert.NotEmpty(next.GetRequiredService<IProjectAssetStore>().Capture(vm.Document).Assets);
-            await vm.SaveProjectCommand.ExecuteAsync(null);
+            await vm.SaveProjectAsCommand.ExecuteAsync(null);
             Assert.False(vm.HasUnsavedChanges);
             Assert.Empty(vm.RecoveryEntries);
+            Assert.Equal(restoredPath, vm.Projects.CurrentPath);
+            ProjectSnapshot saved = await next.GetRequiredService<IProjectStore>().LoadAsync(restoredPath);
+            Assert.Equal("عمل مستعاد بأصوله", saved.Document.Title);
+            Assert.Equal(originalBytes, await File.ReadAllBytesAsync(originalPath));
             Assert.True(await vm.RequestCloseAsync());
         }
         finally

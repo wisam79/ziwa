@@ -12,9 +12,13 @@ public sealed class ProjectWorkspace : IDisposable
     private readonly ICrashGuard _crashGuard;
     private readonly IProjectDialogs _dialogs;
     private readonly SemaphoreSlim _operationGate = new(1, 1);
+    private static readonly TimeSpan MaxAutosaveDelay = TimeSpan.FromMinutes(1);
     private readonly TimeSpan _autosaveDelay;
+    private readonly TimeProvider _timeProvider;
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _autosave;
+    private long? _firstPendingChange;
+    private long _lastPendingChange;
     private CancellationTokenSource? _operation;
     private ZiwaDocument _observedDocument;
     private string? _savedFingerprint;
@@ -31,7 +35,8 @@ public sealed class ProjectWorkspace : IDisposable
         IProjectLibrary library,
         ICrashGuard crashGuard,
         IProjectDialogs dialogs,
-        TimeSpan? autosaveDelay = null)
+        TimeSpan? autosaveDelay = null,
+        TimeProvider? timeProvider = null)
     {
         _session = session;
         _store = store;
@@ -40,9 +45,11 @@ public sealed class ProjectWorkspace : IDisposable
         _crashGuard = crashGuard;
         _dialogs = dialogs;
         _autosaveDelay = autosaveDelay ?? TimeSpan.FromSeconds(5);
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(_autosaveDelay, TimeSpan.Zero);
+        _timeProvider = timeProvider ?? TimeProvider.System;
         _observedDocument = session.CommittedDocument;
         _observedGeneration = session.Generation;
-        _savedFingerprint = Fingerprint(_observedDocument);
+        _savedFingerprint = ProjectDocumentSerializer.EditableContentFingerprint(_observedDocument);
         session.SessionChanged += OnSessionChanged;
     }
 
@@ -50,7 +57,7 @@ public sealed class ProjectWorkspace : IDisposable
 
     public string? CurrentPath { get; private set; }
     public bool IsDirty { get; private set; }
-    public bool IsBusy { get; private set; }
+    public bool IsBusy => _operation is not null;
     public bool IsStarted => _started;
     public string StatusMessage { get; private set; } = string.Empty;
     public IReadOnlyList<ProjectLibraryEntry> Projects { get; private set; } = [];
@@ -208,13 +215,16 @@ public sealed class ProjectWorkspace : IDisposable
             return false;
         }
 
-        _autosave?.Cancel();
         await _crashGuard.CompleteAsync(token);
         _started = false;
+        StopAutosave();
         return true;
     }, ct);
 
-    public Task<bool> CaptureRecoveryAsync(CancellationToken ct = default) => RunAsync(async token =>
+    public Task<bool> CaptureRecoveryAsync(CancellationToken ct = default) =>
+        RunAsync(CaptureRecoveryCoreAsync, ct, showBusy: false);
+
+    private async Task<bool> CaptureRecoveryCoreAsync(CancellationToken token)
     {
         if (!_started)
         {
@@ -227,16 +237,16 @@ public sealed class ProjectWorkspace : IDisposable
             return true;
         }
 
-        long generation = _session.Generation;
+        long revision = _session.Revision;
         ProjectSnapshot snapshot = _assets.Capture(_session.CommittedDocument);
         await _crashGuard.CaptureAsync(snapshot, CurrentPath, token);
-        if (generation == _session.Generation)
+        if (revision == _session.Revision && !IsBusy)
         {
             StatusMessage = "حُفظت لقطة التعافي تلقائياً — ملف المشروع الأصلي لم يتغير";
         }
 
         return true;
-    }, ct, showBusy: false);
+    }
 
     public void CancelOperation() => _operation?.Cancel();
 
@@ -252,7 +262,7 @@ public sealed class ProjectWorkspace : IDisposable
 
         long generation = _session.Generation;
         ProjectSnapshot snapshot = _assets.Capture(_session.CommittedDocument);
-        string fingerprint = Fingerprint(snapshot.Document);
+        string fingerprint = ProjectDocumentSerializer.EditableContentFingerprint(snapshot.Document);
         await _store.SaveAsync(path, snapshot, token);
         if (generation != _session.Generation)
         {
@@ -270,6 +280,7 @@ public sealed class ProjectWorkspace : IDisposable
             await RecordCoreAsync(snapshot.Document, path, CancellationToken.None);
             if (!IsDirty)
             {
+                StopAutosave();
                 await _crashGuard.ClearCurrentAsync(CancellationToken.None);
                 if (_restoredRecoveryId is { } recoveryId)
                 {
@@ -339,10 +350,10 @@ public sealed class ProjectWorkspace : IDisposable
 
     private void Replace(ZiwaDocument document, string? path, bool saved)
     {
-        _autosave?.Cancel();
+        StopAutosave();
         _restoredRecoveryId = null;
         CurrentPath = path;
-        _savedFingerprint = saved ? Fingerprint(document) : null;
+        _savedFingerprint = saved ? ProjectDocumentSerializer.EditableContentFingerprint(document) : null;
         _replacing = true;
         try
         {
@@ -371,6 +382,7 @@ public sealed class ProjectWorkspace : IDisposable
 
         if (_observedGeneration != _session.Generation)
         {
+            StopAutosave();
             CurrentPath = null;
             _savedFingerprint = null;
             _restoredRecoveryId = null;
@@ -386,60 +398,96 @@ public sealed class ProjectWorkspace : IDisposable
         }
     }
 
-    private void UpdateDirty() => IsDirty = _savedFingerprint is null || _savedFingerprint != Fingerprint(_session.CommittedDocument);
-
-    private static string Fingerprint(ZiwaDocument document) =>
-        ProjectDocumentSerializer.CanonicalFingerprint(document with { ActivePageIndex = 0, UpdatedAtUtc = default });
+    private void UpdateDirty() => IsDirty = _savedFingerprint is null || _savedFingerprint != ProjectDocumentSerializer.EditableContentFingerprint(_session.CommittedDocument);
 
     private void ScheduleAutosave()
     {
-        _autosave?.Cancel();
-        _autosave?.Dispose();
+        if (_disposed || !_started) { return; }
+        _lastPendingChange = _timeProvider.GetTimestamp();
+        _firstPendingChange ??= _lastPendingChange;
+        if (_autosave is not null) { return; }
         _autosave = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        _ = AutosaveAfterDelayAsync(_autosave.Token);
+        _ = AutosaveAfterDelayAsync(_autosave);
     }
 
-    private async Task AutosaveAfterDelayAsync(CancellationToken token)
+    private void StopAutosave()
     {
+        _firstPendingChange = null;
+        var pending = _autosave;
+        _autosave = null;
+        pending?.Cancel();
+    }
+
+    private async Task AutosaveAfterDelayAsync(CancellationTokenSource worker)
+    {
+        CancellationToken token = worker.Token;
         try
         {
-            await Task.Delay(_autosaveDelay, token);
-            while (!token.IsCancellationRequested && _started)
+            while (!token.IsCancellationRequested && _firstPendingChange is { } first)
             {
-                if (await CaptureRecoveryAsync(token))
+                long now = _timeProvider.GetTimestamp();
+                TimeSpan idle = _autosaveDelay - _timeProvider.GetElapsedTime(_lastPendingChange, now);
+                TimeSpan deadline = MaxAutosaveDelay - _timeProvider.GetElapsedTime(first, now);
+                TimeSpan remaining = idle < deadline ? idle : deadline;
+                if (remaining > TimeSpan.Zero)
                 {
-                    break;
+                    await Task.Delay(remaining, _timeProvider, token);
+                    continue;
                 }
 
-                await Task.Delay(_autosaveDelay, token);
+                // Capture consumes the pending edits under the operation gate. Edits during the
+                // write start the next interval without cancelling this snapshot.
+                bool captured = await RunAsync(ct =>
+                {
+                    _firstPendingChange = null;
+                    return CaptureRecoveryCoreAsync(ct);
+                }, token, showBusy: false);
+                if (!captured)
+                {
+                    token.ThrowIfCancellationRequested();
+                    _firstPendingChange ??= _timeProvider.GetTimestamp();
+                    await Task.Delay(_autosaveDelay, _timeProvider, token);
+                }
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            // A newer committed change or shutdown superseded this autosave.
+            // The project was saved, replaced or closed.
+        }
+        finally
+        {
+            if (ReferenceEquals(_autosave, worker)) { _autosave = null; }
+            worker.Dispose();
         }
     }
 
     private async Task<bool> RunAsync(Func<CancellationToken, Task<bool>> action, CancellationToken ct, bool showBusy = true)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!await _operationGate.WaitAsync(0, ct))
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+        // Admit one user command even when a recovery write is finishing, but not a second user command.
+        if (showBusy && Interlocked.CompareExchange(ref _operation, operation, null) is not null)
         {
             return false;
         }
 
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
-        _operation = operation;
-        IsBusy = showBusy;
-        StatusMessage = string.Empty;
-        Changed?.Invoke();
+        bool entered = false;
         try
         {
+            if (showBusy)
+            {
+                StatusMessage = string.Empty;
+                Changed?.Invoke();
+            }
+
+            await _operationGate.WaitAsync(operation.Token);
+            entered = true;
+            operation.Token.ThrowIfCancellationRequested();
             return await action(operation.Token);
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "أُلغيت العملية — لم يُستبدل العمل الحالي";
+            if (showBusy) { StatusMessage = "أُلغيت العملية — لم يُستبدل العمل الحالي"; }
             return false;
         }
         catch (Exception ex)
@@ -449,9 +497,8 @@ public sealed class ProjectWorkspace : IDisposable
         }
         finally
         {
-            IsBusy = false;
-            _operation = null;
-            _operationGate.Release();
+            if (showBusy) { _operation = null; }
+            if (entered) { _operationGate.Release(); }
             Changed?.Invoke();
         }
     }
@@ -465,9 +512,8 @@ public sealed class ProjectWorkspace : IDisposable
 
         _disposed = true;
         _session.SessionChanged -= OnSessionChanged;
+        StopAutosave();
         _lifetime.Cancel();
-        _autosave?.Cancel();
-        _autosave?.Dispose();
         _lifetime.Dispose();
     }
 }

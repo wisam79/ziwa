@@ -1,5 +1,6 @@
 using Ziwa.Application.Abstractions;
 using Ziwa.Application.Persistence;
+using Ziwa.Domain.Models;
 
 namespace Ziwa.Infrastructure.Persistence;
 
@@ -28,6 +29,7 @@ public sealed class CrashGuard : ICrashGuard, IDisposable, IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (_sessionDirectory is not null) { return Entries(); }
+            _candidates.Clear(); // A previous discovery attempt may have been cancelled partway through.
             PersistenceFiles.EnsureRegularDirectory(_root);
             foreach (string directory in Directory.EnumerateDirectories(_root))
             {
@@ -43,29 +45,20 @@ public sealed class CrashGuard : ICrashGuard, IDisposable, IAsyncDisposable
                     try
                     {
                         RecoveryMetadata metadata = await ReadMetadataAsync(directory, cancellationToken).ConfigureAwait(false);
-                        ProjectSnapshot recovered = await _store.LoadAsync(Path.Combine(directory, metadata.File), cancellationToken).ConfigureAwait(false);
-                        if (metadata.ProjectPath is { } projectPath && File.Exists(projectPath) && File.GetLastWriteTimeUtc(projectPath) >= metadata.CapturedAtUtc.UtcDateTime)
+                        ZiwaDocument recovered = (await _store.LoadAsync(Path.Combine(directory, metadata.File), cancellationToken).ConfigureAwait(false)).Document;
+                        if (!await MatchesSavedProjectAsync(metadata.ProjectPath, recovered, cancellationToken).ConfigureAwait(false))
                         {
-                            try
-                            {
-                                ProjectSnapshot saved = await _store.LoadAsync(projectPath, cancellationToken).ConfigureAwait(false);
-                                if (saved.Document.Id == recovered.Document.Id) { continue; }
-                            }
-                            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
-                            {
-                                // A newer but damaged file must not hide a valid recovery snapshot.
-                            }
+                            _candidates[id] = metadata;
                         }
-
-                        _candidates[id] = metadata;
                     }
-                    catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException or ArgumentException or UnauthorizedAccessException)
+                    catch (Exception ex) when (IsProjectReadFailure(ex))
                     {
                         // Invalid snapshots remain on disk for inspection; never silently delete user work.
                     }
                 }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             string ownDirectory = Path.Combine(_root, Guid.NewGuid().ToString("N"));
             PersistenceFiles.EnsureRegularDirectory(ownDirectory);
             string ownLockPath = Path.Combine(ownDirectory, "session.lock");
@@ -171,6 +164,30 @@ public sealed class CrashGuard : ICrashGuard, IDisposable, IAsyncDisposable
         }
         finally { _gate.Release(); }
     }
+
+    private async Task<bool> MatchesSavedProjectAsync(string? projectPath, ZiwaDocument recovered, CancellationToken cancellationToken)
+    {
+        if (projectPath is null || !File.Exists(projectPath)) { return false; }
+        try
+        {
+            // Load validates the referenced asset bytes; the document fingerprint includes their content-addressed IDs.
+            ZiwaDocument saved = (await _store.LoadAsync(projectPath, cancellationToken).ConfigureAwait(false)).Document;
+            if (saved.Id != recovered.Id || saved.Title != recovered.Title) { return false; }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            string savedFingerprint = ProjectDocumentSerializer.EditableContentFingerprint(saved);
+            cancellationToken.ThrowIfCancellationRequested();
+            return savedFingerprint == ProjectDocumentSerializer.EditableContentFingerprint(recovered);
+        }
+        catch (Exception ex) when (IsProjectReadFailure(ex))
+        {
+            // A missing, unreadable or damaged original must not hide a valid recovery.
+            return false;
+        }
+    }
+
+    private static bool IsProjectReadFailure(Exception ex) => ex is IOException or InvalidDataException or UnauthorizedAccessException
+        or System.Text.Json.JsonException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException;
 
     private void ClearCurrentCore()
     {
