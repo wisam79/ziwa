@@ -685,6 +685,90 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }));
 
         _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.toggleFramingMode"),
+            "تحويل بين نص نقطي ونص فقرة",
+            string.Empty,
+            "نصوص",
+            () => IsTextSelected && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                ToggleTextFramingMode();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.fitFrame"),
+            "ملاءمة إطار النص للمحتوى",
+            string.Empty,
+            "نصوص",
+            () => IsTextSelected && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                FitTextFrameToContent();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.increaseSize"),
+            "تكبير حجم الخط",
+            "Ctrl+Shift+.",
+            "نصوص",
+            () => IsTextSelected && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                IncreaseTextFontSize();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.decreaseSize"),
+            "تصغير حجم الخط",
+            "Ctrl+Shift+,",
+            "نصوص",
+            () => IsTextSelected && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                DecreaseTextFontSize();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.alignRight"),
+            "محاذاة النص لليمين",
+            "Ctrl+Shift+R",
+            "نصوص",
+            () => IsTextSelected && !HasSelectedTextCurve && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                AlignTextRight();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.alignCenter"),
+            "توسيط النص",
+            "Ctrl+Shift+C",
+            "نصوص",
+            () => IsTextSelected && !HasSelectedTextCurve && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                AlignTextCenter();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("text.alignLeft"),
+            "محاذاة النص لليسار",
+            "Ctrl+Shift+L",
+            "نصوص",
+            () => IsTextSelected && !HasSelectedTextCurve && SelectedNodes is [TextNode { IsLocked: false }],
+            _ =>
+            {
+                AlignTextLeft();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
             new CommandId("insert.starShape"),
             "إدراج نجمة",
             string.Empty,

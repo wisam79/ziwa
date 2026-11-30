@@ -13,44 +13,55 @@ internal sealed record StraightTextLayout(
     float HeightMm,
     bool HasOverflow)
 {
-    internal readonly record struct Line(ShapedLineResult Shape, float OriginXMm, float BaselineYMm);
+    internal readonly record struct Line(ShapedLineResult Shape, float OriginXMm, float BaselineYMm, string Text);
 
     internal static StraightTextLayout Create(TextNode node, HarfBuzzArabicShaper shaper)
     {
         double size = DomainMath.PtToMm(node.FontSizePt);
         float step = (float)(size * node.LineHeight);
+        float paragraphGapMm = node.ParagraphSpacingPt > 0.0 ? (float)DomainMath.PtToMm(node.ParagraphSpacingPt) : 0f;
         float top = (float)node.BoundsMm.Y;
         float width = 0f;
         var lines = ImmutableArray.CreateBuilder<Line>();
         string text = node.WrapToFrame ? node.Text.ReplaceLineEndings("\n") : node.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        foreach (string paragraph in text.Split('\n'))
+        string[] paragraphs = text.Split('\n');
+        int paragraphBreaks = 0;
+
+        for (int pIdx = 0; pIdx < paragraphs.Length; pIdx++)
         {
+            string paragraph = paragraphs[pIdx];
+            if (pIdx > 0 && paragraphGapMm > 0f)
+            {
+                top += paragraphGapMm;
+                paragraphBreaks++;
+            }
+
             if (!node.WrapToFrame)
             {
-                AddLine(shaper.ShapeLine(paragraph, node.FontFamily, node.FontWeight, size, node.Direction, node.LetterSpacingEm));
+                AddLine(shaper.ShapeLine(paragraph, node.FontFamily, node.FontWeight, size, node.Direction, node.LetterSpacingEm), paragraph);
                 continue;
             }
 
             // Resolve Auto once, before any line breaks. A continuation can start in a different script.
             var direction = HarfBuzzArabicShaper.ResolveBaseDirectionIsRtl(paragraph, node.Direction, areaText: true)
                 ? TextDirectionMode.Rtl : TextDirectionMode.Ltr;
-            foreach (ShapedLineResult line in WrapParagraph(paragraph, node.BoundsMm.Width, Shape))
+            foreach ((ShapedLineResult shape, string lineText) in WrapParagraph(paragraph, node.BoundsMm.Width, Shape))
             {
-                AddLine(line);
+                AddLine(shape, lineText);
             }
 
             ShapedLineResult Shape(string value) =>
                 shaper.ShapeLine(value, node.FontFamily, node.FontWeight, size, direction, node.LetterSpacingEm, areaText: true);
         }
 
-        float height = ((lines.Count - 1) * step) + lines[0].Shape.AscentMm + lines[^1].Shape.DescentMm;
+        float height = ((lines.Count - 1) * step) + lines[0].Shape.AscentMm + lines[^1].Shape.DescentMm + (paragraphBreaks * paragraphGapMm);
         return new StraightTextLayout(lines.ToImmutable(), size, width, height,
             width > node.BoundsMm.Width || height > node.BoundsMm.Height);
 
-        void AddLine(ShapedLineResult shape)
+        void AddLine(ShapedLineResult shape, string lineText)
         {
             width = Math.Max(width, shape.TotalAdvanceMm);
-            lines.Add(new Line(shape, AlignedX(node, shape.TotalAdvanceMm), top + shape.AscentMm));
+            lines.Add(new Line(shape, AlignedX(node, shape.TotalAdvanceMm), top + shape.AscentMm, lineText));
             top += step;
         }
     }
@@ -62,7 +73,7 @@ internal sealed record StraightTextLayout(
         _ => (float)node.BoundsMm.X,
     };
 
-    private static IEnumerable<ShapedLineResult> WrapParagraph(string paragraph, double width, Func<string, ShapedLineResult> shape)
+    private static IEnumerable<(ShapedLineResult Shape, string Text)> WrapParagraph(string paragraph, double width, Func<string, ShapedLineResult> shape)
     {
         // Preserve whitespace within a line; discard breakable whitespace at its edges. Non-breaking
         // spaces, combining marks, joining controls and surrogate pairs remain inside their token.
@@ -86,7 +97,7 @@ internal sealed record StraightTextLayout(
 
         if (words.Count == 0)
         {
-            yield return shape(string.Empty); // An explicit paragraph always consumes a baseline.
+            yield return (shape(string.Empty), string.Empty); // An explicit paragraph always consumes a baseline.
         }
 
         for (int first = 0; first < words.Count;)
@@ -132,7 +143,7 @@ internal sealed record StraightTextLayout(
                 break;
             }
 
-            yield return best;
+            yield return (best, paragraph[start..words[fit].End]);
             first = fit + 1;
 
             ShapedLineResult ShapeThrough(int last) => shape(paragraph[start..words[last].End]);

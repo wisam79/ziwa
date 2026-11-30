@@ -13,8 +13,10 @@ public static class KeyboardCommandRouter
         {
             Key.Z => shift ? "Ctrl+Shift+Z" : "Ctrl+Z",
             Key.Y => "Ctrl+Y",
-            Key.C => "Ctrl+C",
+            Key.C => shift ? "Ctrl+Shift+C" : "Ctrl+C",
             Key.V => "Ctrl+V",
+            Key.R when shift => "Ctrl+Shift+R",
+            Key.L when shift => "Ctrl+Shift+L",
             Key.D when !shift => "Ctrl+D",
             Key.A when !shift => "Ctrl+A",
             Key.D0 or Key.NumPad0 when !shift => "Ctrl+0",
@@ -37,7 +39,8 @@ public static class KeyboardCommandRouter
             Key.I => shift ? "Ctrl+Shift+I" : "Ctrl+I",
             Key.D when shift => "Ctrl+Shift+D",
             Key.K => "Ctrl+K",
-            Key.OemPeriod or Key.Decimal => "Ctrl+.",
+            Key.OemPeriod or Key.Decimal => shift ? "Ctrl+Shift+." : "Ctrl+.",
+            Key.OemComma when shift => "Ctrl+Shift+,",
             _ => null,
         };
     }

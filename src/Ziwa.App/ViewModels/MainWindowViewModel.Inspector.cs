@@ -18,6 +18,8 @@ public sealed record TextCurveOption(TextCurveKind Kind, string TitleAr);
 
 public sealed record TextDirectionOption(TextDirectionMode Mode, string TitleAr);
 
+public sealed record FontWeightOption(int Weight, string LabelAr);
+
 public sealed record SceneLayerItemViewModel(
     NodeId Id,
     string Name,
@@ -209,6 +211,32 @@ public sealed partial class MainWindowViewModel
     private bool _selectedTextBold;
 
     [ObservableProperty]
+    private FontWeightOption? _selectedTextFontWeightOption;
+
+    [ObservableProperty]
+    private bool _selectedTextItalic;
+
+    [ObservableProperty]
+    private bool _selectedTextUnderline;
+
+    [ObservableProperty]
+    private bool _selectedTextStrikethrough;
+
+    [ObservableProperty]
+    private double _selectedTextParagraphSpacingPt;
+
+    public IReadOnlyList<FontWeightOption> AvailableFontWeights { get; } =
+    [
+        new(300, "رفيع (300)"),
+        new(400, "عادي (400)"),
+        new(500, "متوسط (500)"),
+        new(600, "شبه عريض (600)"),
+        new(700, "عريض (700)"),
+        new(800, "عريض جداً (800)"),
+        new(900, "ثقيل (900)"),
+    ];
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(InlineTextFlowDirection))]
     private TextDirectionOption? _selectedTextDirectionOption;
 
@@ -374,6 +402,10 @@ public sealed partial class MainWindowViewModel
     public bool IsTextAlignLeft => SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode { Alignment: TextAlignmentKind.Left };
     public bool HasSelectedTextCurve => SelectedTextCurveOption?.Kind is not (null or TextCurveKind.None);
     public bool HasSelectedTextArc => SelectedTextCurveOption?.Kind is TextCurveKind.ArcUp or TextCurveKind.ArcDown;
+    public bool SelectedTextHasOverflow => SelectedNodes is [TextNode txt] && SceneRenderer.HasTextOverflow(txt);
+    public bool SelectedTextIsParagraphFrame => SelectedNodes is [TextNode { WrapToFrame: true }];
+    public string SelectedTextFramingModeBadgeText => SelectedTextIsParagraphFrame ? "نص فقرة (إطار)" : "نص نقطي (حر)";
+    public string ToggleTextFramingModeMenuText => SelectedTextIsParagraphFrame ? "تحويل إلى نص نقطي" : "تحويل إلى نص فقرة";
 
     public string SelectedTextExcerpt
     {
@@ -474,6 +506,11 @@ public sealed partial class MainWindowViewModel
                 else if (single is TextNode txt)
                 {
                     SelectedTextBold = txt.FontWeight >= 600;
+                    SelectedTextFontWeightOption = AvailableFontWeights.MinBy(w => Math.Abs(w.Weight - txt.FontWeight));
+                    SelectedTextItalic = txt.IsItalic;
+                    SelectedTextUnderline = txt.IsUnderline;
+                    SelectedTextStrikethrough = txt.IsStrikethrough;
+                    SelectedTextParagraphSpacingPt = txt.ParagraphSpacingPt;
                     SelectedTextDirectionOption = AvailableTextDirections.FirstOrDefault(o => o.Mode == txt.Direction);
                     SelectedTextLineHeight = txt.LineHeight;
                     SelectedTextWrapToFrame = txt.WrapToFrame;
@@ -523,6 +560,10 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsTextAlignCenter));
         OnPropertyChanged(nameof(IsTextAlignLeft));
         OnPropertyChanged(nameof(SelectedTextExcerpt));
+        OnPropertyChanged(nameof(SelectedTextHasOverflow));
+        OnPropertyChanged(nameof(SelectedTextIsParagraphFrame));
+        OnPropertyChanged(nameof(SelectedTextFramingModeBadgeText));
+        OnPropertyChanged(nameof(ToggleTextFramingModeMenuText));
         OnPropertyChanged(nameof(SelectedStickerTemplateTitle));
         OnPropertyChanged(nameof(SelectedStickerPrimaryBrush));
         OnPropertyChanged(nameof(SelectedStickerSecondaryBrush));
@@ -784,6 +825,120 @@ public sealed partial class MainWindowViewModel
     partial void OnSelectedTextBoldChanged(bool value) =>
         EditSelectedText("تغيير سُمك الخط", nameof(SelectedTextBold),
             (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, fontWeight: value ? 700 : 400));
+
+    partial void OnSelectedTextFontWeightOptionChanged(FontWeightOption? value)
+    {
+        if (value is not null)
+        {
+            EditSelectedText("تغيير وزن الخط", nameof(SelectedTextFontWeightOption),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, fontWeight: value.Weight));
+        }
+    }
+
+    partial void OnSelectedTextItalicChanged(bool value) =>
+        EditSelectedText("تغيير إمالة النص", nameof(SelectedTextItalic),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, isItalic: value));
+
+    partial void OnSelectedTextUnderlineChanged(bool value) =>
+        EditSelectedText("تغيير تسطير النص", nameof(SelectedTextUnderline),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, isUnderline: value));
+
+    partial void OnSelectedTextStrikethroughChanged(bool value) =>
+        EditSelectedText("تغيير شطب النص", nameof(SelectedTextStrikethrough),
+            (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, isStrikethrough: value));
+
+    partial void OnSelectedTextParagraphSpacingPtChanged(double value)
+    {
+        if (!HasSelectedTextCurve && double.IsFinite(value))
+        {
+            EditSelectedText("تعديل تباعد الفقرات", nameof(SelectedTextParagraphSpacingPt),
+                (doc, id) => FreeformSceneOperations.UpdateTextNodeStyle(doc, id, paragraphSpacingPt: value));
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleTextFramingMode()
+    {
+        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false, IsVisible: true } text])
+        {
+            return;
+        }
+
+        bool toParagraph = !text.WrapToFrame;
+        TextNode sample = toParagraph && text.Curve is not null ? text with { Curve = null } : text;
+        Rendering.MeasuredTextMetrics metrics = SceneRenderer.MeasureTextMetrics(sample);
+        if (_session.ApplyCommand(
+            toParagraph ? "تحويل إلى نص فقرة" : "تحويل إلى نص نقطي",
+            doc => FreeformSceneOperations.ConvertTextFramingMode(
+                doc,
+                text.Id,
+                toParagraph,
+                metrics.TightWidthMm,
+                metrics.TightHeightMm,
+                metrics.VisualLines)))
+        {
+            StatusMessage = toParagraph ? "تم التحويل إلى نص فقرة داخل إطار" : "تم التحويل إلى نص نقطي حر";
+        }
+    }
+
+    [RelayCommand]
+    private void FitTextFrameToContent()
+    {
+        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false, IsVisible: true } text])
+        {
+            return;
+        }
+
+        Rendering.MeasuredTextMetrics metrics = SceneRenderer.MeasureTextMetrics(text);
+        if (_session.ApplyCommand(
+            "ملاءمة إطار النص",
+            doc => FreeformSceneOperations.FitTextFrameToContent(
+                doc,
+                text.Id,
+                metrics.TightWidthMm,
+                metrics.TightHeightMm)))
+        {
+            StatusMessage = "تم ضبط إطار النص على مقاس المحتوى";
+        }
+    }
+
+    [RelayCommand]
+    private void IncreaseTextFontSize() => StepSelectedTextSize(2.0, "تكبير الخط");
+
+    [RelayCommand]
+    private void DecreaseTextFontSize() => StepSelectedTextSize(-2.0, "تصغير الخط");
+
+    private void StepSelectedTextSize(double deltaPt, string labelAr)
+    {
+        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false, IsVisible: true } text])
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            labelAr,
+            doc => FreeformSceneOperations.StepTextFontSize(doc, text.Id, deltaPt),
+            $"text.{text.Id.Value:N}.stepSize");
+    }
+
+    [RelayCommand]
+    private void TransformTextUpperCase() => ApplyTextCase(TextCaseTransformKind.Upper, "تحويل الأحرف اللاتينية لكبيرة");
+
+    [RelayCommand]
+    private void TransformTextLowerCase() => ApplyTextCase(TextCaseTransformKind.Lower, "تحويل الأحرف اللاتينية لصغيرة");
+
+    [RelayCommand]
+    private void TransformTextTitleCase() => ApplyTextCase(TextCaseTransformKind.Title, "تحويل أوائل الكلمات لأحرف كبيرة");
+
+    private void ApplyTextCase(TextCaseTransformKind kind, string descriptionAr)
+    {
+        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false, IsVisible: true } text])
+        {
+            return;
+        }
+
+        _session.ApplyCommand(descriptionAr, doc => FreeformSceneOperations.TransformTextCase(doc, text.Id, kind));
+    }
 
     partial void OnSelectedTextCurveOptionChanged(TextCurveOption? value)
     {

@@ -21,6 +21,7 @@ using Ziwa.Domain.Primitives;
 using Ziwa.Rendering;
 using Ziwa.Rendering.Assets;
 using Ziwa.Rendering.Geometry;
+using Ziwa.Rendering.Typography;
 using Ziwa.Rendering.Viewport;
 
 namespace Ziwa.App.Controls;
@@ -599,6 +600,33 @@ public sealed class SkiaViewportHost : Control
 
         if (e.ClickCount >= 2)
         {
+            if (SceneRenderer is not null &&
+                Session.SelectedNodeIds.Length == 1 &&
+                page.Nodes.FirstOrDefault(n => n.Id == Session.SelectedNodeIds[0]) is TextNode { IsLocked: false } selectedTextNode)
+            {
+                double hScale = Math.Max(0.1, Viewport.DipPerMm);
+                TransformHandleKind handleHit = HitTestEngine.HitTestHandles(
+                    selectedTextNode.BoundsMm,
+                    selectedTextNode.RotationDeg,
+                    xMm,
+                    yMm,
+                    HandleHitRadiusDip / hScale,
+                    RotateHandleOffsetDip / hScale);
+                if (handleHit is not (TransformHandleKind.None or TransformHandleKind.Rotate))
+                {
+                    MeasuredTextMetrics metrics = SceneRenderer.MeasureTextMetrics(selectedTextNode);
+                    Session.ApplyCommand(
+                        "ملاءمة إطار النص",
+                        doc => FreeformSceneOperations.FitTextFrameToContent(
+                            doc,
+                            selectedTextNode.Id,
+                            metrics.TightWidthMm,
+                            metrics.TightHeightMm));
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             SceneNode? doubleHit = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
             if (doubleHit is ImageNode or ShapeNode { Fill: ImageShapeFill })
             {
@@ -827,7 +855,12 @@ public sealed class SkiaViewportHost : Control
 
         if (_dragMode == DragMode.None)
         {
-            UpdateHoverAndCursor(currentDip, curXMm, curYMm, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+            UpdateHoverAndCursor(
+                currentDip,
+                curXMm,
+                curYMm,
+                e.KeyModifiers.HasFlag(KeyModifiers.Alt),
+                e.KeyModifiers.HasFlag(KeyModifiers.Shift));
             return;
         }
 
@@ -887,7 +920,10 @@ public sealed class SkiaViewportHost : Control
                         or TransformHandleKind.TopRight
                         or TransformHandleKind.BottomLeft
                         or TransformHandleKind.BottomRight;
-                    bool defaultAspectLock = isCornerHandle && singleTarget is ImageNode or SvgNode;
+                    bool isPointTextCorner = isCornerHandle &&
+                        singleTarget is TextNode { WrapToFrame: false } ptText &&
+                        (ptText.Curve is null || ptText.Curve.Kind == TextCurveKind.None);
+                    bool defaultAspectLock = isCornerHandle && (singleTarget is ImageNode or SvgNode || isPointTextCorner);
                     bool lockAspect = defaultAspectLock ? !shiftHeld : shiftHeld;
 
                     ZiwaDocument resizedDoc = FreeformSceneOperations.ResizeSelection(
@@ -897,7 +933,8 @@ public sealed class SkiaViewportHost : Control
                         curXMm,
                         curYMm,
                         lockAspectRatio: lockAspect,
-                        fromCenter: ctrlHeld);
+                        fromCenter: ctrlHeld,
+                        scalePointTextFontSize: isPointTextCorner);
 
                     _activeSnapGuides = [];
                     if (!altHeld && !lockAspect && (singleTarget is null || Math.Abs(singleTarget.RotationDeg) < 0.0001))
@@ -933,7 +970,8 @@ public sealed class SkiaViewportHost : Control
                                     snappedX,
                                     snappedY,
                                     lockAspectRatio: false,
-                                    fromCenter: ctrlHeld);
+                                    fromCenter: ctrlHeld,
+                                    scalePointTextFontSize: isPointTextCorner);
                             }
                         }
                     }
@@ -1138,7 +1176,10 @@ public sealed class SkiaViewportHost : Control
             {
                 var page = Session.EffectiveDocument.ActivePage;
                 var (bounds, wrap) = GetTypeFrame(page, e.GetPosition(this));
-                TextNode? hit = wrap ? null : HitTestEngine.HitTestTopmostNode(page, _dragStartMm.XMm, _dragStartMm.YMm) as TextNode;
+                bool shiftHeld = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                TextNode? hit = (wrap || shiftHeld)
+                    ? null
+                    : HitTestEngine.HitTestTopmostNode(page, _dragStartMm.XMm, _dragStartMm.YMm) as TextNode;
                 EndTypeGesture();
                 TextPlacementRequested?.Invoke(bounds, wrap, hit?.Id);
             }
@@ -1207,7 +1248,12 @@ public sealed class SkiaViewportHost : Control
         e.Pointer.Capture(null);
         Point endDip = e.GetPosition(this);
         (double endXMm, double endYMm) = Viewport.DipToPageMm(endDip.X, endDip.Y);
-        UpdateHoverAndCursor(endDip, endXMm, endYMm, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+        UpdateHoverAndCursor(
+            endDip,
+            endXMm,
+            endYMm,
+            e.KeyModifiers.HasFlag(KeyModifiers.Alt),
+            e.KeyModifiers.HasFlag(KeyModifiers.Shift));
         e.Handled = true;
     }
 
@@ -1293,6 +1339,16 @@ public sealed class SkiaViewportHost : Control
             if (Session.ActiveTextEditNodeId is not null)
             {
                 Session.ExitTextEditMode();
+                e.Handled = true;
+                return;
+            }
+
+            if (!IsTypeToolActive &&
+                !Session.IsInteracting &&
+                Session.SelectedNodeIds.Length == 1 &&
+                Session.EffectiveDocument.ActivePage.Nodes.FirstOrDefault(n => n.Id == Session.SelectedNodeIds[0]) is TextNode { IsLocked: false, IsVisible: true } selectedTxt)
+            {
+                Session.EnterTextEditMode(selectedTxt.Id);
                 e.Handled = true;
                 return;
             }
@@ -1430,7 +1486,7 @@ public sealed class SkiaViewportHost : Control
         }
     }
 
-    private void UpdateHoverAndCursor(Point currentDip, double curXMm, double curYMm, bool altHeld)
+    private void UpdateHoverAndCursor(Point currentDip, double curXMm, double curYMm, bool altHeld, bool shiftHeld = false)
     {
         if (_isSpacePressed)
         {
@@ -1448,6 +1504,17 @@ public sealed class SkiaViewportHost : Control
         if (IsTypeToolActive)
         {
             Cursor = new Cursor(StandardCursorType.Ibeam);
+            NodeId? hoverTextId = !shiftHeld && HitTestEngine.HitTestTopmostNode(page, curXMm, curYMm) is TextNode { IsLocked: false } txt
+                ? txt.Id
+                : null;
+            if (hoverTextId != _hoveredNodeId || _hoveredHandle != TransformHandleKind.None || _hoveredSlotId is not null)
+            {
+                _hoveredNodeId = hoverTextId;
+                _hoveredHandle = TransformHandleKind.None;
+                _hoveredSlotId = null;
+                InvalidateVisual();
+            }
+
             return;
         }
 
@@ -1593,6 +1660,13 @@ public sealed class SkiaViewportHost : Control
         if (!selInfo.HasSelection)
         {
             return null;
+        }
+
+        if (_dragMode == DragMode.ResizeSelection &&
+            selectedIds.Length == 1 &&
+            page.Nodes.FirstOrDefault(n => n.Id == selectedIds[0]) is TextNode selText)
+        {
+            return $"{selText.FontSizePt:0.#} pt · {selInfo.BoundsMm.Width:0.#} × {selInfo.BoundsMm.Height:0.#} mm";
         }
 
         return _dragMode switch
@@ -2311,6 +2385,12 @@ public sealed class SkiaViewportHost : Control
                     }
                     else
                     {
+                        if (_selectedIds.Length == 1 &&
+                            _page.Nodes.FirstOrDefault(n => n.Id == _selectedIds[0]) is TextNode selectedText)
+                        {
+                            DrawSelectedTextGuides(canvas, selectedText, selRectDip, (float)tlx, (float)tly, b, scale);
+                        }
+
                         float rotStemTop = selRectDip.Top - (float)RotateHandleOffsetDip;
                         canvas.DrawLine(selRectDip.MidX, selRectDip.Top, selRectDip.MidX, rotStemTop, selPaint);
 
@@ -2381,6 +2461,11 @@ public sealed class SkiaViewportHost : Control
                 using var mStroke = new SKPaint { Style = SKPaintStyle.Stroke, Color = _accentColor, StrokeWidth = 1f };
                 canvas.DrawRect(mRect, mFill);
                 canvas.DrawRect(mRect, mStroke);
+            }
+
+            if (_renderer is not null)
+            {
+                DrawTextOversetIndicators(canvas, scale);
             }
 
             if (_externalDropTarget is { Kind: not CanvasDropTargetKind.None } drop)
@@ -2579,6 +2664,120 @@ public sealed class SkiaViewportHost : Control
             canvas.DrawRoundRect(pillRect, 11f, 11f, bgPaint);
             canvas.DrawRoundRect(pillRect, 11f, 11f, borderPaint);
             canvas.DrawText(blob, pillRect.MidX - textBounds.MidX, pillRect.MidY - textBounds.MidY, textPaint);
+        }
+
+        private void DrawSelectedTextGuides(
+            SKCanvas canvas,
+            TextNode textNode,
+            SKRect selRectDip,
+            float tlx,
+            float tly,
+            RectMm boxMm,
+            float scale)
+        {
+            if (textNode.Curve is { Kind: not TextCurveKind.None } curve)
+            {
+                using SKPath guidePath = TextOnCurveRenderer.BuildCurvePreviewPath(
+                    textNode.BoundsMm,
+                    curve,
+                    textNode.FontSizePt,
+                    textNode.EffectiveEffects.Outline?.WidthMm ?? 0.0);
+                using SKPathEffect dash = SKPathEffect.CreateDash([4f / scale, 3f / scale], 0f);
+                using var guidePaint = new SKPaint
+                {
+                    Style = SKPaintStyle.Stroke,
+                    Color = _accentColor.WithAlpha(165),
+                    StrokeWidth = 1.15f / scale,
+                    PathEffect = dash,
+                    IsAntialias = true,
+                };
+                int guideSave = canvas.Save();
+                try
+                {
+                    canvas.Translate(tlx, tly);
+                    canvas.Scale(scale, scale);
+                    canvas.Translate((float)-boxMm.X, (float)-boxMm.Y);
+                    canvas.DrawPath(guidePath, guidePaint);
+                }
+                finally
+                {
+                    canvas.RestoreToCount(guideSave);
+                }
+
+                return;
+            }
+
+            if (textNode.WrapToFrame && selRectDip.Width > 18f && selRectDip.Height > 18f)
+            {
+                float inset = 4f;
+                float tick = Math.Min(6f, Math.Min(selRectDip.Width, selRectDip.Height) * 0.2f);
+                using var frameGuidePaint = new SKPaint
+                {
+                    Style = SKPaintStyle.Stroke,
+                    Color = _accentColor.WithAlpha(115),
+                    StrokeWidth = 1f,
+                    IsAntialias = false,
+                };
+                canvas.DrawLine(selRectDip.Left + inset, selRectDip.Top + inset, selRectDip.Left + inset + tick, selRectDip.Top + inset, frameGuidePaint);
+                canvas.DrawLine(selRectDip.Left + inset, selRectDip.Top + inset, selRectDip.Left + inset, selRectDip.Top + inset + tick, frameGuidePaint);
+                canvas.DrawLine(selRectDip.Right - inset - tick, selRectDip.Bottom - inset, selRectDip.Right - inset, selRectDip.Bottom - inset, frameGuidePaint);
+                canvas.DrawLine(selRectDip.Right - inset, selRectDip.Bottom - inset - tick, selRectDip.Right - inset, selRectDip.Bottom - inset, frameGuidePaint);
+            }
+        }
+
+        private void DrawTextOversetIndicators(SKCanvas canvas, float scale)
+        {
+            if (_page is null || _renderer is null)
+            {
+                return;
+            }
+
+            foreach (SceneNode node in _page.Nodes)
+            {
+                if (node is not TextNode { IsVisible: true, WrapToFrame: true } textNode ||
+                    textNode.Curve is { Kind: not TextCurveKind.None } ||
+                    !_renderer.HasTextOverflow(textNode))
+                {
+                    continue;
+                }
+
+                (double nx, double ny) = _viewport.PageMmToDip(textNode.BoundsMm.X, textNode.BoundsMm.Y);
+                (double ncx, double ncy) = _viewport.PageMmToDip(textNode.BoundsMm.CenterX, textNode.BoundsMm.CenterY);
+                var nRect = SKRect.Create(
+                    (float)nx,
+                    (float)ny,
+                    (float)(textNode.BoundsMm.Width * scale),
+                    (float)(textNode.BoundsMm.Height * scale));
+                if (nRect.Width < 12f || nRect.Height < 12f)
+                {
+                    continue;
+                }
+
+                int save = canvas.Save();
+                try
+                {
+                    if (Math.Abs(textNode.RotationDeg) > 0.0001)
+                    {
+                        canvas.RotateDegrees((float)textNode.RotationDeg, (float)ncx, (float)ncy);
+                    }
+
+                    const float boxSize = 10f;
+                    float bx = nRect.Width > 22f ? nRect.Right - boxSize - 3f : nRect.Right - (boxSize * 0.5f);
+                    float by = nRect.Height > 22f ? nRect.Bottom - boxSize - 3f : nRect.Bottom - (boxSize * 0.5f);
+                    var badgeRect = SKRect.Create(bx, by, boxSize, boxSize);
+
+                    using var fillPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = SKColors.White, IsAntialias = true };
+                    using var redStroke = new SKPaint { Style = SKPaintStyle.Stroke, Color = new SKColor(220, 38, 38, 255), StrokeWidth = 1.4f, IsAntialias = false };
+                    canvas.DrawRect(badgeRect, fillPaint);
+                    canvas.DrawRect(badgeRect, redStroke);
+                    canvas.DrawLine(badgeRect.MidX - 2.6f, badgeRect.MidY, badgeRect.MidX + 2.6f, badgeRect.MidY, redStroke);
+                    canvas.DrawLine(badgeRect.MidX, badgeRect.MidY - 2.6f, badgeRect.MidX, badgeRect.MidY + 2.6f, redStroke);
+                }
+                finally
+                {
+                    canvas.RestoreToCount(save);
+                }
+            }
         }
     }
 }
