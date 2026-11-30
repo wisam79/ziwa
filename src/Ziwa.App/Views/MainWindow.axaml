@@ -128,6 +128,8 @@
               <MenuItem Header="ملاءمة النسبة الأصلية" Command="{Binding FitImageToNaturalAspectCommand}" IsVisible="{Binding CanFitSelectedImageNaturalAspect}" />
               <MenuItem Header="تمديد لملء الورقة" Command="{Binding FillPageWithImageCommand}" IsVisible="{Binding IsImageSelected}" />
               <MenuItem Header="تحرير النص" Command="{Binding EnterSelectedTextEditCommand}" IsVisible="{Binding IsTextSelected}" />
+              <MenuItem Header="{Binding ToggleTextFramingModeMenuText}" Command="{Binding ToggleTextFramingModeCommand}" IsVisible="{Binding IsTextSelected}" />
+              <MenuItem Header="ملاءمة الإطار للنص" Command="{Binding FitTextFrameToContentCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="تعديل الملصق" Command="{Binding EditSelectedStickerCommand}" IsVisible="{Binding IsStickerSelected}" />
               <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
               <Separator />
@@ -146,13 +148,16 @@
         </controls:SkiaViewportHost>
 
         <!-- محرر النص الموضعي على اللوحة -->
-        <Canvas Grid.Row="1"
-                Grid.Column="1"
-                FlowDirection="LeftToRight"
-                ZIndex="1"
-                SizeChanged="OnInlineEditorSizeChanged"
-                IsVisible="{Binding IsInlineTextEditOpen}">
-          <Border x:Name="InlineTextEditOverlay"
+        <Panel Grid.Row="1"
+               Grid.Column="1"
+               ZIndex="1"
+               IsVisible="{Binding IsInlineTextEditOpen}">
+          <Border x:Name="InlineTextCanvasBackdrop"
+                  Background="Transparent"
+                  PointerPressed="OnInlineTextBackdropPressed" />
+          <Canvas FlowDirection="LeftToRight"
+                  SizeChanged="OnInlineEditorSizeChanged">
+            <Border x:Name="InlineTextEditOverlay"
                   FlowDirection="RightToLeft"
                   SizeChanged="OnInlineEditorSizeChanged"
                   MinWidth="260"
@@ -197,10 +202,11 @@
                         ToolTip.Tip="اعتماد النص المعدّل (Ctrl+Enter)"
                         AutomationProperties.Name="اعتماد النص"
                         Content="حفظ النص" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Border>
-        </Canvas>
+            </Border>
+          </Canvas>
+        </Panel>
 
         <!-- الشريط السريع السياقي العائم (QuickBar) -->
         <Border x:Name="ContextualQuickBar"
@@ -289,6 +295,13 @@
                   <TextBlock Classes="quickBarCaption" Text="تحرير النص" />
                 </StackPanel>
               </Button>
+              <Button x:Name="QuickFitTextFrameButton"
+                      Classes="quickBarChip"
+                      Command="{Binding FitTextFrameToContentCommand}"
+                      IsVisible="{Binding SelectedTextHasOverflow}"
+                      ToolTip.Tip="توسيع إطار النص لاحتواء المحتوى الفائض [+]"
+                      AutomationProperties.Name="ملاءمة إطار النص"
+                      Content="ملاءمة الإطار" />
               <Button x:Name="QuickEnterCropButton" Classes="quickBarPrimary quickBarLabeledIcon"
                       Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}"
                       ToolTip.Tip="قص وتأطير الصورة موضعياً (نقر مزدوج)" AutomationProperties.Name="قص الصورة الموضعي">

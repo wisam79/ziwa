@@ -361,6 +361,11 @@ public static class SchemaValidator
             errors.Add($"{prefix}.LetterSpacingEm must be finite within [-0.2, 2.0].");
         }
 
+        if (!IsFiniteNonNegative(text.ParagraphSpacingPt) || text.ParagraphSpacingPt > 240.0)
+        {
+            errors.Add($"{prefix}.ParagraphSpacingPt must be finite within [0, 240].");
+        }
+
         if (text.Curve is not null &&
             (!IsFinitePositive(text.Curve.BendFactor) || text.Curve.BendFactor < 0.05 || text.Curve.BendFactor > 2.0))
         {

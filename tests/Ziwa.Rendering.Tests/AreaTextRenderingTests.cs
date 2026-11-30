@@ -162,6 +162,43 @@ public sealed class AreaTextRenderingTests : IDisposable
         Assert.True(_renderer.HasTextOverflow(node with { BoundsMm = bounds with { Width = bounds.Width - 2 } }));
     }
 
+    [Fact]
+    public void ItalicUnderlineStrikethroughAndParagraphSpacing_RenderAndMeasureWith300DpiParity()
+    {
+        TextNode baseNode = Node("السطر الأول\nالسطر الثاني") with { WrapToFrame = true };
+        using SKBitmap plain = Preview(baseNode);
+
+        TextNode styled = baseNode with
+        {
+            IsItalic = true,
+            IsUnderline = true,
+            IsStrikethrough = true,
+            ParagraphSpacingPt = 12.0,
+        };
+        using SKBitmap styledPreview = Preview(styled);
+        Assert.False(SamePixels(plain, styledPreview));
+
+        byte[] png = new PngJpegExporter(_renderer).ExportPageToBytes(Page(styled), 300);
+        using SKBitmap exported = SKBitmap.Decode(png, styledPreview.Info);
+        Assert.True(SamePixels(styledPreview, exported));
+
+        MeasuredTextMetrics baseMetrics = _renderer.MeasureTextMetrics(baseNode);
+        MeasuredTextMetrics styledMetrics = _renderer.MeasureTextMetrics(styled);
+        double expectedGapMm = DomainMath.PtToMm(12.0);
+        Assert.InRange(styledMetrics.TightHeightMm - baseMetrics.TightHeightMm, expectedGapMm - 0.1, expectedGapMm + 0.1);
+        Assert.Equal(2, styledMetrics.VisualLines.Length);
+
+        // Curved italic + underline/strikethrough also render cleanly without throwing or disappearing
+        TextNode curved = Node("ختم مائل") with
+        {
+            Curve = new TextCurveSpec(TextCurveKind.ArcUp, 0.7),
+            IsItalic = true,
+            IsUnderline = true,
+        };
+        using SKBitmap curvedImg = Preview(curved);
+        Assert.False(InkBounds(curvedImg).IsEmpty);
+    }
+
     private ShapedLineResult Shape(TextNode node, string text) => _shaper.ShapeLine(text, node.FontFamily,
         node.FontWeight, DomainMath.PtToMm(node.FontSizePt), node.Direction, node.LetterSpacingEm);
 

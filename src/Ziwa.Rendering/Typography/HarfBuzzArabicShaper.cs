@@ -104,7 +104,8 @@ public sealed class HarfBuzzArabicShaper
         int fontWeight,
         double fontSizeMm,
         float originXMm,
-        float baselineYMm)
+        float baselineYMm,
+        bool isItalic = false)
     {
         if (shaped.Glyphs.IsDefaultOrEmpty)
         {
@@ -112,7 +113,7 @@ public sealed class HarfBuzzArabicShaper
         }
 
         FontRegistry.FontEntry entry = _fontRegistry.ResolveFont(fontFamily, fontWeight);
-        using SKFont skFont = CreateSkFont(entry.Typeface, fontSizeMm);
+        using SKFont skFont = CreateSkFont(entry.Typeface, fontSizeMm, isItalic);
         using var builder = new SKTextBlobBuilder();
 
         SKPositionedRunBuffer runBuffer = builder.AllocatePositionedRun(skFont, shaped.Glyphs.Length);
@@ -262,7 +263,7 @@ public sealed class HarfBuzzArabicShaper
         (c >= 'a' && c <= 'z') ||
         (c >= '\u00C0' && c <= '\u024F');
 
-    private static SKFont CreateSkFont(SKTypeface typeface, double fontSizeMm)
+    private static SKFont CreateSkFont(SKTypeface typeface, double fontSizeMm, bool isItalic = false)
     {
         return new SKFont(typeface, (float)fontSizeMm)
         {
@@ -270,6 +271,7 @@ public sealed class HarfBuzzArabicShaper
             Subpixel = true,
             Hinting = SKFontHinting.None,
             Edging = SKFontEdging.Antialias,
+            SkewX = isItalic ? -0.20f : 0f,
         };
     }
 

@@ -105,6 +105,10 @@ public sealed class TextOnCurveRenderer
                 float localY = -glyph.YOffsetMm;
                 SKMatrix offset = SKMatrix.CreateTranslation(localX, localY);
                 SKMatrix finalMatrix = matrix.PreConcat(offset);
+                if (textNode.IsItalic)
+                {
+                    finalMatrix = finalMatrix.PreConcat(SKMatrix.CreateSkew(-0.20f, 0f));
+                }
 
                 using var transformed = new SKPath();
                 glyphPath.Transform(finalMatrix, transformed);
@@ -115,6 +119,22 @@ public sealed class TextOnCurveRenderer
         if (combinedPath.IsEmpty)
         {
             return;
+        }
+
+        if (textNode.IsUnderline || textNode.IsStrikethrough)
+        {
+            float lineThickness = Math.Max(0.18f, (float)fontSizeMm * 0.065f);
+            if (textNode.IsUnderline)
+            {
+                AddCurvedDecorationLine(combinedPath, measure, pathLength, curve.Kind == TextCurveKind.FullCircle,
+                    startDistance, shaped.TotalAdvanceMm, (float)fontSizeMm * 0.14f, lineThickness);
+            }
+
+            if (textNode.IsStrikethrough)
+            {
+                AddCurvedDecorationLine(combinedPath, measure, pathLength, curve.Kind == TextCurveKind.FullCircle,
+                    startDistance, shaped.TotalAdvanceMm, -(float)fontSizeMm * 0.28f, lineThickness);
+            }
         }
 
         TextEffectSpec effects = textNode.EffectiveEffects;
@@ -156,6 +176,65 @@ public sealed class TextOnCurveRenderer
         }
 
         canvas.DrawPath(combinedPath, fillPaint);
+    }
+
+    public static SKPath BuildCurvePreviewPath(RectMm bounds, TextCurveSpec curve, double fontSizePt, double outlineWidthMm)
+    {
+        float margin = Math.Max(1.0f, (float)(DomainMath.PtToMm(fontSizePt) * 1.2 + outlineWidthMm));
+        return BuildGuidePath(bounds, curve, margin);
+    }
+
+    private static void AddCurvedDecorationLine(
+        SKPath target,
+        SKPathMeasure measure,
+        float pathLength,
+        bool isFullCircle,
+        float startDistance,
+        float advanceMm,
+        float normalOffsetMm,
+        float thicknessMm)
+    {
+        int steps = Math.Clamp((int)Math.Ceiling(advanceMm / 1.5f), 8, 64);
+        using var linePath = new SKPath();
+        bool started = false;
+        for (int i = 0; i <= steps; i++)
+        {
+            float dist = startDistance + ((advanceMm * i) / steps);
+            dist = isFullCircle ? (((dist % pathLength) + pathLength) % pathLength) : Math.Clamp(dist, 0f, pathLength);
+            if (!measure.GetPositionAndTangent(dist, out SKPoint pos, out SKPoint tangent))
+            {
+                continue;
+            }
+
+            var p = new SKPoint(pos.X - (tangent.Y * normalOffsetMm), pos.Y + (tangent.X * normalOffsetMm));
+            if (!started)
+            {
+                linePath.MoveTo(p);
+                started = true;
+            }
+            else
+            {
+                linePath.LineTo(p);
+            }
+        }
+
+        if (!started)
+        {
+            return;
+        }
+
+        using var strokePaint = new SKPaint
+        {
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = thicknessMm,
+            StrokeCap = SKStrokeCap.Round,
+            StrokeJoin = SKStrokeJoin.Round,
+        };
+        using var filled = new SKPath();
+        if (strokePaint.GetFillPath(linePath, filled))
+        {
+            target.AddPath(filled);
+        }
     }
 
     private static SKPath BuildGuidePath(RectMm bounds, TextCurveSpec curve, float insetMm)

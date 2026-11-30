@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
@@ -13,6 +14,13 @@ public enum PageAlignmentKind
     Top,
     CenterV,
     Bottom,
+}
+
+public enum TextCaseTransformKind
+{
+    Upper,
+    Lower,
+    Title,
 }
 
 public static class FreeformSceneOperations
@@ -50,7 +58,8 @@ public static class FreeformSceneOperations
         double pointerYMm,
         bool lockAspectRatio,
         double minSizeMm = 2.0,
-        bool fromCenter = false)
+        bool fromCenter = false,
+        bool scalePointTextFontSize = false)
     {
         if (selectedIds.IsDefaultOrEmpty || handle is TransformHandleKind.None or TransformHandleKind.Rotate)
         {
@@ -75,6 +84,20 @@ public static class FreeformSceneOperations
                 lockAspectRatio,
                 minSizeMm,
                 fromCenter);
+
+            if (scalePointTextFontSize &&
+                target is TextNode { WrapToFrame: false } pointText &&
+                (pointText.Curve is null || pointText.Curve.Kind == TextCurveKind.None) &&
+                pointText.BoundsMm.Height > 0.1)
+            {
+                double scaleFactor = newBounds.Height / pointText.BoundsMm.Height;
+                double nextFontSizePt = Math.Clamp(Math.Round(pointText.FontSizePt * scaleFactor, 2), 6.0, 240.0);
+                return ReplaceNode(doc, pointText.Id, pointText with
+                {
+                    BoundsMm = newBounds,
+                    FontSizePt = nextFontSizePt,
+                });
+            }
 
             SceneNode updatedNode = ResizeSingleNodeRecursive(target, newBounds);
             return ReplaceNode(doc, target.Id, updatedNode);
@@ -738,7 +761,11 @@ public static class FreeformSceneOperations
         TextEffectSpec? effects = null,
         bool updateEffects = false,
         double? lineHeight = null,
-        bool? wrapToFrame = null)
+        bool? wrapToFrame = null,
+        bool? isItalic = null,
+        bool? isUnderline = null,
+        bool? isStrikethrough = null,
+        double? paragraphSpacingPt = null)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
         if (node is not TextNode text || text.IsLocked)
@@ -757,6 +784,10 @@ public static class FreeformSceneOperations
         double clampedSpacing = letterSpacingEm is { } ls && double.IsFinite(ls)
             ? Math.Clamp(ls, -0.1, 0.5)
             : text.LetterSpacingEm;
+
+        double clampedParagraphSpacing = paragraphSpacingPt is { } ps && double.IsFinite(ps)
+            ? Math.Clamp(ps, 0.0, 120.0)
+            : text.ParagraphSpacingPt;
 
         TextCurveSpec? nextCurve = text.Curve;
         if (curveKind is { } kind)
@@ -787,9 +818,157 @@ public static class FreeformSceneOperations
             WrapToFrame = wrapToFrame ?? text.WrapToFrame,
             Curve = nextCurve,
             Effects = nextEffects,
+            IsItalic = isItalic ?? text.IsItalic,
+            IsUnderline = isUnderline ?? text.IsUnderline,
+            IsStrikethrough = isStrikethrough ?? text.IsStrikethrough,
+            ParagraphSpacingPt = clampedParagraphSpacing,
         };
         return updated == text ? doc : ReplaceNode(doc, text.Id, updated);
     }
+
+    public static ZiwaDocument ConvertTextFramingMode(
+        ZiwaDocument doc,
+        NodeId textNodeId,
+        bool toParagraphText,
+        double measuredWidthMm,
+        double measuredHeightMm,
+        IReadOnlyList<string>? visualLines = null)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
+        if (node is not TextNode text || text.IsLocked)
+        {
+            return doc;
+        }
+
+        double safeW = double.IsFinite(measuredWidthMm) && measuredWidthMm > 0.5 ? measuredWidthMm : text.BoundsMm.Width;
+        double safeH = double.IsFinite(measuredHeightMm) && measuredHeightMm > 0.5 ? measuredHeightMm : text.BoundsMm.Height;
+
+        if (toParagraphText)
+        {
+            double maxW = Math.Max(12.0, doc.ActivePage.WidthMm);
+            double w = Math.Clamp(Math.Ceiling(safeW + 2.0), 12.0, maxW);
+            double h = Math.Max(8.0, Math.Ceiling(safeH + 1.5));
+            double nextX = ResolveAlignedX(text.BoundsMm, text.Alignment, w);
+            TextNode updated = text with
+            {
+                WrapToFrame = true,
+                Curve = null,
+                BoundsMm = new RectMm(nextX, text.BoundsMm.Y, w, h),
+            };
+            return updated == text ? doc : ReplaceNode(doc, text.Id, updated);
+        }
+
+        string nextText = visualLines is { Count: > 0 }
+            ? string.Join('\n', visualLines)
+            : text.Text;
+        double ptW = Math.Max(4.0, safeW + 1.0);
+        double ptH = Math.Max(4.0, safeH + 1.0);
+        double ptX = ResolveAlignedX(text.BoundsMm, text.Alignment, ptW);
+        TextNode pointUpdated = text with
+        {
+            WrapToFrame = false,
+            Text = nextText,
+            BoundsMm = new RectMm(ptX, text.BoundsMm.Y, ptW, ptH),
+        };
+        return pointUpdated == text ? doc : ReplaceNode(doc, text.Id, pointUpdated);
+    }
+
+    public static ZiwaDocument FitTextFrameToContent(
+        ZiwaDocument doc,
+        NodeId textNodeId,
+        double measuredWidthMm,
+        double measuredHeightMm)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
+        if (node is not TextNode text || text.IsLocked)
+        {
+            return doc;
+        }
+
+        double safeW = double.IsFinite(measuredWidthMm) && measuredWidthMm > 0.5 ? measuredWidthMm : text.BoundsMm.Width;
+        double safeH = double.IsFinite(measuredHeightMm) && measuredHeightMm > 0.5 ? measuredHeightMm : text.BoundsMm.Height;
+
+        RectMm fitted;
+        if (text.WrapToFrame)
+        {
+            double h = Math.Max(4.0, Math.Ceiling(safeH + 1.0));
+            double neededW = safeW > text.BoundsMm.Width
+                ? Math.Ceiling(safeW + 1.0)
+                : text.BoundsMm.Width;
+            double nextX = Math.Abs(neededW - text.BoundsMm.Width) > 0.001
+                ? ResolveAlignedX(text.BoundsMm, text.Alignment, neededW)
+                : text.BoundsMm.X;
+            fitted = text.BoundsMm with { X = nextX, Width = neededW, Height = h };
+        }
+        else
+        {
+            double w = Math.Max(4.0, safeW + 1.0);
+            double h = Math.Max(4.0, safeH + 1.0);
+            double nextX = ResolveAlignedX(text.BoundsMm, text.Alignment, w);
+            fitted = new RectMm(nextX, text.BoundsMm.Y, w, h);
+        }
+
+        return fitted == text.BoundsMm ? doc : ReplaceNode(doc, text.Id, text with { BoundsMm = fitted });
+    }
+
+    public static ZiwaDocument StepTextFontSize(ZiwaDocument doc, NodeId textNodeId, double deltaPt)
+    {
+        if (!double.IsFinite(deltaPt) || Math.Abs(deltaPt) < 0.001)
+        {
+            return doc;
+        }
+
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
+        if (node is not TextNode text || text.IsLocked)
+        {
+            return doc;
+        }
+
+        double nextSize = Math.Clamp(Math.Round(text.FontSizePt + deltaPt, 2), 6.0, 240.0);
+        if (Math.Abs(nextSize - text.FontSizePt) < 0.001)
+        {
+            return doc;
+        }
+
+        RectMm nextBounds = text.BoundsMm;
+        if (!text.WrapToFrame && (text.Curve is null || text.Curve.Kind == TextCurveKind.None) && text.FontSizePt > 0.1)
+        {
+            double ratio = nextSize / text.FontSizePt;
+            double scaledW = Math.Max(4.0, text.BoundsMm.Width * ratio);
+            double scaledH = Math.Max(4.0, text.BoundsMm.Height * ratio);
+            nextBounds = new RectMm(ResolveAlignedX(text.BoundsMm, text.Alignment, scaledW), text.BoundsMm.Y, scaledW, scaledH);
+        }
+
+        return ReplaceNode(doc, text.Id, text with { FontSizePt = nextSize, BoundsMm = nextBounds });
+    }
+
+    public static ZiwaDocument TransformTextCase(ZiwaDocument doc, NodeId textNodeId, TextCaseTransformKind kind)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
+        if (node is not TextNode text || text.IsLocked || string.IsNullOrEmpty(text.Text))
+        {
+            return doc;
+        }
+
+        string nextText = kind switch
+        {
+            TextCaseTransformKind.Upper => text.Text.ToUpperInvariant(),
+            TextCaseTransformKind.Lower => text.Text.ToLowerInvariant(),
+            TextCaseTransformKind.Title => CultureInfo.InvariantCulture.TextInfo.ToTitleCase(text.Text.ToLowerInvariant()),
+            _ => text.Text,
+        };
+
+        return string.Equals(nextText, text.Text, StringComparison.Ordinal)
+            ? doc
+            : ReplaceNode(doc, text.Id, text with { Text = nextText });
+    }
+
+    private static double ResolveAlignedX(RectMm oldBounds, TextAlignmentKind alignment, double newWidth) => alignment switch
+    {
+        TextAlignmentKind.Right => oldBounds.Right - newWidth,
+        TextAlignmentKind.Center => oldBounds.CenterX - (newWidth * 0.5),
+        _ => oldBounds.X,
+    };
 
     public static ZiwaDocument UpdateTextNodeEffects(
         ZiwaDocument doc, NodeId textNodeId, Func<TextEffectSpec, TextEffectSpec> change)

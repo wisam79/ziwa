@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using SkiaSharp;
 using Ziwa.Domain.Collage;
@@ -17,6 +18,12 @@ public enum RenderQualityMode
     InteractivePreview,
     PrintFullResolution,
 }
+
+public readonly record struct MeasuredTextMetrics(
+    double TightWidthMm,
+    double TightHeightMm,
+    bool HasOverflow,
+    ImmutableArray<string> VisualLines);
 
 public sealed record RenderOptions(
     double Dpi = 96.0,
@@ -574,6 +581,20 @@ public sealed class SceneRenderer
     public bool HasTextOverflow(TextNode node) => node.WrapToFrame && node.Curve is not { Kind: not TextCurveKind.None } &&
         !string.IsNullOrEmpty(node.Text) && GetStraightLayout(node).HasOverflow;
 
+    /// <summary>Measures shaped bounds, overflow status, and wrapped visual lines for straight text nodes.</summary>
+    public MeasuredTextMetrics MeasureTextMetrics(TextNode node)
+    {
+        double fallbackLineHeight = Math.Max(1.0, DomainMath.PtToMm(node.FontSizePt) * node.LineHeight);
+        if (string.IsNullOrEmpty(node.Text))
+        {
+            return new MeasuredTextMetrics(0.0, fallbackLineHeight, false, []);
+        }
+
+        StraightTextLayout layout = GetStraightLayout(node);
+        ImmutableArray<string> visualLines = layout.Lines.Select(static l => l.Text).ToImmutableArray();
+        return new MeasuredTextMetrics(layout.WidthMm, layout.HeightMm, node.WrapToFrame && node.Curve is not { Kind: not TextCurveKind.None } && layout.HasOverflow, visualLines);
+    }
+
     private StraightTextLayout GetStraightLayout(TextNode node) => node.WrapToFrame
         ? _wrappedLayouts.GetValue(node, CreateStraightLayout)
         : CreateStraightLayout(node);
@@ -608,15 +629,41 @@ public sealed class SceneRenderer
         }
 
         var lineBlobs = new List<SKTextBlob>(layout.Lines.Length);
+        var decorationRects = (textNode.IsUnderline || textNode.IsStrikethrough) ? new List<SKRect>(layout.Lines.Length * 2) : null;
         try
         {
+            float decThickness = Math.Max(0.18f, (float)layout.FontSizeMm * 0.065f);
+            float underlineOffset = (float)layout.FontSizeMm * 0.14f;
+            float strikeOffset = -(float)layout.FontSizeMm * 0.28f;
+
             foreach (StraightTextLayout.Line line in layout.Lines)
             {
                 SKTextBlob? blob = _shaper.BuildTextBlob(line.Shape, textNode.FontFamily, textNode.FontWeight,
-                    layout.FontSizeMm, line.OriginXMm, line.BaselineYMm);
+                    layout.FontSizeMm, line.OriginXMm, line.BaselineYMm, textNode.IsItalic);
                 if (blob is not null)
                 {
                     lineBlobs.Add(blob);
+                }
+
+                if (decorationRects is not null && line.Shape.TotalAdvanceMm > 0.01f)
+                {
+                    if (textNode.IsUnderline)
+                    {
+                        decorationRects.Add(SKRect.Create(
+                            line.OriginXMm,
+                            line.BaselineYMm + underlineOffset - (decThickness * 0.5f),
+                            line.Shape.TotalAdvanceMm,
+                            decThickness));
+                    }
+
+                    if (textNode.IsStrikethrough)
+                    {
+                        decorationRects.Add(SKRect.Create(
+                            line.OriginXMm,
+                            line.BaselineYMm + strikeOffset - (decThickness * 0.5f),
+                            line.Shape.TotalAdvanceMm,
+                            decThickness));
+                    }
                 }
             }
 
@@ -653,6 +700,16 @@ public sealed class SceneRenderer
                 {
                     canvas.DrawText(blob, (float)shadow.OffsetXMm, (float)shadow.OffsetYMm, shadowPaint);
                 }
+
+                if (decorationRects is not null)
+                {
+                    foreach (SKRect dr in decorationRects)
+                    {
+                        SKRect shifted = dr;
+                        shifted.Offset((float)shadow.OffsetXMm, (float)shadow.OffsetYMm);
+                        canvas.DrawRect(shifted, shadowPaint);
+                    }
+                }
             }
 
             if (effects.Outline is { WidthMm: > 0.0 } outline && outline.Color.A > 0)
@@ -669,11 +726,27 @@ public sealed class SceneRenderer
                 {
                     canvas.DrawText(blob, 0f, 0f, outlinePaint);
                 }
+
+                if (decorationRects is not null)
+                {
+                    foreach (SKRect dr in decorationRects)
+                    {
+                        canvas.DrawRect(dr, outlinePaint);
+                    }
+                }
             }
 
             foreach (SKTextBlob blob in lineBlobs)
             {
                 canvas.DrawText(blob, 0f, 0f, textPaint);
+            }
+
+            if (decorationRects is not null)
+            {
+                foreach (SKRect dr in decorationRects)
+                {
+                    canvas.DrawRect(dr, textPaint);
+                }
             }
         }
         finally

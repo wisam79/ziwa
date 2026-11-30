@@ -69,9 +69,47 @@
           <StackPanel IsVisible="{Binding IsTextSelected}" Spacing="6">
             <controls:StudioCard x:Name="TextContentCard" Header="محتوى النص">
               <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <Border Grid.Column="0" Classes="statusPill" HorizontalAlignment="Left" Padding="8,3">
+                    <TextBlock x:Name="TextFramingModeBadge"
+                               Text="{Binding SelectedTextFramingModeBadgeText}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+                  </Border>
+                  <Button x:Name="ConvertTextModeButton"
+                          Grid.Column="1"
+                          Classes="studioSubtle"
+                          Command="{Binding ToggleTextFramingModeCommand}"
+                          ToolTip.Tip="تحويل بين نص نقطي حر ونص فقرة داخل إطار (كما في فوتوشوب)"
+                          AutomationProperties.Name="تحويل نوع النص"
+                          Content="{Binding ToggleTextFramingModeMenuText}" />
+                </Grid>
                 <TextBlock x:Name="TextContentExcerpt" Text="{Binding SelectedTextExcerpt}"
                            TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <Border x:Name="TextOverflowWarningBanner"
+                        IsVisible="{Binding SelectedTextHasOverflow}"
+                        Background="{DynamicResource ZiwaWarningSubtleBrush}"
+                        BorderBrush="{DynamicResource ZiwaWarningBrush}"
+                        BorderThickness="{StaticResource HairlineBorderThickness}"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Padding="8,5">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBlock Grid.Column="0"
+                               Text="يوجد نص فائض خارج الإطار [+]"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+                    <Button x:Name="FitTextFrameButton"
+                            Grid.Column="1"
+                            Classes="studioSubtle"
+                            Command="{Binding FitTextFrameToContentCommand}"
+                            ToolTip.Tip="ملاءمة ارتفاع الإطار لاحتواء النص الفائض (أو انقر مزدوجاً على مقبض الإطار)"
+                            AutomationProperties.Name="ملاءمة الإطار للنص"
+                            Content="ملاءمة الإطار" />
+                  </Grid>
+                </Border>
                 <Button x:Name="InspectorEditTextButton" Classes="studioPrimary" HorizontalAlignment="Stretch"
                         Command="{Binding EnterSelectedTextEditCommand}"
                         ToolTip.Tip="فتح محرر النص على اللوحة" AutomationProperties.Name="تحرير النص على اللوحة"
@@ -80,19 +118,54 @@
             </controls:StudioCard>
             <controls:StudioCard Header="الحروف والخط">
               <StackPanel Spacing="8">
-                <ComboBox x:Name="TextFontFamilyComboBox" MinWidth="0" ItemsSource="{Binding AvailableFontFamilies}" SelectedItem="{Binding SelectedTextFontFamily}"
-                          HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                          ToolTip.Tip="اختيار نوع الخط" AutomationProperties.Name="نوع الخط" />
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <ComboBox x:Name="TextFontFamilyComboBox" Grid.Column="0" MinWidth="0" ItemsSource="{Binding AvailableFontFamilies}" SelectedItem="{Binding SelectedTextFontFamily}"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                            ToolTip.Tip="اختيار نوع الخط" AutomationProperties.Name="نوع الخط" />
+                  <ComboBox x:Name="TextFontWeightComboBox" Grid.Column="1" MinWidth="104" ItemsSource="{Binding AvailableFontWeights}" SelectedItem="{Binding SelectedTextFontWeightOption}"
+                            VerticalAlignment="Center"
+                            ToolTip.Tip="اختيار وزن الخط" AutomationProperties.Name="وزن الخط">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:FontWeightOption">
+                        <TextBlock Text="{Binding LabelAr}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
                   <ColorPicker x:Name="TextColorPicker" Grid.Column="0" Color="{Binding SelectedTextColor}"
                                ToolTip.Tip="لون النص" AutomationProperties.Name="لون النص" />
                   <controls:StudioNumberField x:Name="TextFontSizeField" Grid.Column="1" Label="الحجم" VerticalAlignment="Center" Unit="pt"
                                               Minimum="6" Maximum="240" Increment="0.25" FormatString="0.##"
                                               Value="{Binding SelectedTextFontSizePt}"
-                                              ToolTip.Tip="حجم الخط بالنقاط" AccessibleName="حجم الخط" />
-                  <CheckBox x:Name="TextBoldCheckBox" Grid.Column="2" IsChecked="{Binding SelectedTextBold}" VerticalAlignment="Center"
+                                              ToolTip.Tip="حجم الخط بالنقاط (Ctrl+Shift+. / Ctrl+Shift+,)" AccessibleName="حجم الخط" />
+                  <Button x:Name="TextDecreaseSizeButton" Grid.Column="2" Classes="studioSubtle" MinWidth="26" Padding="4,4"
+                          VerticalAlignment="Bottom" Command="{Binding DecreaseTextFontSizeCommand}"
+                          ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط" Content="-" />
+                  <Button x:Name="TextIncreaseSizeButton" Grid.Column="3" Classes="studioSubtle" MinWidth="26" Padding="4,4"
+                          VerticalAlignment="Bottom" Command="{Binding IncreaseTextFontSizeCommand}"
+                          ToolTip.Tip="تكبير الخط بمقدار 2pt (Ctrl+Shift+.)" AutomationProperties.Name="تكبير حجم الخط" Content="+" />
+                  <CheckBox x:Name="TextBoldCheckBox" Grid.Column="4" IsChecked="{Binding SelectedTextBold}" VerticalAlignment="Bottom"
                             ToolTip.Tip="جعل النص عريضاً" AutomationProperties.Name="خط عريض" Content="عريض" />
                 </Grid>
+                <UniformGrid Columns="6" ColumnSpacing="4">
+                  <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
+                                FontStyle="Italic" FontWeight="SemiBold"
+                                ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل" Content="I" />
+                  <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextUnderline}"
+                                ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص" Content="U" />
+                  <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextStrikethrough}"
+                                ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص" Content="S" />
+                  <Button x:Name="TextUpperCaseButton" Classes="studioSubtle" Padding="2,4"
+                          Command="{Binding TransformTextUpperCaseCommand}"
+                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى كبيرة (ALL CAPS)" AutomationProperties.Name="أحرف كبيرة" Content="AA" />
+                  <Button x:Name="TextLowerCaseButton" Classes="studioSubtle" Padding="2,4"
+                          Command="{Binding TransformTextLowerCaseCommand}"
+                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة" Content="aa" />
+                  <Button x:Name="TextTitleCaseButton" Classes="studioSubtle" Padding="2,4"
+                          Command="{Binding TransformTextTitleCaseCommand}"
+                          ToolTip.Tip="تكبير الحرف الأول من كل كلمة لاتينية" AutomationProperties.Name="حرف كبير في بداية الكلمة" Content="Aa" />
+                </UniformGrid>
                 <controls:StudioSliderRow x:Name="TextLetterSpacingSlider" Label="تباعد الأحرف"
                                           Minimum="-0.1" Maximum="0.5" TickFrequency="0.01" DefaultValue="0"
                                           DisplayFormat="0.##" Unit="em" Value="{Binding SelectedTextLetterSpacingEm}" />
@@ -128,6 +201,10 @@
                                               Minimum="0.1" Maximum="10" Increment="0.05" FormatString="0.##"
                                               Value="{Binding SelectedTextLineHeight}" AccessibleName="نسبة تباعد الأسطر"
                                               ToolTip.Tip="ارتفاع السطر نسبةً إلى حجم الخط" />
+                  <controls:StudioNumberField x:Name="TextParagraphSpacingField" Label="تباعد الفقرات" Unit="pt"
+                                              Minimum="0" Maximum="120" Increment="1" FormatString="0.#"
+                                              Value="{Binding SelectedTextParagraphSpacingPt}" AccessibleName="تباعد الفقرات بالنقاط"
+                                              ToolTip.Tip="المسافة الإضافية بعد كل فقرة بالنقاط" />
                   <CheckBox x:Name="TextWrapToFrameCheckBox" IsChecked="{Binding SelectedTextWrapToFrame}"
                             ToolTip.Tip="التفاف النص عند عرض الإطار؛ ألغِ التحديد للنص الحر"
                             AutomationProperties.Name="التفاف النص داخل الإطار" Content="التفاف داخل الإطار" />

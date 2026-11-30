@@ -80,7 +80,11 @@ public sealed record TextNode(
     double Opacity = 1.0,
     bool IsVisible = true,
     bool IsLocked = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WrapToFrame = false)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool WrapToFrame = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsItalic = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsUnderline = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsStrikethrough = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double ParagraphSpacingPt = 0.0)
     : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
 {
     public TextEffectSpec EffectiveEffects => Effects ?? TextEffectSpec.None;

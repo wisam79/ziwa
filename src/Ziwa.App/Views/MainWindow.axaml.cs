@@ -125,6 +125,26 @@ public partial class MainWindow : Window
 
     private void OnInlineEditorSizeChanged(object? sender, SizeChangedEventArgs e) => PositionInlineEditor();
 
+    private void OnInlineTextBackdropPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm ||
+            !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (vm.CommitInlineTextEditCommand.CanExecute(null))
+        {
+            vm.CommitInlineTextEditCommand.Execute(null);
+        }
+        else
+        {
+            vm.CancelInlineTextEditCommand.Execute(null);
+        }
+
+        e.Handled = true;
+    }
+
     private void PositionInlineEditor()
     {
         if (DataContext is not MainWindowViewModel { IsInlineTextEditOpen: true } ||
