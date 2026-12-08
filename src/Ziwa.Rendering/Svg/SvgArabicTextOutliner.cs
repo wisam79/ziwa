@@ -79,6 +79,7 @@ public static class SvgArabicTextOutliner
             double x = ParseNumber(textEl.Attribute("x")?.Value, 0.0);
             double y = ParseNumber(textEl.Attribute("y")?.Value, 0.0);
             double fontSize = Math.Max(0.5, ParseNumber(GetProperty(textEl, "font-size"), 16.0));
+            double maxWidth = ParseNumber(GetProperty(textEl, "data-max-width") ?? GetProperty(textEl, "textLength"), 0.0);
             string fontFamily = ExtractFirstFontFamily(GetProperty(textEl, "font-family"));
             int fontWeight = ParseFontWeight(GetProperty(textEl, "font-weight"));
             string textAnchor = (GetProperty(textEl, "text-anchor") ?? "start").Trim().ToLowerInvariant();
@@ -92,6 +93,15 @@ public static class SvgArabicTextOutliner
             };
 
             ShapedLineResult shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
+            if (!shaped.Glyphs.IsDefaultOrEmpty &&
+                maxWidth > 0.0 &&
+                shaped.TotalAdvanceMm > maxWidth &&
+                shaped.TotalAdvanceMm > 0.001f)
+            {
+                fontSize = Math.Max(4.0, fontSize * (maxWidth / shaped.TotalAdvanceMm));
+                shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
+            }
+
             if (shaped.Glyphs.IsDefaultOrEmpty)
             {
                 textEl.Remove();

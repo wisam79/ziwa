@@ -9,14 +9,9 @@
           Padding="{StaticResource ToolbarPadding}">
     <DockPanel>
       <StackPanel DockPanel.Dock="Left" Margin="0,0,8,0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-        <Button x:Name="ProjectFileMenuButton" Classes="workspaceAction"
-                ToolTip.Tip="فتح وحفظ المشاريع ومكتبة المشاريع" AutomationProperties.Name="ملف المشروع">
-          <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFolder}" />
-            <TextBlock Text="ملف" />
-            <PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" IsHitTestVisible="False"
-                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          </StackPanel>
+        <Button x:Name="ProjectFileMenuButton" Classes="workspaceAction iconOnly"
+                ToolTip.Tip="ملف: فتح، حفظ، مكتبة المشاريع" AutomationProperties.Name="ملف المشروع">
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFolder}" />
           <Button.Flyout>
             <Flyout>
               <StackPanel MinWidth="235" Spacing="2">
@@ -51,6 +46,8 @@
                 <Button Classes="studioMenuItem" Content="مكتبة المشاريع والتعافي" Click="OnProjectMenuItemClick" Command="{Binding OpenProjectLibraryCommand}"
                         ToolTip.Tip="عرض المشاريع الحديثة والتعافي" AutomationProperties.Name="مكتبة المشاريع والتعافي" />
                 <Border Classes="studioDivider" Margin="4,3" />
+                <Button Classes="studioMenuItem" Content="الإعدادات والتفضيلات…" Click="OnProjectMenuItemClick" Command="{Binding OpenSettingsCommand}"
+                        ToolTip.Tip="المظهر وبدء التشغيل وملف التفضيلات المحلي" AutomationProperties.Name="الإعدادات والتفضيلات" />
                 <Button Classes="studioMenuItem" Content="تصدير سجلات الدعم الفني…" Click="OnProjectMenuItemClick" Command="{Binding ExportSupportLogsCommand}"
                         ToolTip.Tip="تصدير أرشيف سجلات الدعم المنقّاة من البيانات الحساسة" AutomationProperties.Name="تصدير سجلات الدعم الفني" />
                 <Button Classes="studioMenuItem" Content="التحقق من وجود تحديثات…" Click="OnProjectMenuItemClick" Command="{Binding OpenUpdateDialogCommand}"
@@ -72,14 +69,9 @@
           <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRedo}" />
         </Button>
         <Border Classes="workspaceDivider" />
-        <Button x:Name="TemplatesMenuButton" Classes="workspaceAction"
+        <Button x:Name="TemplatesMenuButton" Classes="workspaceAction iconOnly"
                 ToolTip.Tip="قوالب البدء السريع" AutomationProperties.Name="قوالب البدء السريع">
-          <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
-            <TextBlock Text="قوالب" />
-            <PathIcon Data="{StaticResource IconChevronDown}" Width="10" Height="10" IsHitTestVisible="False"
-                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
           <Button.Flyout>
             <Flyout>
               <StackPanel MinWidth="220" Spacing="2">
@@ -131,6 +123,11 @@
             </Flyout>
           </Button.Flyout>
         </Button>
+        <Button x:Name="CollageModeToggleButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsCollageMode}"
+                Command="{Binding ToggleCollageModeCommand}"
+                ToolTip.Tip="{Binding CollageModeToggleToolTip}" AutomationProperties.Name="تبديل وضع الكولاج">
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+        </Button>
       </StackPanel>
 
       <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
@@ -174,26 +171,20 @@
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMoon}" IsVisible="{Binding !IsDarkTheme}" />
           </Grid>
         </Button>
-        <Button x:Name="AccountHeaderButton" Classes="workspaceAction" Command="{Binding OpenAccountDialogCommand}"
+        <Button x:Name="AccountHeaderButton" Classes="workspaceAction iconOnly" Command="{Binding OpenAccountDialogCommand}"
                 ToolTip.Tip="{Binding AccountHeaderBadgeText}" AutomationProperties.Name="الحساب والترخيص (Ctrl+Shift+A)">
-          <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAccount}" />
-            <TextBlock Text="{Binding AccountHeaderBadgeText}" MaxWidth="78" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAccount}" />
         </Button>
         <Border Classes="workspaceDivider" />
-        <Button x:Name="PrintDialogButton" Classes="workspaceAction" Command="{Binding OpenPrintDialogCommand}"
-                ToolTip.Tip="الطباعة المباشرة وتصدير PDF وCMYK (Ctrl+P)" AutomationProperties.Name="طباعة وتصدير احترافي">
-          <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPrinter}" />
-            <TextBlock Text="طباعة وPDF" />
-          </StackPanel>
+        <Button x:Name="PrintDialogButton" Classes="workspaceAction iconOnly" Command="{Binding OpenPrintDialogCommand}"
+                ToolTip.Tip="طباعة وتصدير PDF وCMYK (Ctrl+P)" AutomationProperties.Name="طباعة وتصدير احترافي">
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPrinter}" />
         </Button>
         <Button x:Name="Export300DpiButton" Classes="workspaceAction primary" Command="{Binding ExportSample300DpiCommand}"
                 ToolTip.Tip="تصدير الورقة النشطة بدقة 300 DPI (Ctrl+E)" AutomationProperties.Name="تصدير الورقة النشطة بدقة 300 DPI">
           <StackPanel Classes="workspaceActionLabel">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconExport}" />
-            <TextBlock Text="تصدير 300 DPI" />
+            <TextBlock Text="تصدير" />
           </StackPanel>
         </Button>
       </StackPanel>

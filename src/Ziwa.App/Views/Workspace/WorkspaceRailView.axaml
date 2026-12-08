@@ -15,26 +15,20 @@
                 Command="{Binding ActivateSelectToolCommand}"
                 ToolTip.Tip="أداة التحديد والتحريك (Esc للخروج من القص أو النص)"
                 AutomationProperties.Name="أداة التحديد والتحريك">
-          <StackPanel Classes="workspaceRailLabel" VerticalAlignment="Center">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCursor}" />
-            <TextBlock Text="تحديد" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconCursor}" />
         </Button>
         <Button x:Name="TextToolButton" Classes="workspaceAction railTool"
                 Classes.active="{Binding IsTypeToolActive}" Command="{Binding ActivateTypeToolCommand}"
                 IsEnabled="{Binding IsProjectEditable}"
                 ToolTip.Tip="أداة النص (T): انقر للكتابة أو اسحب لرسم إطار فقرة" AutomationProperties.Name="أداة النص">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconText}" />
-            <TextBlock Text="نص" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconText}" />
         </Button>
         <Button x:Name="TextPresetsButton" Classes="workspaceAction railTool"
                 ToolTip.Tip="قوالب النص: عنوان أو شارة أو ختم أو علامة مائية" AutomationProperties.Name="قوالب النص الجاهزة">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconChevronDown}" />
-            <TextBlock Text="قوالب نص" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconChevronDown}" />
           <Button.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop">
               <StackPanel MinWidth="185" Spacing="2">
@@ -55,17 +49,13 @@
         </Button>
         <Button x:Name="CurvedSealToolButton" Classes="workspaceAction railTool" Command="{Binding AddCurvedSealCommand}"
                 ToolTip.Tip="إدراج ختم عربي منحنٍ" AutomationProperties.Name="إدراج ختم عربي منحنٍ">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSeal}" />
-            <TextBlock Text="ختم" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconSeal}" />
         </Button>
         <Button x:Name="ShapeToolButton" Classes="workspaceAction railTool"
                 ToolTip.Tip="إدراج شكل هندسي (مستطيل، دائرة، نجمة، خط)" AutomationProperties.Name="إدراج شكل هندسي">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
-            <TextBlock Text="شكل" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconShape}" />
           <Button.Flyout>
             <Flyout Placement="LeftEdgeAlignedTop">
               <StackPanel MinWidth="175" Spacing="2">
@@ -84,50 +74,39 @@
         </Button>
         <Button x:Name="StickerStudioToolButton" Classes="workspaceAction railTool" Command="{Binding OpenStickerStudioCommand}"
                 ToolTip.Tip="استوديو الملصقات والبطاقات البارامتري" AutomationProperties.Name="استوديو الملصقات">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSticker}" />
-            <TextBlock Text="ملصق" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconSticker}" />
         </Button>
         <Button x:Name="BrandLogoToolButton" Classes="workspaceAction railTool" Command="{Binding InsertBrandLogoCommand}"
                 ToolTip.Tip="أصولي: إدراج شعار الاستوديو" AutomationProperties.Name="شعار الاستوديو">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrand}" />
-            <TextBlock Text="شعار" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconBrand}" />
         </Button>
         <Border Classes="workspaceDivider railDivider" />
         <Button x:Name="ImportImageToolButton" Classes="workspaceAction railTool" Command="{Binding ImportImageCommand}"
                 ToolTip.Tip="إدراج صورة من الجهاز (Ctrl+Shift+I)" AutomationProperties.Name="إدراج صورة">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconImage}" />
-            <TextBlock Text="صورة" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconImage}" />
         </Button>
         <Button x:Name="ScannerToolButton" Classes="workspaceAction railTool" Command="{Binding OpenDocumentScannerCommand}"
                 ToolTip.Tip="الماسح الذكي للمستندات والبطاقات (Ctrl+Shift+D)" AutomationProperties.Name="الماسح الذكي للمستندات">
-          <StackPanel Classes="workspaceRailLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconScanner}" />
-            <TextBlock Text="ماسح" />
-          </StackPanel>
+          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Data="{StaticResource IconScanner}" />
         </Button>
         <Button x:Name="PhoneBridgeToolButton" Classes="workspaceAction railTool" Command="{Binding OpenPhoneBridgeDialogCommand}"
                 ToolTip.Tip="جسر كاميرا الهاتف الفوري عبر QR (Ctrl+Shift+P)" AutomationProperties.Name="جسر كاميرا الهاتف">
-          <StackPanel Classes="workspaceRailLabel">
-            <Grid Width="22" Height="22" HorizontalAlignment="Center">
-              <PathIcon Classes="workspaceIcon"
-                        Width="{StaticResource WorkspaceRailIconSize}"
-                        Height="{StaticResource WorkspaceRailIconSize}"
-                        Data="{StaticResource IconPhoneBridge}" />
-              <Ellipse Width="7"
-                       Height="7"
-                       HorizontalAlignment="Right"
-                       VerticalAlignment="Top"
-                       Fill="{DynamicResource ZiwaSuccessBrush}"
-                       IsVisible="{Binding IsPhoneBridgeRunning}" />
-            </Grid>
-            <TextBlock Text="هاتف" />
-          </StackPanel>
+          <Grid Width="22" Height="22" HorizontalAlignment="Center">
+            <PathIcon Classes="workspaceIcon"
+                      Width="{StaticResource WorkspaceRailIconSize}"
+                      Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconPhoneBridge}" />
+            <Ellipse Width="7"
+                     Height="7"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Top"
+                     Fill="{DynamicResource ZiwaSuccessBrush}"
+                     IsVisible="{Binding IsPhoneBridgeRunning}" />
+          </Grid>
         </Button>
       </StackPanel>
     </ScrollViewer>

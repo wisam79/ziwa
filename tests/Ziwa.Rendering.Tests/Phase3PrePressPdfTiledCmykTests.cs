@@ -252,6 +252,46 @@ public sealed partial class Phase3PrePressPdfTiledCmykTests
             cmykExporter.ExportPageToCmykTiffBytes(page, 300.0, cancellationToken: cts.Token));
     }
 
+    [Fact]
+    public void PrintMarksAndCutContourRenderer_BuildsExactShapedContoursForStickers()
+    {
+        (string templateId, double w, double h)[] shapedStickers =
+        [
+            ("oval-official-stamp", 70.0, 46.0),
+            ("scalloped-notary-seal", 58.0, 58.0),
+            ("quality-shield", 54.0, 64.0),
+            ("flash-sale-burst", 62.0, 62.0),
+        ];
+
+        foreach ((string templateId, double w, double h) in shapedStickers)
+        {
+            var sticker = new StickerNode(
+                NodeId.New(),
+                templateId,
+                new RectMm(20.0, 20.0, w, h),
+                templateId,
+                ImmutableDictionary<string, string>.Empty,
+                ParametricStickerCatalog.ResolveTemplate(templateId).DefaultPalette);
+
+            var page = new PageModel(
+                PageId.New(),
+                "اختبار مسار قص الملصقات",
+                120.0,
+                120.0,
+                0.0,
+                3.0,
+                new SolidBackground(ColorRgba.White),
+                [sticker]);
+
+            using SKPath contour = PrintMarksAndCutContourRenderer.BuildSheetCutContourPath(page);
+            Assert.False(contour.IsEmpty);
+            // Center must be inside the contour while outer bounding corners must be outside non-rectangular silhouettes
+            Assert.True(contour.Contains((float)(20.0 + (w * 0.5)), (float)(20.0 + (h * 0.5))));
+            Assert.False(contour.Contains(20.2f, 20.2f), $"Top-left corner should sit outside '{templateId}' contour.");
+            Assert.False(contour.Contains((float)(20.0 + w - 0.2), (float)(20.0 + h - 0.2)), $"Bottom-right corner should sit outside '{templateId}' contour.");
+        }
+    }
+
     private static PageModel CreateSamplePage(string name, double widthMm, double heightMm, ColorRgba accent)
     {
         var rect = new ShapeNode(

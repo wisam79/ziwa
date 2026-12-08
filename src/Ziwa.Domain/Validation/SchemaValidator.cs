@@ -416,6 +416,11 @@ public static class SchemaValidator
             errors.Add($"{prefix}.Palette cannot be null.");
         }
 
+        if (sticker.FontFamily is not null && string.IsNullOrWhiteSpace(sticker.FontFamily))
+        {
+            errors.Add($"{prefix}.FontFamily cannot be whitespace.");
+        }
+
         ValidateShadow(sticker.Shadow, $"{prefix}.Shadow", errors);
     }
 

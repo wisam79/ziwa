@@ -12,6 +12,7 @@ using Ziwa.App.Controls;
 using Ziwa.App.ViewModels;
 using Ziwa.App.Views;
 using Ziwa.App.Views.Workspace;
+using Ziwa.Application.Persistence;
 
 namespace Ziwa.App.Tests;
 
@@ -96,27 +97,38 @@ public sealed partial class MainWindowHeadlessTests
     [AvaloniaFact]
     public void ThemeToggle_UpdatesResolvedSurfaceAndTextBrushesWithoutErrors()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
-        MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
-        var window = new MainWindow { DataContext = vm };
-        window.Show();
+        string root = Path.Combine(Path.GetTempPath(), "ziwa-theme-toggle-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root));
+            MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+            var window = new MainWindow { DataContext = vm };
+            window.Show();
 
-        var app = global::Avalonia.Application.Current!;
-        Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
+            var app = global::Avalonia.Application.Current!;
+            Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
 
-        Color darkSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
+            Color darkSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
 
-        vm.ToggleThemeCommand.Execute(null);
-        Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
-        Color lightSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
+            vm.ToggleThemeCommand.Execute(null);
+            Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
+            Color lightSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
 
-        Assert.NotEqual(darkSurface, lightSurface);
+            Assert.NotEqual(darkSurface, lightSurface);
 
-        // Reset back to Dark for subsequent tests
-        vm.ToggleThemeCommand.Execute(null);
-        Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
+            // Reset back to Dark for subsequent tests
+            vm.ToggleThemeCommand.Execute(null);
+            Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
 
-        window.Close();
+            window.Close();
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
     }
 
     [Fact]

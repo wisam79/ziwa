@@ -1,6 +1,16 @@
+using System.Collections.Immutable;
 using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Domain.Stickers;
+
+public enum StickerHarmonyMode
+{
+    Complementary,
+    Analogous,
+    Triadic,
+    Monochrome,
+    DarkLuxury,
+}
 
 public sealed record StickerPalette(
     ColorRgba Primary,
@@ -10,16 +20,58 @@ public sealed record StickerPalette(
     ColorRgba SurfaceBackground,
     ColorRgba TextOnSurface);
 
+public sealed record StickerPalettePreset(
+    string Id,
+    string TitleAr,
+    StickerHarmonyMode Harmony,
+    StickerPalette Palette);
+
 public static class OklchPaletteGenerator
 {
+    private static readonly ColorRgba PureBlack = new(0, 0, 0, 255);
     private static readonly ColorRgba DarkInk = new(12, 16, 23, 255);
     private static readonly ColorRgba CrispWhite = new(255, 255, 255, 255);
+
+    public static ImmutableArray<StickerPalettePreset> CuratedPresets { get; } =
+    [
+        new(
+            "studio-blue",
+            "أزرق الاستوديو",
+            StickerHarmonyMode.Complementary,
+            GenerateHarmoniousPalette(248.0, 0.15, StickerHarmonyMode.Complementary)),
+        new(
+            "royal-gold",
+            "ذهبي ملكي",
+            StickerHarmonyMode.DarkLuxury,
+            GenerateHarmoniousPalette(76.0, 0.14, StickerHarmonyMode.DarkLuxury)),
+        new(
+            "official-crimson",
+            "حبر ختم رسمي",
+            StickerHarmonyMode.Monochrome,
+            GenerateHarmoniousPalette(22.0, 0.17, StickerHarmonyMode.Monochrome)),
+        new(
+            "emerald-seal",
+            "زمردي معتمد",
+            StickerHarmonyMode.Analogous,
+            GenerateHarmoniousPalette(160.0, 0.14, StickerHarmonyMode.Analogous)),
+        new(
+            "ink-charcoal",
+            "حبر كلاسيكي",
+            StickerHarmonyMode.Monochrome,
+            GenerateHarmoniousPalette(250.0, 0.025, StickerHarmonyMode.Monochrome)),
+        new(
+            "violet-promo",
+            "بنفسجي عروض",
+            StickerHarmonyMode.Triadic,
+            GenerateHarmoniousPalette(302.0, 0.16, StickerHarmonyMode.Triadic)),
+    ];
 
     public static ColorRgba FromOklch(double lightness, double chroma, double hueDeg)
     {
         double l = System.Math.Clamp(lightness, 0.0, 1.0);
         double c = System.Math.Clamp(chroma, 0.0, 0.4);
-        double hRad = (hueDeg % 360.0) * System.Math.PI / 180.0;
+        double normalizedHue = ((hueDeg % 360.0) + 360.0) % 360.0;
+        double hRad = normalizedHue * System.Math.PI / 180.0;
 
         double a = c * System.Math.Cos(hRad);
         double b = c * System.Math.Sin(hRad);
@@ -43,12 +95,56 @@ public static class OklchPaletteGenerator
             255);
     }
 
-    public static StickerPalette GenerateHarmoniousPalette(double baseHueDeg, double chroma = 0.14)
+    public static StickerPalette GenerateHarmoniousPalette(double baseHueDeg, double chroma = 0.14) =>
+        GenerateHarmoniousPalette(baseHueDeg, chroma, StickerHarmonyMode.Complementary);
+
+    public static StickerPalette GenerateHarmoniousPalette(
+        double baseHueDeg,
+        double chroma,
+        StickerHarmonyMode harmony)
     {
-        ColorRgba primary = FromOklch(0.50, chroma, baseHueDeg);
-        ColorRgba secondary = FromOklch(0.42, chroma * 0.9, baseHueDeg + 32.0);
-        ColorRgba accent = FromOklch(0.76, chroma * 1.15, baseHueDeg + 165.0);
-        ColorRgba surface = FromOklch(0.96, chroma * 0.18, baseHueDeg);
+        ColorRgba primary;
+        ColorRgba secondary;
+        ColorRgba accent;
+        ColorRgba surface;
+
+        switch (harmony)
+        {
+            case StickerHarmonyMode.Analogous:
+                primary = FromOklch(0.48, chroma, baseHueDeg);
+                secondary = FromOklch(0.38, chroma * 0.9, baseHueDeg - 28.0);
+                accent = FromOklch(0.72, chroma * 1.1, baseHueDeg + 34.0);
+                surface = FromOklch(0.97, chroma * 0.14, baseHueDeg);
+                break;
+
+            case StickerHarmonyMode.Triadic:
+                primary = FromOklch(0.49, chroma, baseHueDeg);
+                secondary = FromOklch(0.42, chroma * 0.85, baseHueDeg + 120.0);
+                accent = FromOklch(0.75, chroma * 1.05, baseHueDeg + 240.0);
+                surface = FromOklch(0.96, chroma * 0.15, baseHueDeg);
+                break;
+
+            case StickerHarmonyMode.Monochrome:
+                primary = FromOklch(0.42, chroma, baseHueDeg);
+                secondary = FromOklch(0.58, chroma * 0.75, baseHueDeg);
+                accent = FromOklch(0.76, chroma * 0.60, baseHueDeg);
+                surface = FromOklch(0.97, chroma * 0.08, baseHueDeg);
+                break;
+
+            case StickerHarmonyMode.DarkLuxury:
+                primary = FromOklch(0.66, chroma * 1.05, baseHueDeg);
+                secondary = FromOklch(0.34, chroma * 0.60, baseHueDeg + 18.0);
+                accent = FromOklch(0.84, chroma * 1.10, baseHueDeg + 28.0);
+                surface = FromOklch(0.18, chroma * 0.04, baseHueDeg);
+                break;
+
+            default: // Complementary
+                primary = FromOklch(0.50, chroma, baseHueDeg);
+                secondary = FromOklch(0.42, chroma * 0.9, baseHueDeg + 32.0);
+                accent = FromOklch(0.76, chroma * 1.15, baseHueDeg + 165.0);
+                surface = FromOklch(0.96, chroma * 0.18, baseHueDeg);
+                break;
+        }
 
         return new StickerPalette(
             Primary: primary,
@@ -59,15 +155,21 @@ public static class OklchPaletteGenerator
             TextOnSurface: PickHighContrastText(surface));
     }
 
-    public static StickerPalette GenerateSmartRandomPalette(int seed)
+    public static StickerPalette GenerateSmartRandomPalette(
+        int seed,
+        StickerHarmonyMode harmony = StickerHarmonyMode.Complementary)
     {
         var rng = new Random(seed);
         double hue = rng.NextDouble() * 360.0;
-        double chroma = 0.11 + (rng.NextDouble() * 0.08);
-        return GenerateHarmoniousPalette(hue, chroma);
+        double chroma = harmony == StickerHarmonyMode.Monochrome
+            ? 0.03 + (rng.NextDouble() * 0.13)
+            : 0.11 + (rng.NextDouble() * 0.08);
+        return GenerateHarmoniousPalette(hue, chroma, harmony);
     }
 
-    public static StickerPalette GeneratePaletteFromPrimaryColor(ColorRgba primary)
+    public static StickerPalette GeneratePaletteFromPrimaryColor(
+        ColorRgba primary,
+        StickerHarmonyMode harmony = StickerHarmonyMode.Complementary)
     {
         static double SrgbToLinear(byte ch)
         {
@@ -86,11 +188,12 @@ public static class OklchPaletteGenerator
         double a = (1.9779984951 * l_) - (2.4285922050 * m_) + (0.4505937099 * s_);
         double okb = (0.0259040371 * l_) + (0.7827717662 * m_) - (0.8086757660 * s_);
 
-        double chroma = System.Math.Clamp(System.Math.Sqrt((a * a) + (okb * okb)), 0.06, 0.18);
+        double minChroma = harmony == StickerHarmonyMode.Monochrome ? 0.015 : 0.06;
+        double chroma = System.Math.Clamp(System.Math.Sqrt((a * a) + (okb * okb)), minChroma, 0.18);
         double hueDeg = ((System.Math.Atan2(okb, a) * 180.0 / System.Math.PI) % 360.0 + 360.0) % 360.0;
 
         ColorRgba opaquePrimary = new(primary.R, primary.G, primary.B, 255);
-        StickerPalette basePalette = GenerateHarmoniousPalette(hueDeg, chroma);
+        StickerPalette basePalette = GenerateHarmoniousPalette(hueDeg, chroma, harmony);
         return basePalette with
         {
             Primary = opaquePrimary,
@@ -98,11 +201,36 @@ public static class OklchPaletteGenerator
         };
     }
 
+    public static StickerPalette InvertSurfaceAndPrimary(StickerPalette palette)
+    {
+        ArgumentNullException.ThrowIfNull(palette);
+        ColorRgba nextPrimary = new(palette.SurfaceBackground.R, palette.SurfaceBackground.G, palette.SurfaceBackground.B, 255);
+        ColorRgba nextSurface = new(palette.Primary.R, palette.Primary.G, palette.Primary.B, 255);
+        return palette with
+        {
+            Primary = nextPrimary,
+            TextOnPrimary = PickHighContrastText(nextPrimary),
+            SurfaceBackground = nextSurface,
+            TextOnSurface = PickHighContrastText(nextSurface),
+        };
+    }
+
     public static ColorRgba PickHighContrastText(ColorRgba background)
     {
         double darkRatio = ComputeContrastRatio(DarkInk, background);
         double whiteRatio = ComputeContrastRatio(CrispWhite, background);
-        return whiteRatio >= darkRatio ? CrispWhite : DarkInk;
+        if (whiteRatio >= darkRatio && whiteRatio >= 4.5)
+        {
+            return CrispWhite;
+        }
+
+        if (darkRatio >= 4.5)
+        {
+            return DarkInk;
+        }
+
+        double blackRatio = ComputeContrastRatio(PureBlack, background);
+        return blackRatio >= whiteRatio ? PureBlack : CrispWhite;
     }
 
     public static double ComputeContrastRatio(ColorRgba foreground, ColorRgba background)

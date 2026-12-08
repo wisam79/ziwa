@@ -39,6 +39,7 @@ public static class Bootstrapper
             phoneBridgeOptions,
             updaterOptions);
         services.AddSingleton<IProjectDialogs>(dialogs ?? new AvaloniaProjectDialogs());
+        services.AddSingleton<IUserPreferencesService, JsonUserPreferencesService>();
         services.AddSingleton<ProjectWorkspace>();
 
 #if WINDOWS

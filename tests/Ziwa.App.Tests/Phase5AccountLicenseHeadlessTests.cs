@@ -103,11 +103,10 @@ public sealed class Phase5AccountLicenseHeadlessTests
             Assert.True(vm.IsUserAuthenticated);
             CommandBarView commandBar = Assert.IsType<CommandBarView>(window.FindControl<CommandBarView>("CommandBarRegion"));
             Button account = Assert.IsType<Button>(commandBar.FindControl<Button>("AccountHeaderButton"));
-            TextBlock badge = Assert.Single(account.GetVisualDescendants().OfType<TextBlock>());
-            Assert.Equal(vm.AccountHeaderBadgeText, badge.Text);
+            // تصميم أيقوني مختصر: بيانات الحساب في التلميح وأسم الوصولية فقط، بلا نص ظاهر في الشريط.
+            Assert.Empty(account.GetVisualDescendants().OfType<TextBlock>());
             Assert.Equal(vm.AccountHeaderBadgeText, ToolTip.GetTip(account));
-            Assert.Equal(TextTrimming.CharacterEllipsis, badge.TextTrimming);
-            Assert.True(badge.MaxWidth < 100);
+            Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(account)));
             Assert.Equal("Free", vm.AccountPlanBadgeText);
             Assert.Contains("3/5", vm.CloudQuotaBadgeText, StringComparison.Ordinal);
 

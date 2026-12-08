@@ -239,6 +239,9 @@ public sealed class SkiaViewportHost : Control
         SetCurrentValue(ViewportProperty, updated);
     }
 
+    /// <summary>Opens the same element actions menu the canvas shows on right-click.</summary>
+    public void OpenActionsMenu() => ContextMenu?.Open(this);
+
     public void ResetZoomActualSize()
     {
         PageModel? page = Session?.EffectiveDocument.ActivePage ?? Page;

@@ -97,6 +97,27 @@ public sealed partial class MainWindowViewModel : IDisposable
             ? FilteredProjectEntries.FirstOrDefault(p => string.Equals(p.Path, selectedPath, StringComparison.OrdinalIgnoreCase))
             : null;
 
+        string? selectedRecentPath = SelectedRecentProject?.Path;
+        RecentProjects.Clear();
+        foreach (ProjectLibraryEntry entry in ProjectEntries.OrderByDescending(entry => entry.SavedAtUtc).Take(4))
+        {
+            RecentProjects.Add(entry);
+        }
+
+        SelectedRecentProject = selectedRecentPath is not null
+            ? RecentProjects.FirstOrDefault(p => string.Equals(p.Path, selectedRecentPath, StringComparison.OrdinalIgnoreCase))
+            : null;
+        OnPropertyChanged(nameof(HasRecentProjects));
+
+        if (_startupExperienceInitialized)
+        {
+            string? currentPath = _projects.CurrentPath;
+            if (!string.Equals(currentPath, _preferences.Current.LastProjectPath, StringComparison.OrdinalIgnoreCase))
+            {
+                _preferences.Update(preferences => preferences with { LastProjectPath = currentPath });
+            }
+        }
+
         string? selectedRecoveryId = SelectedRecovery?.Id;
         RecoveryEntries.Clear();
         foreach (RecoveryEntry entry in _projects.Recoveries) { RecoveryEntries.Add(entry); }

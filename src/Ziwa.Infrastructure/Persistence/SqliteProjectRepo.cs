@@ -473,7 +473,13 @@ public sealed class SqliteProjectRepo : IProjectLibrary, IDisposable, IAsyncDisp
 
     public void Dispose()
     {
-        _gate.Wait();
+        // انتظار محدود لتفادي تعليق الإغلاق إن كانت عملية قاعدة بيانات جارية.
+        if (!_gate.Wait(TimeSpan.FromSeconds(2)))
+        {
+            _disposed = true;
+            return;
+        }
+
         try
         {
             _disposed = true;

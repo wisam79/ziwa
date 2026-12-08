@@ -138,4 +138,64 @@ public sealed class PhysicalGridAndStickerDomainTests
             Assert.Contains(parsed.Descendants(), el => el.Value.Contains("<tag>&\"'", StringComparison.Ordinal));
         }
     }
+
+    [Fact]
+    public void OklchHarmonyModesCuratedPresetsAndInvert_AlwaysAchieveWcagContrast()
+    {
+        foreach (StickerHarmonyMode mode in Enum.GetValues<StickerHarmonyMode>())
+        {
+            for (int seed = 1; seed <= 25; seed++)
+            {
+                StickerPalette palette = OklchPaletteGenerator.GenerateSmartRandomPalette(seed, mode);
+                Assert.True(OklchPaletteGenerator.ComputeContrastRatio(palette.TextOnPrimary, palette.Primary) >= 4.5);
+                Assert.True(OklchPaletteGenerator.ComputeContrastRatio(palette.TextOnSurface, palette.SurfaceBackground) >= 4.5);
+
+                StickerPalette inverted = OklchPaletteGenerator.InvertSurfaceAndPrimary(palette);
+                Assert.Equal(palette.SurfaceBackground, inverted.Primary);
+                Assert.Equal(palette.Primary, inverted.SurfaceBackground);
+                Assert.True(OklchPaletteGenerator.ComputeContrastRatio(inverted.TextOnPrimary, inverted.Primary) >= 4.5);
+                Assert.True(OklchPaletteGenerator.ComputeContrastRatio(inverted.TextOnSurface, inverted.SurfaceBackground) >= 4.5);
+            }
+        }
+
+        Assert.Equal(6, OklchPaletteGenerator.CuratedPresets.Length);
+        foreach (StickerPalettePreset preset in OklchPaletteGenerator.CuratedPresets)
+        {
+            Assert.True(OklchPaletteGenerator.ComputeContrastRatio(preset.Palette.TextOnPrimary, preset.Palette.Primary) >= 4.5);
+            Assert.True(OklchPaletteGenerator.ComputeContrastRatio(preset.Palette.TextOnSurface, preset.Palette.SurfaceBackground) >= 4.5);
+        }
+    }
+
+    [Fact]
+    public void ParametricStickerCatalog_ExtendedAllTemplatesEmitAutoFitAndCustomFont()
+    {
+        Assert.Equal(4, ParametricStickerCatalog.All.Length);
+        Assert.Equal(9, ParametricStickerCatalog.ExtendedAll.Length);
+
+        foreach (StickerTemplateDefinition def in ParametricStickerCatalog.ExtendedAll)
+        {
+            var node = new StickerNode(
+                NodeId.New(),
+                def.TitleAr,
+                new RectMm(10, 10, def.DefaultWidthMm, def.DefaultHeightMm),
+                def.Id,
+                def.Fields.ToImmutableDictionary(f => f.Key, f => f.DefaultValue),
+                def.DefaultPalette,
+                FontFamily: "Tajawal");
+
+            string svgXml = ParametricStickerCatalog.BuildSvgXml(node);
+            XDocument parsed = XDocument.Parse(svgXml);
+            Assert.Equal("svg", parsed.Root?.Name.LocalName);
+
+            List<XElement> textEls = parsed.Descendants()
+                .Where(e => e.Name.LocalName == "text")
+                .ToList();
+            Assert.NotEmpty(textEls);
+            Assert.All(textEls, el =>
+            {
+                Assert.Contains("Tajawal", el.Attribute("font-family")?.Value ?? string.Empty, StringComparison.Ordinal);
+                Assert.False(string.IsNullOrWhiteSpace(el.Attribute("data-max-width")?.Value));
+            });
+        }
+    }
 }

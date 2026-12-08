@@ -27,8 +27,12 @@ public sealed class DesktopProjectLifetime
             await viewModel.InitializeProjectsAsync();
             if (!string.IsNullOrWhiteSpace(startupProjectPath))
             {
+                viewModel.MarkStartupExperienceHandled();
                 await viewModel.OpenExternalProjectFileAsync(startupProjectPath);
+                return;
             }
+
+            await viewModel.InitializeStartupExperienceAsync();
         };
         window.Closing += OnClosing;
         desktop.ShutdownRequested += (_, args) =>

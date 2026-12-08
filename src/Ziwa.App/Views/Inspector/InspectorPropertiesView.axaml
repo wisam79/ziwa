@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
              xmlns:controls="using:Ziwa.App.Controls"
+             xmlns:sys="using:System"
              x:Class="Ziwa.App.Views.Inspector.InspectorPropertiesView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
@@ -46,25 +47,41 @@
         </controls:StudioCard>
       </StackPanel>
     </StackPanel>
+    <!-- Empty state: centered in the panel instead of a card stranded at the top of a blank column. -->
+    <Border x:Name="PropertiesEmptyState" Grid.Row="1" Padding="16,8" IsVisible="{Binding !HasAnySelection}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="7" MaxWidth="190">
+        <PathIcon Data="{StaticResource IconCursor}" Width="26" Height="26" Opacity="0.45"
+                  HorizontalAlignment="Center" IsHitTestVisible="False" />
+        <TextBlock Text="{Binding SelectionSummary}" FontSize="12" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        <TextBlock Text="اختر عنصراً على الصفحة لتحرير خصائصه."
+                   FontSize="11" TextAlignment="Center" TextWrapping="Wrap"
+                   HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <Button x:Name="ShowInspectorPageButton" Classes="studioSubtle" Margin="0,3,0,0"
+                HorizontalAlignment="Center" Command="{Binding ShowInspectorPageCommand}"
+                ToolTip.Tip="عرض مقاس الورقة وإعداداتها"
+                AutomationProperties.Name="فتح إعدادات الورقة" Content="إعدادات الورقة" />
+      </StackPanel>
+    </Border>
     <ScrollViewer x:Name="PropertiesScrollViewer" Grid.Row="1" HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Auto">
+                  VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasAnySelection}">
       <Border Padding="12,8,12,16">
         <StackPanel Spacing="8">
-          <controls:StudioCard x:Name="PropertiesEmptyState" IsVisible="{Binding !HasAnySelection}" Header="{Binding SelectionSummary}">
-            <StackPanel Spacing="8">
-              <TextBlock Text="حدّد عنصراً أو خانة لتعديل خصائصها." TextWrapping="Wrap"
-                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <Button x:Name="ShowInspectorPageButton" Classes="studioSubtle"
-                      HorizontalAlignment="Left" Command="{Binding ShowInspectorPageCommand}" ToolTip.Tip="عرض مقاس الورقة وإعداداتها"
-                      AutomationProperties.Name="فتح إعدادات الورقة" Content="إعدادات الورقة" />
-            </StackPanel>
-          </controls:StudioCard>
 
-          <TextBlock x:Name="PropertiesSelectionSummary" IsVisible="{Binding HasAnySelection}"
-                     Text="{Binding SelectionSummary}"
-                     FontWeight="SemiBold"
-                     FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectionSummary}"
-                     Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <TextBlock x:Name="PropertiesSelectionSummary" Grid.Column="0"
+                       Text="{Binding SelectionSummary}" VerticalAlignment="Center"
+                       FontWeight="SemiBold"
+                       FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectionSummary}"
+                       Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+            <!-- Same menu as the canvas right-click: element actions live in one place. -->
+            <Button x:Name="InspectorMoreActionsButton" Grid.Column="1" Classes="studioSubtle" Padding="6,2"
+                    Command="{Binding OpenSelectionMenuCommand}"
+                    ToolTip.Tip="خيارات العنصر (نفس قائمة الزر الأيمن)"
+                    AutomationProperties.Name="خيارات العنصر">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
+            </Button>
+          </Grid>
 
           <StackPanel IsVisible="{Binding IsTextSelected}" Spacing="6">
             <controls:StudioCard x:Name="TextContentCard" Header="محتوى النص">
@@ -118,53 +135,96 @@
             </controls:StudioCard>
             <controls:StudioCard Header="الحروف والخط">
               <StackPanel Spacing="8">
+                <!-- Live specimen: the picker reads in the real bundled face, not a system substitute. -->
+                <Border Background="{DynamicResource ZiwaCardBrush}"
+                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        BorderThickness="{StaticResource HairlineBorderThickness}"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Padding="10,4">
+                  <TextBlock x:Name="TextFontPreview" Text="أبجد هوز ١٢٣"
+                             FontSize="16" MaxLines="1" TextTrimming="CharacterEllipsis"
+                             HorizontalAlignment="Center"
+                             FontFamily="{Binding SelectedTextFontFamily, Converter={StaticResource FontFamilyNameConverter}}"
+                             FontWeight="{Binding SelectedTextFontWeightOption.PreviewFontWeight, FallbackValue=Normal}" />
+                </Border>
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                   <ComboBox x:Name="TextFontFamilyComboBox" Grid.Column="0" MinWidth="0" ItemsSource="{Binding AvailableFontFamilies}" SelectedItem="{Binding SelectedTextFontFamily}"
                             HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                            ToolTip.Tip="اختيار نوع الخط" AutomationProperties.Name="نوع الخط" />
+                            ToolTip.Tip="اختيار نوع الخط" AutomationProperties.Name="نوع الخط">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="sys:String">
+                        <TextBlock Text="{Binding}" FontSize="14"
+                                   FontFamily="{Binding Converter={StaticResource FontFamilyNameConverter}}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
                   <ComboBox x:Name="TextFontWeightComboBox" Grid.Column="1" MinWidth="104" ItemsSource="{Binding AvailableFontWeights}" SelectedItem="{Binding SelectedTextFontWeightOption}"
                             VerticalAlignment="Center"
                             ToolTip.Tip="اختيار وزن الخط" AutomationProperties.Name="وزن الخط">
                     <ComboBox.ItemTemplate>
                       <DataTemplate x:DataType="vm:FontWeightOption">
-                        <TextBlock Text="{Binding LabelAr}" />
+                        <TextBlock Text="{Binding LabelAr}" FontWeight="{Binding PreviewFontWeight}" />
                       </DataTemplate>
                     </ComboBox.ItemTemplate>
                   </ComboBox>
                 </Grid>
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
-                  <ColorPicker x:Name="TextColorPicker" Grid.Column="0" Color="{Binding SelectedTextColor}"
-                               ToolTip.Tip="لون النص" AutomationProperties.Name="لون النص" />
-                  <controls:StudioNumberField x:Name="TextFontSizeField" Grid.Column="1" Label="الحجم" VerticalAlignment="Center" Unit="pt"
-                                              Minimum="6" Maximum="240" Increment="0.25" FormatString="0.##"
-                                              Value="{Binding SelectedTextFontSizePt}"
-                                              ToolTip.Tip="حجم الخط بالنقاط (Ctrl+Shift+. / Ctrl+Shift+,)" AccessibleName="حجم الخط" />
-                  <Button x:Name="TextDecreaseSizeButton" Grid.Column="2" Classes="studioSubtle" MinWidth="26" Padding="4,4"
-                          VerticalAlignment="Bottom" Command="{Binding DecreaseTextFontSizeCommand}"
-                          ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط" Content="-" />
-                  <Button x:Name="TextIncreaseSizeButton" Grid.Column="3" Classes="studioSubtle" MinWidth="26" Padding="4,4"
-                          VerticalAlignment="Bottom" Command="{Binding IncreaseTextFontSizeCommand}"
-                          ToolTip.Tip="تكبير الخط بمقدار 2pt (Ctrl+Shift+.)" AutomationProperties.Name="تكبير حجم الخط" Content="+" />
-                  <CheckBox x:Name="TextBoldCheckBox" Grid.Column="4" IsChecked="{Binding SelectedTextBold}" VerticalAlignment="Bottom"
-                            ToolTip.Tip="جعل النص عريضاً" AutomationProperties.Name="خط عريض" Content="عريض" />
+                <!-- One label row for both groups: the size caption used to float alone above a mixed row. -->
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <StackPanel Grid.Column="0" Spacing="3">
+                    <TextBlock Text="الحجم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                      <controls:StudioNumberField x:Name="TextFontSizeField" Grid.Column="0" VerticalAlignment="Center" Unit="pt"
+                                                  Minimum="6" Maximum="240" Increment="0.25" FormatString="0.##"
+                                                  Value="{Binding SelectedTextFontSizePt}"
+                                                  ToolTip.Tip="حجم الخط بالنقاط (Ctrl+Shift+. / Ctrl+Shift+,)" AccessibleName="حجم الخط" />
+                      <Button x:Name="TextDecreaseSizeButton" Grid.Column="1" Classes="studioSegment" MinWidth="28" Padding="4"
+                              VerticalAlignment="Center" Command="{Binding DecreaseTextFontSizeCommand}"
+                              ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+                      </Button>
+                      <Button x:Name="TextIncreaseSizeButton" Grid.Column="2" Classes="studioSegment" MinWidth="28" Padding="4"
+                              VerticalAlignment="Center" Command="{Binding IncreaseTextFontSizeCommand}"
+                              ToolTip.Tip="تكبير الخط بمقدار 2pt (Ctrl+Shift+.)" AutomationProperties.Name="تكبير حجم الخط">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+                      </Button>
+                    </Grid>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Spacing="3">
+                    <TextBlock Text="اللون" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                    <ColorPicker x:Name="TextColorPicker" Color="{Binding SelectedTextColor}"
+                                 ToolTip.Tip="لون النص" AutomationProperties.Name="لون النص" />
+                  </StackPanel>
                 </Grid>
-                <UniformGrid Columns="6" ColumnSpacing="4">
+                <!-- Icon segments, no letter glyphs: a lone italic "I" fell back to an Arabic-shaped lam. -->
+                <UniformGrid Columns="7" ColumnSpacing="3">
+                  <ToggleButton x:Name="TextBoldToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextBold}"
+                                ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+                  </ToggleButton>
                   <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
-                                FontStyle="Italic" FontWeight="SemiBold"
-                                ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل" Content="I" />
+                                ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
+                  </ToggleButton>
                   <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextUnderline}"
-                                ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص" Content="U" />
+                                ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextUnderline}" />
+                  </ToggleButton>
                   <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextStrikethrough}"
-                                ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص" Content="S" />
-                  <Button x:Name="TextUpperCaseButton" Classes="studioSubtle" Padding="2,4"
-                          Command="{Binding TransformTextUpperCaseCommand}"
-                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى كبيرة (ALL CAPS)" AutomationProperties.Name="أحرف كبيرة" Content="AA" />
-                  <Button x:Name="TextLowerCaseButton" Classes="studioSubtle" Padding="2,4"
-                          Command="{Binding TransformTextLowerCaseCommand}"
-                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة" Content="aa" />
-                  <Button x:Name="TextTitleCaseButton" Classes="studioSubtle" Padding="2,4"
-                          Command="{Binding TransformTextTitleCaseCommand}"
-                          ToolTip.Tip="تكبير الحرف الأول من كل كلمة لاتينية" AutomationProperties.Name="حرف كبير في بداية الكلمة" Content="Aa" />
+                                ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextStrikethrough}" />
+                  </ToggleButton>
+                  <Button x:Name="TextUpperCaseButton" Classes="studioSegment" Command="{Binding TransformTextUpperCaseCommand}"
+                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى كبيرة (ALL CAPS)" AutomationProperties.Name="أحرف كبيرة">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseUpper}" />
+                  </Button>
+                  <Button x:Name="TextLowerCaseButton" Classes="studioSegment" Command="{Binding TransformTextLowerCaseCommand}"
+                          ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseLower}" />
+                  </Button>
+                  <Button x:Name="TextTitleCaseButton" Classes="studioSegment" Command="{Binding TransformTextTitleCaseCommand}"
+                          ToolTip.Tip="تكبير الحرف الأول من كل كلمة لاتينية" AutomationProperties.Name="حرف كبير في بداية الكلمة">
+                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseTitle}" />
+                  </Button>
                 </UniformGrid>
                 <controls:StudioSliderRow x:Name="TextLetterSpacingSlider" Label="تباعد الأحرف"
                                           Minimum="-0.1" Maximum="0.5" TickFrequency="0.01" DefaultValue="0"
@@ -275,87 +335,10 @@
                          ToolTip.Tip="{Binding SelectedPhotoResolutionAndDpiText}"
                          Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </Border>
-            <controls:StudioCard x:Name="ImageQuickActionsCard"
-                                 IsVisible="{Binding IsFreeformPhotoTargetSelected}"
-                                 Header="أدوات الصورة">
-              <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,6,*">
-                  <Button x:Name="InspectorReplaceImageButton"
-                          Grid.Column="0"
-                          Classes="studioPrimary"
-                          HorizontalAlignment="Stretch"
-                          Command="{Binding ReplaceSelectedPhotoCommand}"
-                          ToolTip.Tip="استبدال الصورة الحالية بأخرى مع الحفاظ على الموضع والإطار"
-                          AutomationProperties.Name="استبدال الصورة"
-                          Content="استبدال" />
-                  <Button x:Name="InspectorCropImageButton"
-                          Grid.Column="2"
-                          Classes="studioSubtle"
-                          HorizontalAlignment="Stretch"
-                          Command="{Binding EnterSelectedCropModeCommand}"
-                          ToolTip.Tip="تفعيل القص والتأطير الموضعي داخل الإطار"
-                          AutomationProperties.Name="قص وتأطير الصورة"
-                          Content="قص وتأطير" />
-                </Grid>
-                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                  <Button x:Name="InspectorRotatePhoto90Button"
-                          Classes="studioSubtle"
-                          Command="{Binding RotateSelectedPhoto90Command}"
-                          ToolTip.Tip="تدوير الصورة 90 درجة مع عقارب الساعة"
-                          AutomationProperties.Name="تدوير الصورة 90 درجة"
-                          Content="تدوير 90°" />
-                  <Button x:Name="InspectorFlipPhotoHButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FlipSelectedPhotoHorizontalCommand}"
-                          ToolTip.Tip="قلب الصورة أفقياً دون تعديل الأصل"
-                          AutomationProperties.Name="قلب الصورة أفقياً"
-                          Content="قلب أفقي" />
-                  <Button x:Name="InspectorFlipPhotoVButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FlipSelectedPhotoVerticalCommand}"
-                          ToolTip.Tip="قلب الصورة رأسياً دون تعديل الأصل"
-                          AutomationProperties.Name="قلب الصورة رأسياً"
-                          Content="قلب رأسي" />
-                  <Button x:Name="InspectorFitNaturalAspectButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FitImageToNaturalAspectCommand}"
-                          IsVisible="{Binding CanFitSelectedImageNaturalAspect}"
-                          ToolTip.Tip="ضبط أبعاد الإطار لتطابق النسبة الأصلية للصورة"
-                          AutomationProperties.Name="ملاءمة النسبة الأصلية"
-                          Content="تناسب أصلي" />
-                  <Button x:Name="InspectorFillPageImageButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FillPageWithImageCommand}"
-                          IsVisible="{Binding IsImageSelected}"
-                          ToolTip.Tip="تمديد الصورة لتغطية الورقة كاملة مع النزيف"
-                          AutomationProperties.Name="تمديد لملء الورقة"
-                          Content="ملء الورقة" />
-                </WrapPanel>
-              </StackPanel>
-            </controls:StudioCard>
             <controls:StudioCard x:Name="CollageSlotQuickActionsCard"
                                  IsVisible="{Binding IsCollageSlotSelected}"
-                                 Header="أدوات خانة الكولاج">
+                                 Header="ملء صورة الخانة">
               <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="*,6,*">
-                  <Button x:Name="InspectorSlotReplaceButton"
-                          Grid.Column="0"
-                          Classes="studioPrimary"
-                          HorizontalAlignment="Stretch"
-                          Command="{Binding ImportImageCommand}"
-                          ToolTip.Tip="إدراج أو استبدال صورة هذه الخانة"
-                          AutomationProperties.Name="إدراج صورة الخانة"
-                          Content="صورة الخانة" />
-                  <Button x:Name="InspectorSlotCropButton"
-                          Grid.Column="2"
-                          Classes="studioSubtle"
-                          HorizontalAlignment="Stretch"
-                          Command="{Binding EnterSelectedCropModeCommand}"
-                          IsEnabled="{Binding IsCollageSlotWithImageSelected}"
-                          ToolTip.Tip="قص وتحريك وتكبير الصورة داخل الخانة (نقر مزدوج)"
-                          AutomationProperties.Name="قص وتأطير الخانة"
-                          Content="قص وتأطير" />
-                </Grid>
                 <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding IsCollageSlotWithImageSelected}">
                   <Button x:Name="SlotFitCoverButton"
                           Classes="studioSegment"
@@ -372,46 +355,6 @@
                           AutomationProperties.Name="وضع احتواء كامل الصورة"
                           Content="احتواء كامل" />
                 </UniformGrid>
-                <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-                  <Button x:Name="InspectorSlotRotateButton"
-                          Classes="studioSubtle"
-                          Command="{Binding RotateSelectedSlotCommand}"
-                          ToolTip.Tip="تدوير محتوى الخانة 90 درجة"
-                          AutomationProperties.Name="تدوير الخانة 90 درجة"
-                          Content="تدوير 90°" />
-                  <Button x:Name="InspectorSlotFlipHButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FlipSelectedSlotCommand}"
-                          ToolTip.Tip="قلب محتوى الخانة أفقياً"
-                          AutomationProperties.Name="قلب الخانة أفقياً"
-                          Content="قلب أفقي" />
-                  <Button x:Name="InspectorSlotFlipVButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FlipSelectedSlotVerticalCommand}"
-                          ToolTip.Tip="قلب محتوى الخانة رأسياً"
-                          AutomationProperties.Name="قلب الخانة رأسياً"
-                          Content="قلب رأسي" />
-                  <Button x:Name="InspectorSlotFillAllButton"
-                          Classes="studioSubtle"
-                          Command="{Binding FillAllSlotsWithSelectedSlotCommand}"
-                          IsVisible="{Binding CanFillSheetWithSelectedSlot}"
-                          ToolTip.Tip="تكرار صورة هذه الخانة على جميع خانات الشيت"
-                          AutomationProperties.Name="تكرار الصورة على الشيت"
-                          Content="تكرار على الشيت" />
-                  <Button x:Name="InspectorSlotSyncAllButton"
-                          Classes="studioSubtle"
-                          Command="{Binding SyncSelectedSlotToSheetCommand}"
-                          ToolTip.Tip="تعميم التأطير والمرشحات والقناع والمظهر على كل الخانات"
-                          AutomationProperties.Name="تعميم إعدادات الخانة على الشيت"
-                          Content="تعميم التعديلات" />
-                  <Button x:Name="InspectorSlotResetButton"
-                          Classes="studioSubtle"
-                          Command="{Binding ResetSelectedSlotTransformCommand}"
-                          IsVisible="{Binding IsCollageSlotWithImageSelected}"
-                          ToolTip.Tip="إعادة ضبط تأطير وتدوير الخانة"
-                          AutomationProperties.Name="إعادة ضبط الخانة"
-                          Content="ضبط 1×" />
-                </WrapPanel>
               </StackPanel>
             </controls:StudioCard>
             <controls:StudioCard Header="مرشحات الصورة">
@@ -669,6 +612,24 @@
                         ToolTip.Tip="اشتقاق ألوان جديدة في فضاء OKLCH"
                         AutomationProperties.Name="توليفة ألوان OKLCH"
                         Content="توليفة ذكية" />
+              </Grid>
+              <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
+                <Button x:Name="InspectorFillStickerSheetButton"
+                        Grid.Column="0"
+                        Classes="studioSubtle"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding FillPageWithSelectedStickerCommand}"
+                        ToolTip.Tip="تكرار هذا الملصق وتوزيعه على كامل الورقة بالمليمتر"
+                        AutomationProperties.Name="تعبئة الورقة بالملصق"
+                        Content="تعبئة الورقة" />
+                <Button x:Name="InspectorInvertStickerColorsButton"
+                        Grid.Column="2"
+                        Classes="studioSubtle"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding InvertSelectedStickerPaletteCommand}"
+                        ToolTip.Tip="عكس اللون الأساسي والخلفية مع حفظ التباين"
+                        AutomationProperties.Name="عكس ألوان الملصق"
+                        Content="عكس الألوان" />
               </Grid>
             </StackPanel>
           </controls:StudioCard>

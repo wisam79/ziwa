@@ -27,7 +27,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DragLeaveEvent, OnDragLeave);
-        AddHandler(DragDrop.DropEvent, OnDropAsync);
+        AddHandler(DragDrop.DropEvent, OnDropRequested);
         ViewportHost.TextPlacementRequested += (bounds, wrap, id) =>
         {
             if (_activeDialog is null) { _subscribedViewModel?.OpenPlacedText(bounds, wrap, id); }
@@ -72,6 +72,7 @@ public partial class MainWindow : Window
             _subscribedViewModel.ViewportZoomStepRequested += OnViewportZoomStepRequested;
             _subscribedViewModel.ViewportFocusRequested += OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened += OnInlineTextEditOpened;
+            _subscribedViewModel.SelectionMenuRequested += OnSelectionMenuRequested;
             _subscribedViewModel.InspectorPreflightReviewRequested += InspectorPanelView.ScrollToPreflight;
         }
     }
@@ -87,9 +88,15 @@ public partial class MainWindow : Window
             _subscribedViewModel.ViewportZoomStepRequested -= OnViewportZoomStepRequested;
             _subscribedViewModel.ViewportFocusRequested -= OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened -= OnInlineTextEditOpened;
+            _subscribedViewModel.SelectionMenuRequested -= OnSelectionMenuRequested;
             _subscribedViewModel.InspectorPreflightReviewRequested -= InspectorPanelView.ScrollToPreflight;
             _subscribedViewModel = null;
         }
+    }
+
+    private void OnSelectionMenuRequested()
+    {
+        if (_activeDialog is null) { ViewportHost.OpenActionsMenu(); }
     }
 
     private void OnViewportFitRequested() => ViewportHost.FitToPage();
@@ -349,7 +356,26 @@ public partial class MainWindow : Window
         ViewportHost.ClearExternalDragPreview();
     }
 
-    private async void OnDropAsync(object? sender, DragEventArgs e)
+    private void OnDropRequested(object? sender, DragEventArgs e) => _ = HandleDropAsync(e);
+
+    private async Task HandleDropAsync(DragEventArgs e)
+    {
+        try
+        {
+            await OnDropAsync(e);
+        }
+        catch (Exception exception)
+        {
+            // لا يوجد async void هنا: فشل الإفلات يُسجَّل ويُعرض بدل إسقاط العملية.
+            AppCrashBoundary.Current?.Report(exception, "CanvasDrop");
+            if (DataContext is MainWindowViewModel viewModel)
+            {
+                viewModel.StatusMessage = "تعذّر إفلات الملف. راجع سجل التشخيص للتفاصيل.";
+            }
+        }
+    }
+
+    private async Task OnDropAsync(DragEventArgs e)
     {
         e.Handled = true;
         ViewportHost.ClearExternalDragPreview();

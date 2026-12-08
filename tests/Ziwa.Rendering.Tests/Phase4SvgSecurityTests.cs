@@ -61,4 +61,51 @@ public sealed class Phase4SvgSecurityTests
         Assert.DoesNotContain("@import", safe);
         Assert.Contains("url(#local)", safe);
     }
+
+    [Fact]
+    public void SvgArabicTextOutliner_FitsLongArabicTextWithinDataMaxWidth()
+    {
+        using var fontRegistry = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(fontRegistry);
+        using var store = new AssetStore(fontRegistry, shaper);
+
+        var longFields = ImmutableDictionary<string, string>.Empty
+            .Add("company", "مختبر التصوير الرقمي والطباعة المعمارية الفائقة الدقة والختم المعتمد")
+            .Add("subtitle", "قسم الوثائق والمعاملات الرسمية والتصديق الفوري")
+            .Add("badge", "نسخة أصلية معتمدة");
+
+        var node = new StickerNode(
+            NodeId.New(),
+            "ختم طويل",
+            new RectMm(0, 0, 55, 55),
+            "commercial-seal",
+            longFields,
+            ParametricStickerCatalog.CommercialSeal.DefaultPalette,
+            FontFamily: "Cairo");
+
+        string rawXml = ParametricStickerCatalog.BuildSvgXml(node);
+        string safeXml = SvgSanitizer.Sanitize(rawXml);
+        string outlined = SvgArabicTextOutliner.OutlineTextElements(safeXml, fontRegistry, shaper);
+
+        Assert.DoesNotContain("<text", outlined, StringComparison.OrdinalIgnoreCase);
+
+        var doc = System.Xml.Linq.XDocument.Parse(outlined);
+        var pathElements = doc.Descendants()
+            .Where(e => e.Name.LocalName == "path")
+            .ToList();
+        Assert.Equal(3, pathElements.Count);
+
+        foreach (System.Xml.Linq.XElement pathEl in pathElements)
+        {
+            string? d = pathEl.Attribute("d")?.Value;
+            Assert.False(string.IsNullOrWhiteSpace(d));
+            using SKPath parsedPath = SKPath.ParseSvgPathData(d!);
+            Assert.NotNull(parsedPath);
+            Assert.True(parsedPath!.GetTightBounds(out SKRect tight));
+            Assert.True(tight.Width <= 126.0f, $"Expected fitted path width <= 126 viewBox units, got {tight.Width}.");
+        }
+
+        SKPicture? pic = store.GetOrBuildSvgPicture(rawXml);
+        Assert.NotNull(pic);
+    }
 }

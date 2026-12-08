@@ -26,6 +26,11 @@ public sealed partial class MainWindowViewModel
     public event Action<double>? ViewportZoomStepRequested;
     public event Action? ViewportFocusRequested;
     public event Action<TextNode>? InlineTextEditOpened;
+    public event Action? SelectionMenuRequested;
+
+    // The inspector's "more" button reuses the canvas right-click menu instead of copying its actions.
+    [RelayCommand]
+    private void OpenSelectionMenu() => SelectionMenuRequested?.Invoke();
 
     [ObservableProperty]
     private double? _canvasPointerXMm;

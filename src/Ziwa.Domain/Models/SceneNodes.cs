@@ -114,7 +114,8 @@ public sealed record StickerNode(
     double RotationDeg = 0.0,
     double Opacity = 1.0,
     bool IsVisible = true,
-    bool IsLocked = false) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked);
+    bool IsLocked = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? FontFamily = null) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked);
 
 public sealed record GroupNode(
     NodeId Id,

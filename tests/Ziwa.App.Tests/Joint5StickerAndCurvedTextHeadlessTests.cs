@@ -186,4 +186,69 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
             window.Close();
         }
     }
+
+    [AvaloniaFact]
+    public async Task StickerStudioUpgradedWorkflow_CategoriesHarmonyPresetsBrandKitFontSizeAndSheetFill_WorkEndToEnd()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            await vm.OpenStickerStudioCommand.ExecuteAsync(null);
+            Assert.True(vm.IsStickerStudioOpen);
+            Assert.Equal(9, vm.StickerTemplates.Count);
+
+            // Filter by category "أختام" then "منتجات" then back to "الكل"
+            StickerCategoryItemViewModel stampsCategory = vm.StickerCategoryItems.First(c => c.NameAr == "أختام");
+            vm.SelectStickerCategoryCommand.Execute(stampsCategory);
+            Assert.All(vm.FilteredStickerTemplates, t => Assert.Equal("أختام", t.CategoryAr));
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "scalloped-notary-seal");
+
+            StickerCategoryItemViewModel productsCategory = vm.StickerCategoryItems.First(c => c.NameAr == "منتجات");
+            vm.SelectStickerCategoryCommand.Execute(productsCategory);
+            Assert.Single(vm.FilteredStickerTemplates);
+            Assert.Equal("product-label", vm.SelectedStickerTemplate.Id);
+
+            // Switch to DarkLuxury harmony and apply a curated preset, then invert
+            vm.SelectedStickerHarmonyOption = vm.AvailableStickerHarmonyOptions.First(o => o.Mode == StickerHarmonyMode.DarkLuxury);
+            StickerPresetSwatchViewModel goldPreset = vm.CuratedStickerPalettePresets.First(p => p.Preset.Id == "royal-gold");
+            vm.ApplyStickerPalettePresetCommand.Execute(goldPreset);
+            Assert.Equal(goldPreset.Preset.Palette.Primary, vm.CurrentStickerPalette.Primary);
+
+            StickerPalette beforeInvert = vm.CurrentStickerPalette;
+            vm.InvertStickerPaletteCommand.Execute(null);
+            Assert.Equal(beforeInvert.SurfaceBackground, vm.CurrentStickerPalette.Primary);
+            Assert.True(OklchPaletteGenerator.ComputeContrastRatio(vm.CurrentStickerPalette.TextOnPrimary, vm.CurrentStickerPalette.Primary) >= 4.5);
+
+            // Apply Brand Kit in 1 click
+            vm.ApplyBrandKitToStickerStudioCommand.Execute(null);
+            Assert.Contains("زِيوا", vm.StickerFieldItems.First(f => f.Key == "brand").Value);
+
+            // Select Tajawal font and resize with locked aspect ratio
+            vm.SelectedStickerFontFamily = "Tajawal";
+            double initialRatio = vm.StickerWidthMm / vm.StickerHeightMm;
+            vm.StickerWidthMm = 64.0;
+            Assert.Equal(64.0 / initialRatio, vm.StickerHeightMm, precision: 1);
+
+            // Fill active page with tiled stickers in 1 Undo step
+            int expectedCount = vm.StickerSheetTileCount;
+            Assert.True(expectedCount >= 4);
+            vm.FillPageWithStudioStickerCommand.Execute(null);
+            Assert.False(vm.IsStickerStudioOpen);
+            Assert.Equal(expectedCount, vm.ActivePage.Nodes.OfType<StickerNode>().Count());
+            Assert.All(vm.ActivePage.Nodes.OfType<StickerNode>(), s => Assert.Equal("Tajawal", s.FontFamily));
+
+            vm.UndoCommand.Execute(null);
+            Assert.Empty(vm.ActivePage.Nodes.OfType<StickerNode>());
+            Assert.True(SchemaValidator.ValidateDocument(vm.Document).IsValid);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
 }

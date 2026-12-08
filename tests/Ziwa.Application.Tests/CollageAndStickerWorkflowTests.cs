@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Xunit;
 using Ziwa.Application.Collage;
+using Ziwa.Application.Persistence;
 using Ziwa.Application.Session;
 using Ziwa.Application.Stickers;
 using Ziwa.Application.Workspace;
@@ -185,5 +186,63 @@ public sealed class CollageAndStickerWorkflowTests
             ZiwaDocument withPhrase = QuickStartAndBrandService.InsertBrandPhrase(withLogo, kit, 1);
             Assert.True(SchemaValidator.ValidateDocument(withPhrase).IsValid);
         }
+    }
+
+    [Fact]
+    public void StickerOperations_SheetFillBrandKitFontAndResize_SupportSingleUndoAndJsonRoundTrip()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BlankFreeformA4);
+        var session = new DocumentSession(doc);
+
+        StickerNode seal = StickerOperations.CreateStickerFromTemplate("scalloped-notary-seal", 60.0, 60.0, fontFamily: "Tajawal");
+        Assert.Equal("Tajawal", seal.FontFamily);
+
+        Assert.True(session.ApplyCommand("إدراج ختم", d =>
+            Ziwa.Application.Interaction.FreeformSceneOperations.AddNode(d, seal)));
+
+        // Resize + switch font in place
+        Assert.True(session.ApplyCommand("تحديث المقاس والخط", d =>
+            StickerOperations.UpdateStickerInPlace(
+                d,
+                seal.Id,
+                seal.TemplateId,
+                seal.Fields,
+                seal.Palette,
+                fontFamily: "IBM Plex Sans Arabic",
+                targetWidthMm: 70.0,
+                targetHeightMm: 70.0)));
+
+        StickerNode resized = Assert.IsType<StickerNode>(session.CommittedDocument.ActivePage.Nodes[0]);
+        Assert.Equal("IBM Plex Sans Arabic", resized.FontFamily);
+        Assert.Equal(70.0, resized.BoundsMm.Width, precision: 4);
+        Assert.Equal(60.0, resized.BoundsMm.CenterX, precision: 4);
+        Assert.Equal(60.0, resized.BoundsMm.CenterY, precision: 4);
+
+        // Apply Brand Kit
+        StudioBrandKit kit = QuickStartAndBrandService.CreateDefaultBrandKit(new AssetId("brand-logo"));
+        (ImmutableDictionary<string, string> brandFields, StickerPalette brandPalette) =
+            StickerOperations.ApplyBrandKit(ParametricStickerCatalog.ScallopedNotarySeal, resized.Fields, kit, StickerHarmonyMode.Analogous);
+        Assert.Equal(kit.StudioNameAr, brandFields["company"]);
+        Assert.Equal(kit.PrimaryColor, brandPalette.Primary);
+
+        // Fill A4 page with centered grid in 1 Undo step
+        int expectedTiles = StickerOperations.ComputeSheetTileCount(session.CommittedDocument.ActivePage, resized.BoundsMm.Width, resized.BoundsMm.Height);
+        Assert.True(expectedTiles >= 6);
+
+        ImmutableArray<NodeId> createdIds = [];
+        Assert.True(session.ApplyCommand("تعبئة الورقة", d =>
+            StickerOperations.FillPageWithStickerSheet(d, resized, out createdIds)));
+        Assert.Equal(expectedTiles, createdIds.Length);
+        Assert.Equal(1 + expectedTiles, session.CommittedDocument.ActivePage.Nodes.Length);
+        Assert.True(SchemaValidator.ValidateDocument(session.CommittedDocument).IsValid);
+
+        // Serialization preserves FontFamily
+        byte[] jsonBytes = ProjectDocumentSerializer.Serialize(session.CommittedDocument);
+        ZiwaDocument roundTripped = ProjectDocumentSerializer.Deserialize(jsonBytes);
+        StickerNode deserialized = Assert.IsType<StickerNode>(roundTripped.ActivePage.Nodes[0]);
+        Assert.Equal("IBM Plex Sans Arabic", deserialized.FontFamily);
+
+        Assert.True(session.Undo());
+        Assert.Single(session.CommittedDocument.ActivePage.Nodes);
     }
 }

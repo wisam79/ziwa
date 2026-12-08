@@ -66,6 +66,30 @@ public static class MaskPathBuilder
         }
     }
 
+    public static SKPath BuildShieldPath(SKRect bounds)
+    {
+        var path = new SKPath();
+        float l = bounds.Left;
+        float t = bounds.Top;
+        float w = bounds.Width;
+        float h = bounds.Height;
+
+        path.MoveTo(l + (w * 0.50f), t + (h * 0.02f));
+        path.LineTo(l + (w * 0.98f), t + (h * 0.12f));
+        path.LineTo(l + (w * 0.98f), t + (h * 0.45f));
+        path.CubicTo(
+            l + (w * 0.98f), t + (h * 0.73f),
+            l + (w * 0.76f), t + (h * 0.89f),
+            l + (w * 0.50f), t + (h * 0.98f));
+        path.CubicTo(
+            l + (w * 0.24f), t + (h * 0.89f),
+            l + (w * 0.02f), t + (h * 0.73f),
+            l + (w * 0.02f), t + (h * 0.45f));
+        path.LineTo(l + (w * 0.02f), t + (h * 0.12f));
+        path.Close();
+        return path;
+    }
+
     public static SKPath BuildShapePath(ShapeNode shape)
     {
         var rect = SKRect.Create(

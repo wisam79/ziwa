@@ -1,12 +1,10 @@
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using SkiaSharp;
+using Ziwa.App.Services;
 using Ziwa.Application.Abstractions;
 using Ziwa.Application.Ai;
 using Ziwa.Application.Auth;
@@ -20,35 +18,17 @@ using Ziwa.Application.PrePress;
 using Ziwa.Application.Printing;
 using Ziwa.Application.Scanner;
 using Ziwa.Application.Session;
-using Ziwa.Application.Stickers;
 using Ziwa.Application.Typography;
 using Ziwa.Application.Workspace;
 using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Primitives;
-using Ziwa.Domain.Stickers;
 using Ziwa.Rendering;
 using Ziwa.Rendering.Assets;
 using Ziwa.Rendering.Viewport;
 
 namespace Ziwa.App.ViewModels;
-
-public sealed partial class StickerFieldViewModel : ObservableObject
-{
-    public StickerFieldViewModel(string key, string labelAr, string value)
-    {
-        Key = key;
-        LabelAr = labelAr;
-        _value = value;
-    }
-
-    public string Key { get; }
-    public string LabelAr { get; }
-
-    [ObservableProperty]
-    private string _value;
-}
 
 public sealed partial class MainWindowViewModel : ObservableObject
 {
@@ -65,10 +45,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private CollageSlot? _copiedCollageSlot;
     private bool _autoOpenedInspector;
     private int _collageShuffleCounter = 1;
-    private int _paletteSeed = 42;
-    private NodeId? _editingStickerTargetId;
-    private bool _isSyncingStickerStudio;
-    private SKBitmap? _stickerPreviewBitmap;
 
     [ObservableProperty]
     private ViewportTransform _viewport = new(1.0, 32.0, 32.0, 1.0);
@@ -93,20 +69,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private string _commandSearchQuery = string.Empty;
-
-    [ObservableProperty]
-    private bool _isStickerStudioOpen;
-
-    [ObservableProperty]
-    private StickerTemplateDefinition _selectedStickerTemplate = ParametricStickerCatalog.CommercialSeal;
-
-    [ObservableProperty]
-    private StickerPalette _currentStickerPalette = ParametricStickerCatalog.CommercialSeal.DefaultPalette;
-
-    [ObservableProperty]
-    private Color _stickerCustomPrimaryColor = Color.FromRgb(27, 83, 148);
-
-    public SKBitmap? StickerPreviewBitmap => _stickerPreviewBitmap;
 
     [ObservableProperty]
     private double _filterBrightness;
@@ -189,10 +151,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         PhoneBridgeCoordinator? phoneBridgeCoordinator = null,
         IStructuredAppLogger? appLogger = null,
         IAppUpdaterService? appUpdater = null,
-        IDropFileFilter? dropFileFilter = null)
+        IDropFileFilter? dropFileFilter = null,
+        IUserPreferencesService? preferences = null)
     {
+        _preferences = preferences ?? new InMemoryUserPreferencesService();
         _session = session;
         _commandRegistry = commandRegistry;
+        _commandRegistry.CommandFailed += OnCommandFailed;
         SceneRenderer = sceneRenderer;
         _exportService = exportService;
         _transferService = transferService;
@@ -211,10 +176,32 @@ public sealed partial class MainWindowViewModel : ObservableObject
         InitializeScannerIntegration(scannerCoordinator);
         InitializePhoneBridgeIntegration(phoneBridgeCoordinator);
         InitializeDiagnosticsAndUpdateIntegration(appLogger, appUpdater, dropFileFilter);
-        LoadStickerStudioFromTemplate(ParametricStickerCatalog.CommercialSeal, existingFields: null, palette: null);
+        InitializeStickerStudio();
         RefreshPrinters();
         RefreshFromSession();
         RefreshFilteredCommands();
+
+        // القيمة الافتراضية فقط؛ App.axaml.cs يزامن التفضيل المحفوظ قبل عرض النافذة.
+        SyncSelectedThemeOption(ThemePreference.Dark);
+    }
+
+    private void OnCommandFailed(CommandDefinition definition, Exception exception)
+    {
+        // الأوامر تُنفّذ عبر مسارات "أطلق وانسَ"، لذا تُسجَّل هنا وتُعرض بدل الاختفاء الصامت.
+        _appLogger?.LogError(
+            "Command",
+            $"Command '{definition.Id.Value}' failed: {exception.GetType().Name}: {exception.Message}",
+            exception);
+
+        void ApplyStatus() => StatusMessage = $"تعذّر تنفيذ الأمر: {definition.TitleAr}";
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            ApplyStatus();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(ApplyStatus);
+        }
     }
 
     public DocumentSession Session => _session;
@@ -225,14 +212,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public IAssetRegistrar? AssetRegistrar => _assetRegistrar;
     public ObservableCollection<string> NodeSummaries { get; } = [];
     public ObservableCollection<CommandDefinition> FilteredCommands { get; } = [];
-    public ObservableCollection<StickerFieldViewModel> StickerFieldItems { get; } = [];
     public ObservableCollection<PageTabItemViewModel> PageTabs { get; } = [];
     public ObservableCollection<PreflightIssue> PreflightIssues { get; } = [];
     public ObservableCollection<PrinterDeviceInfo> AvailablePrinters { get; } = [];
 
     public IReadOnlyList<MaskShapeKind> AvailableMasks { get; } = Enum.GetValues<MaskShapeKind>();
     public IReadOnlyList<PhotoFilterPreset> AvailableFilterPresets { get; } = Enum.GetValues<PhotoFilterPreset>();
-    public IReadOnlyList<StickerTemplateDefinition> StickerTemplates { get; } = ParametricStickerCatalog.ExtendedAll;
     public IReadOnlyList<PrintOrientationKind> AvailableOrientations { get; } = Enum.GetValues<PrintOrientationKind>();
     public IReadOnlyList<CmykProfileKind> AvailableCmykProfiles { get; } = Enum.GetValues<CmykProfileKind>();
 
@@ -280,6 +265,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool EffectiveInspectorVisible => !IsZenMode && IsInspectorOpen;
     public bool CanShowReopenInspectorButton => !IsZenMode && !IsInspectorOpen;
     public string WorkspaceModeBadgeText => IsCollageMode ? "شيت كولاج" : "وضع حر";
+    public string CollageModeToggleText => IsCollageMode ? "إلغاء الكولاج" : "كولاج";
+    public string CollageModeToggleToolTip => IsCollageMode
+        ? "تبديل الوضع: إلغاء شبكة الكولاج من الصفحة (يمكن التراجع بـ Ctrl+Z)"
+        : "تبديل الوضع: تفعيل شبكة كولاج على الصفحة بالقالب المحدد";
     public bool HasNoFilteredCommands => FilteredCommands.Count == 0;
 
     public bool CanMaskImageWithShape =>
@@ -298,7 +287,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             return SelectedNodes.Count switch
             {
-                0 => "لا يوجد عنصر محدد",
+                0 => "لا يوجد تحديد",
                 1 => SelectedNodes[0].Name,
                 _ => $"{SelectedNodes.Count} عناصر محددة",
             };
@@ -1304,8 +1293,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
             () => true,
             _ =>
             {
-                IsDarkTheme = !IsDarkTheme;
-                StatusMessage = IsDarkTheme ? "تم التبديل إلى المظهر الداكن" : "تم التبديل إلى المظهر الفاتح";
+                ThemePreference next = IsDarkTheme ? ThemePreference.Light : ThemePreference.Dark;
+                ApplyThemePreference(next);
+                StatusMessage = next == ThemePreference.Dark
+                    ? "تم التبديل إلى المظهر الداكن"
+                    : "تم التبديل إلى المظهر الفاتح";
                 return Task.CompletedTask;
             }));
 
@@ -1567,6 +1559,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(CanMaskImageWithShape));
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(WorkspaceModeBadgeText));
+        OnPropertyChanged(nameof(CollageModeToggleText));
+        OnPropertyChanged(nameof(CollageModeToggleToolTip));
         SyncInspectorPolishFields();
         SyncCanvasInteractionFields();
         SyncPrintExportOptions();
@@ -1598,66 +1592,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
             BlurPx: FilterBlurPx,
             Preset: SelectedFilterPreset);
 
-    private void LoadStickerStudioFromTemplate(
-        StickerTemplateDefinition template,
-        IReadOnlyDictionary<string, string>? existingFields,
-        StickerPalette? palette)
-    {
-        bool prevSync = _isSyncingStickerStudio;
-        _isSyncingStickerStudio = true;
-        try
-        {
-            SelectedStickerTemplate = template;
-            CurrentStickerPalette = palette ?? template.DefaultPalette;
-            StickerCustomPrimaryColor = ToAvaloniaColor(CurrentStickerPalette.Primary);
-
-            foreach (StickerFieldViewModel item in StickerFieldItems)
-            {
-                item.PropertyChanged -= OnStickerFieldChanged;
-            }
-
-            StickerFieldItems.Clear();
-            foreach (StickerFieldSpec spec in template.Fields)
-            {
-                string val = existingFields is not null && existingFields.TryGetValue(spec.Key, out string? existing)
-                    ? existing
-                    : spec.DefaultValue;
-                var fieldVm = new StickerFieldViewModel(spec.Key, spec.LabelAr, val);
-                fieldVm.PropertyChanged += OnStickerFieldChanged;
-                StickerFieldItems.Add(fieldVm);
-            }
-        }
-        finally
-        {
-            _isSyncingStickerStudio = prevSync;
-        }
-
-        RefreshStickerPreview();
-    }
-
-    private void OnStickerFieldChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (!_isSyncingStickerStudio && e.PropertyName == nameof(StickerFieldViewModel.Value))
-        {
-            RefreshStickerPreview();
-        }
-    }
-
-    private void OpenNewStickerStudio()
-    {
-        _editingStickerTargetId = null;
-        LoadStickerStudioFromTemplate(ParametricStickerCatalog.CommercialSeal, null, null);
-        IsStickerStudioOpen = true;
-    }
-
-    private void OpenStickerStudioForExisting(StickerNode sticker)
-    {
-        _editingStickerTargetId = sticker.Id;
-        StickerTemplateDefinition template = ParametricStickerCatalog.ResolveTemplate(sticker.TemplateId);
-        LoadStickerStudioFromTemplate(template, sticker.Fields, sticker.Palette);
-        IsStickerStudioOpen = true;
-    }
-
     private void RefreshFilteredCommands()
     {
         FilteredCommands.Clear();
@@ -1687,12 +1621,40 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     partial void OnIsDarkThemeChanged(bool value)
     {
-        if (global::Avalonia.Application.Current is { } app)
+        if (!_isApplyingTheme)
         {
-            app.RequestedThemeVariant = value ? ThemeVariant.Dark : ThemeVariant.Light;
+            if (global::Avalonia.Application.Current is { } app)
+            {
+                app.RequestedThemeVariant = value ? ThemeVariant.Dark : ThemeVariant.Light;
+            }
+
+            // لا تُبدَّل «حسب النظام» عند تغيّر سمة النظام؛ التفضيل المحفوظ يبقى المصدر.
+            if (_preferences.Current.Theme != ThemePreference.System)
+            {
+                SyncSelectedThemeOption(value ? ThemePreference.Dark : ThemePreference.Light);
+            }
         }
 
         OnPropertyChanged(nameof(ThemeToggleText));
+    }
+
+    /// <summary>يزامن أيقونة المظهر مع السمة الفعلية عند تغيّر سمة النظام.</summary>
+    public void SyncThemeFromApplication()
+    {
+        if (_isApplyingTheme || global::Avalonia.Application.Current is not { } app)
+        {
+            return;
+        }
+
+        _isApplyingTheme = true;
+        try
+        {
+            IsDarkTheme = app.ActualThemeVariant == ThemeVariant.Dark;
+        }
+        finally
+        {
+            _isApplyingTheme = false;
+        }
     }
 
     partial void OnIsInspectorOpenChanged(bool value)
@@ -1710,118 +1672,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     partial void OnCommandSearchQueryChanged(string value) => RefreshFilteredCommands();
-
-    partial void OnSelectedStickerTemplateChanged(StickerTemplateDefinition value)
-    {
-        if (!_isSyncingStickerStudio)
-        {
-            LoadStickerStudioFromTemplate(value, null, null);
-        }
-    }
-
-    partial void OnCurrentStickerPaletteChanged(StickerPalette value)
-    {
-        OnPropertyChanged(nameof(StudioPrimaryBrush));
-        OnPropertyChanged(nameof(StudioSecondaryBrush));
-        OnPropertyChanged(nameof(StudioAccentBrush));
-        OnPropertyChanged(nameof(StudioSurfaceBrush));
-        if (!_isSyncingStickerStudio)
-        {
-            _isSyncingStickerStudio = true;
-            try
-            {
-                StickerCustomPrimaryColor = ToAvaloniaColor(value.Primary);
-            }
-            finally
-            {
-                _isSyncingStickerStudio = false;
-            }
-
-            RefreshStickerPreview();
-        }
-    }
-
-    partial void OnStickerCustomPrimaryColorChanged(Color value)
-    {
-        if (_isSyncingStickerStudio)
-        {
-            return;
-        }
-
-        _isSyncingStickerStudio = true;
-        try
-        {
-            CurrentStickerPalette = OklchPaletteGenerator.GeneratePaletteFromPrimaryColor(ToColorRgba(value));
-        }
-        finally
-        {
-            _isSyncingStickerStudio = false;
-        }
-
-        RefreshStickerPreview();
-    }
-
-    private void RefreshStickerPreview()
-    {
-        StickerTemplateDefinition template = SelectedStickerTemplate;
-        ImmutableDictionary<string, string> fields = StickerFieldItems
-            .ToImmutableDictionary(f => f.Key, f => f.Value);
-        var previewNode = new StickerNode(
-            Id: NodeId.New(),
-            Name: template.TitleAr,
-            BoundsMm: new RectMm(0.0, 0.0, template.DefaultWidthMm, template.DefaultHeightMm),
-            TemplateId: template.Id,
-            Fields: fields,
-            Palette: CurrentStickerPalette);
-
-        var previewPage = new PageModel(
-            PageId.New(),
-            "معاينة الملصق",
-            template.DefaultWidthMm,
-            template.DefaultHeightMm,
-            0.0,
-            0.0,
-            new TransparentBackground(),
-            [previewNode]);
-
-        const int bmpW = 320;
-        const int bmpH = 180;
-        var nextBmp = new SKBitmap(bmpW, bmpH, SKColorType.Rgba8888, SKAlphaType.Premul);
-        using (var canvas = new SKCanvas(nextBmp))
-        {
-            canvas.Clear(SKColors.Transparent);
-            double pad = 8.0;
-            double scale = Math.Min(
-                (bmpW - (pad * 2.0)) / Math.Max(1.0, template.DefaultWidthMm),
-                (bmpH - (pad * 2.0)) / Math.Max(1.0, template.DefaultHeightMm));
-            float ox = (float)((bmpW - (template.DefaultWidthMm * scale)) * 0.5);
-            float oy = (float)((bmpH - (template.DefaultHeightMm * scale)) * 0.5);
-            canvas.Translate(ox, oy);
-            canvas.Scale((float)scale, (float)scale);
-            SceneRenderer.RenderPage(
-                canvas,
-                previewPage,
-                new global::Ziwa.Rendering.RenderOptions(
-                    Dpi: 96.0,
-                    QualityMode: RenderQualityMode.InteractivePreview,
-                    IsPreScaledToMillimeters: true));
-        }
-
-        SKBitmap? oldBmp = _stickerPreviewBitmap;
-        _stickerPreviewBitmap = nextBmp;
-        OnPropertyChanged(nameof(StickerPreviewBitmap));
-        if (oldBmp is not null)
-        {
-            if (Dispatcher.UIThread.CheckAccess())
-            {
-                Dispatcher.UIThread.Post(() => oldBmp.Dispose(), DispatcherPriority.Background);
-            }
-            else
-            {
-                oldBmp.Dispose();
-            }
-        }
-    }
 
     partial void OnSelectedImageMaskChanged(MaskShapeKind value)
     {
@@ -1893,73 +1743,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             IsCommandPaletteOpen = false;
         }
-    }
-
-    [RelayCommand]
-    private void EditSelectedSticker()
-    {
-        if (SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode sticker)
-        {
-            _session.OpenStickerEditor(sticker.Id);
-        }
-    }
-
-    [RelayCommand]
-    private void RandomizeStickerPalette()
-    {
-        _paletteSeed += 37;
-        CurrentStickerPalette = OklchPaletteGenerator.GenerateSmartRandomPalette(_paletteSeed);
-    }
-
-    [RelayCommand]
-    private void RandomizeSelectedStickerPalette()
-    {
-        if (SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode sticker)
-        {
-            _paletteSeed += 41;
-            StickerPalette nextPalette = OklchPaletteGenerator.GenerateSmartRandomPalette(_paletteSeed);
-            _session.ApplyCommand("توليفة ألوان OKLCH ذكية", doc =>
-                StickerOperations.UpdateStickerInPlace(doc, sticker.Id, sticker.TemplateId, sticker.Fields, nextPalette));
-        }
-    }
-
-    [RelayCommand]
-    private void ApplyStickerStudio()
-    {
-        ImmutableDictionary<string, string> fields = StickerFieldItems
-            .ToImmutableDictionary(f => f.Key, f => f.Value);
-
-        if (_editingStickerTargetId is { } existingId)
-        {
-            _session.ApplyCommand("تعديل الملصق في مكانه", doc =>
-                StickerOperations.UpdateStickerInPlace(doc, existingId, SelectedStickerTemplate.Id, fields, CurrentStickerPalette));
-        }
-        else
-        {
-            StickerNode created = StickerOperations.CreateStickerFromTemplate(
-                SelectedStickerTemplate.Id,
-                ActivePage.WidthMm * 0.5,
-                ActivePage.HeightMm * 0.5) with
-            {
-                Fields = fields,
-                Palette = CurrentStickerPalette,
-            };
-            _session.ApplyCommand("إدراج ملصق بارامتري", doc => FreeformSceneOperations.AddNode(doc, created));
-            _session.SetSelection([created.Id]);
-        }
-
-        _editingStickerTargetId = null;
-        _session.OpenStickerEditor(null);
-        IsStickerStudioOpen = false;
-        StatusMessage = "تم حفظ الملصق البارامتري";
-    }
-
-    [RelayCommand]
-    private void CloseStickerStudio()
-    {
-        _editingStickerTargetId = null;
-        _session.OpenStickerEditor(null);
-        IsStickerStudioOpen = false;
     }
 
     [RelayCommand]

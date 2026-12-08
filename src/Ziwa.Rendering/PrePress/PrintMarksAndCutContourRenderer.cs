@@ -2,6 +2,7 @@ using SkiaSharp;
 using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
+using Ziwa.Domain.Stickers;
 using Ziwa.Rendering.Geometry;
 
 namespace Ziwa.Rendering.PrePress;
@@ -242,20 +243,35 @@ public static class PrintMarksAndCutContourRenderer
             case StickerNode sticker:
                 {
                     SKRect rect = ToSkRect(sticker.BoundsMm);
-                    var path = new SKPath();
-                    if (string.Equals(sticker.TemplateId, "commercial-seal", StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(sticker.TemplateId, "warranty-badge", StringComparison.OrdinalIgnoreCase))
+                    StickerTemplateDefinition def = ParametricStickerCatalog.ResolveTemplate(sticker.TemplateId);
+                    switch (def.ContourKind)
                     {
-                        path.AddOval(rect);
-                    }
-                    else
-                    {
-                        float radius = Math.Min(rect.Width, rect.Height) * 0.08f;
-                        using var rr = new SKRoundRect(rect, radius, radius);
-                        path.AddRoundRect(rr);
-                    }
+                        case StickerContourKind.Circle:
+                        case StickerContourKind.Ellipse:
+                            {
+                                var path = new SKPath();
+                                path.AddOval(rect);
+                                return path;
+                            }
 
-                    return path;
+                        case StickerContourKind.ScallopedSeal:
+                            return MaskPathBuilder.BuildMaskPath(MaskShapeKind.Seal, rect);
+
+                        case StickerContourKind.Hexagon:
+                            return MaskPathBuilder.BuildMaskPath(MaskShapeKind.Hexagon, rect);
+
+                        case StickerContourKind.Shield:
+                            return MaskPathBuilder.BuildShieldPath(rect);
+
+                        default:
+                            {
+                                var path = new SKPath();
+                                float radius = Math.Min(rect.Width, rect.Height) * 0.08f;
+                                using var rr = new SKRoundRect(rect, radius, radius);
+                                path.AddRoundRect(rr);
+                                return path;
+                            }
+                    }
                 }
 
             case ShapeNode shape:

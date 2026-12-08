@@ -516,6 +516,19 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
+    private void ToggleCollageMode()
+    {
+        if (IsCollageMode)
+        {
+            DisableCollageGrid();
+        }
+        else
+        {
+            EnableCollageOnPage();
+        }
+    }
+
+    [RelayCommand]
     private void ConvertCollageToFreeform()
     {
         if (!CanConvertOrShuffleCollage)

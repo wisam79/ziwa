@@ -42,6 +42,7 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
     private readonly HttpClient _httpClient;
     private readonly bool _ownsHttpClient;
     private readonly Func<Uri, CancellationToken, Task<WebSocket>> _webSocketFactory;
+    private readonly IStructuredAppLogger? _logger;
 
     private readonly object _stateSync = new();
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
@@ -67,8 +68,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         AssetStore assetStore,
         ICloudAuthSessionProvider cloudSessionProvider,
         SupabaseAuthOptions authOptions,
-        PhoneBridgeOptions? options = null)
-        : this(assetStore, cloudSessionProvider, authOptions, options, httpMessageHandler: null, webSocketFactory: null)
+        PhoneBridgeOptions? options = null,
+        IStructuredAppLogger? logger = null)
+        : this(assetStore, cloudSessionProvider, authOptions, options, httpMessageHandler: null, webSocketFactory: null, logger: logger)
     {
     }
 
@@ -78,8 +80,10 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         SupabaseAuthOptions authOptions,
         PhoneBridgeOptions? options,
         HttpMessageHandler? httpMessageHandler,
-        Func<Uri, CancellationToken, Task<WebSocket>>? webSocketFactory)
+        Func<Uri, CancellationToken, Task<WebSocket>>? webSocketFactory,
+        IStructuredAppLogger? logger = null)
     {
+        _logger = logger;
         _assetStore = assetStore;
         _cloudSessionProvider = cloudSessionProvider;
         _authOptions = authOptions;
@@ -708,23 +712,13 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         string sessionToken = _sessionToken;
         string accessToken = _cloudAccessToken;
 
-        _ = Task.Run(() => RunRealtimeSyncLoopAsync(
-            supabaseUri,
-            publishableKey,
-            sessionToken,
-            prefix,
-            accessToken,
-            capturedGeneration,
-            ct), CancellationToken.None);
+        StartBackgroundLoop(
+            () => RunRealtimeSyncLoopAsync(supabaseUri, publishableKey, sessionToken, prefix, accessToken, capturedGeneration, ct),
+            "realtime-sync");
 
-        _ = Task.Run(() => RunCloudFallbackPollLoopAsync(
-            supabaseUri,
-            publishableKey,
-            sessionToken,
-            prefix,
-            accessToken,
-            capturedGeneration,
-            ct), CancellationToken.None);
+        StartBackgroundLoop(
+            () => RunCloudFallbackPollLoopAsync(supabaseUri, publishableKey, sessionToken, prefix, accessToken, capturedGeneration, ct),
+            "cloud-poll");
     }
 
     private void DisableCloudSync(long expectedGeneration, string message)
@@ -771,6 +765,28 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         }
 
         RaiseStatusChanged();
+    }
+
+    /// <summary>حلقة خلفية مُراقَبة: استثناء غير متوقع يُسجَّل بدل أن يضيع في "أطلق وانسَ".</summary>
+    private void StartBackgroundLoop(Func<Task> loop, string name)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await loop().ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logger?.LogError(
+                    "PhoneBridge",
+                    $"Background loop '{name}' stopped: {exception.GetType().Name}: {exception.Message}",
+                    exception);
+            }
+        }, CancellationToken.None);
     }
 
     private async Task RunRealtimeSyncLoopAsync(
@@ -848,8 +864,11 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
             {
                 break;
             }
-            catch
+            catch (Exception exception)
             {
+                _logger?.LogWarning(
+                    "PhoneBridge",
+                    $"Realtime sync attempt failed: {exception.GetType().Name}: {exception.Message}");
                 try
                 {
                     await Task.Delay(backoff, ct).ConfigureAwait(false);
@@ -875,8 +894,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
                             using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
                             await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", closeCts.Token).ConfigureAwait(false);
                         }
-                        catch
+                        catch (Exception exception)
                         {
+                            _logger?.LogWarning("PhoneBridge", $"WebSocket close failed: {exception.GetType().Name}");
                         }
                     }
 
@@ -985,11 +1005,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
                     : null;
                 if (PhoneBridgeUrlPolicy.IsSafeCloudObjectPath(path, objectPrefix))
                 {
-                    _ = Task.Run(() => DownloadAndCommitCloudPhotoAsync(
-                        path!,
-                        userJwt,
-                        capturedGeneration,
-                        ct), CancellationToken.None);
+                    StartBackgroundLoop(
+                        () => DownloadAndCommitCloudPhotoAsync(path!, userJwt, capturedGeneration, ct),
+                        "cloud-download");
                 }
             }
         }
@@ -998,7 +1016,7 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         }
     }
 
-    private static async Task TrySendPairedAckAsync(WebSocket socket, string topic, CancellationToken ct)
+    private async Task TrySendPairedAckAsync(WebSocket socket, string topic, CancellationToken ct)
     {
         if (socket.State != WebSocketState.Open || ct.IsCancellationRequested)
         {
@@ -1021,8 +1039,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
             });
             await SendWebSocketTextAsync(socket, ackJson, ct).ConfigureAwait(false);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger?.LogWarning("PhoneBridge", $"Paired acknowledgement failed: {exception.GetType().Name}: {exception.Message}");
         }
     }
 
@@ -1154,8 +1173,11 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
             {
                 break;
             }
-            catch
+            catch (Exception exception)
             {
+                _logger?.LogWarning(
+                    "PhoneBridge",
+                    $"Cloud poll attempt failed: {exception.GetType().Name}: {exception.Message}");
             }
 
             try
@@ -1199,8 +1221,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
                 }
             }
         }
-        catch
+        catch (Exception exception)
         {
+            _logger?.LogWarning("PhoneBridge", $"Cloud handshake failed: {exception.GetType().Name}: {exception.Message}");
         }
         finally
         {
@@ -1304,8 +1327,11 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
         {
             _processedCloudObjects.TryRemove(objectPath, out _);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger?.LogWarning(
+                "PhoneBridge",
+                $"Cloud photo download failed: {exception.GetType().Name}: {exception.Message}");
             _processedCloudObjects.TryRemove(objectPath, out _);
         }
     }
@@ -1363,8 +1389,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
                 await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, prefixes, userJwt).ConfigureAwait(false);
             }
         }
-        catch
+        catch (Exception exception)
         {
+            _logger?.LogWarning("PhoneBridge", $"Cloud prefix cleanup failed: {exception.GetType().Name}: {exception.Message}");
         }
     }
 
@@ -1393,8 +1420,9 @@ public sealed class KestrelPhoneBridgeService : IPhoneBridgeService, IAsyncDispo
 
             using HttpResponseMessage _ = await _httpClient.SendAsync(req, cts.Token).ConfigureAwait(false);
         }
-        catch
+        catch (Exception exception)
         {
+            _logger?.LogWarning("PhoneBridge", $"Cloud object delete failed: {exception.GetType().Name}: {exception.Message}");
         }
     }
 

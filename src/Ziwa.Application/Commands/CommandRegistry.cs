@@ -1,3 +1,5 @@
+using Ziwa.Application.Abstractions;
+
 namespace Ziwa.Application.Commands;
 
 public readonly record struct CommandId(string Value);
@@ -14,6 +16,15 @@ public sealed class CommandRegistry
 {
     private readonly Dictionary<string, CommandDefinition> _byId = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<CommandDefinition> _ordered = new();
+    private readonly IStructuredAppLogger? _logger;
+
+    public CommandRegistry(IStructuredAppLogger? logger = null)
+    {
+        _logger = logger;
+    }
+
+    /// <summary>يُرفع بعد فشل أمر، حتى تعرضه الواجهة بدل ابتلاعه في مسار "أطلق وانسَ".</summary>
+    public event Action<CommandDefinition, Exception>? CommandFailed;
 
     public void Register(CommandDefinition definition)
     {
@@ -67,8 +78,7 @@ public sealed class CommandRegistry
             return false;
         }
 
-        await def.ExecuteAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        return await ExecuteObservedAsync(def, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> TryExecuteShortcutAsync(string shortcutGesture, CancellationToken cancellationToken = default)
@@ -78,8 +88,42 @@ public sealed class CommandRegistry
             return false;
         }
 
-        await def.ExecuteAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        return await ExecuteObservedAsync(def, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<bool> ExecuteObservedAsync(CommandDefinition definition, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await definition.ExecuteAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (Exception exception)
+        {
+            ReportFailure(definition, exception);
+            return false;
+        }
+    }
+
+    private void ReportFailure(CommandDefinition definition, Exception exception)
+    {
+        _logger?.LogError(
+            "Command",
+            $"Command '{definition.Id.Value}' failed: {exception.GetType().Name}: {exception.Message}",
+            exception);
+
+        try
+        {
+            CommandFailed?.Invoke(definition, exception);
+        }
+        catch (Exception handlerFailure)
+        {
+            _logger?.LogWarning("Command", $"CommandFailed subscriber threw: {handlerFailure.Message}");
+        }
     }
 
     public static string NormalizeGesture(string gesture)

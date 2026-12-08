@@ -109,38 +109,41 @@
                                    PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}"
                                    SelectionAccentBrush="{DynamicResource ZiwaPrimaryActionBrush}">
           <controls:SkiaViewportHost.ContextMenu>
-            <ContextMenu FlowDirection="RightToLeft">
-              <MenuItem Header="إدراج / استبدال صورة الخانة" Command="{Binding ImportImageCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="قص وتأطير الخانة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-              <MenuItem Header="تكرار الصورة على كامل الشيت" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
-              <MenuItem Header="تعميم تعديلات الخانة على الشيت" Command="{Binding SyncSelectedSlotToSheetCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="تدوير محتوى الخانة 90°" Command="{Binding RotateSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="قلب أفقي للخانة" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="قلب رأسي للخانة" Command="{Binding FlipSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="إعادة ضبط تأطير الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-              <MenuItem Header="تفريغ الخانة (Delete)" Command="{Binding ClearSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-              <Separator IsVisible="{Binding IsCollageSlotSelected}" />
-              <MenuItem Header="قص الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
-              <MenuItem Header="استبدال الصورة…" Command="{Binding ReplaceSelectedPhotoCommand}" IsVisible="{Binding CanReplaceSelectedPhoto}" />
-              <MenuItem Header="تدوير الصورة 90°" Command="{Binding RotateSelectedPhoto90Command}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
-              <MenuItem Header="قلب الصورة أفقياً" Command="{Binding FlipSelectedPhotoHorizontalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
-              <MenuItem Header="قلب الصورة رأسياً" Command="{Binding FlipSelectedPhotoVerticalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
-              <MenuItem Header="ملاءمة النسبة الأصلية" Command="{Binding FitImageToNaturalAspectCommand}" IsVisible="{Binding CanFitSelectedImageNaturalAspect}" />
-              <MenuItem Header="تمديد لملء الورقة" Command="{Binding FillPageWithImageCommand}" IsVisible="{Binding IsImageSelected}" />
+                        <ContextMenu FlowDirection="RightToLeft">
               <MenuItem Header="تحرير النص" Command="{Binding EnterSelectedTextEditCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="{Binding ToggleTextFramingModeMenuText}" Command="{Binding ToggleTextFramingModeCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="ملاءمة الإطار للنص" Command="{Binding FitTextFrameToContentCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="تعديل الملصق" Command="{Binding EditSelectedStickerCommand}" IsVisible="{Binding IsStickerSelected}" />
-              <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
-              <Separator />
-              <MenuItem Header="إحضار للأمام (Ctrl+])" Command="{Binding BringForwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
-              <MenuItem Header="إرسال للخلف (Ctrl+[)" Command="{Binding SendBackwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
-              <MenuItem Header="تجميع (Ctrl+G)" Command="{Binding GroupCommand}" IsVisible="{Binding CanGroup}" />
-              <MenuItem Header="فك التجميع (Ctrl+Shift+G)" Command="{Binding UngroupCommand}" IsVisible="{Binding CanUngroup}" />
-              <Separator />
-              <MenuItem Header="تحديد الكل (Ctrl+A)" Command="{Binding SelectAllNodesCommand}" />
-              <MenuItem Header="ملاءمة التحديد (Ctrl+2)" Command="{Binding FitSelectionInViewCommand}" IsEnabled="{Binding HasAnySelection}" />
-              <MenuItem Header="ملاءمة الصفحة (Ctrl+0)" Command="{Binding FitPageCommand}" />
+              <MenuItem Header="إدراج / استبدال صورة الخانة" Command="{Binding ImportImageCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+              <MenuItem Header="تحويل">
+                <MenuItem Header="قص وتأطير الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                <MenuItem Header="قص وتأطير الخانة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                <MenuItem Header="استبدال الصورة…" Command="{Binding ReplaceSelectedPhotoCommand}" IsVisible="{Binding CanReplaceSelectedPhoto}" />
+                <MenuItem Header="تدوير الصورة 90°" Command="{Binding RotateSelectedPhoto90Command}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                <MenuItem Header="تدوير محتوى الخانة 90°" Command="{Binding RotateSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                <MenuItem Header="قلب الصورة أفقياً" Command="{Binding FlipSelectedPhotoHorizontalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                <MenuItem Header="قلب الصورة رأسياً" Command="{Binding FlipSelectedPhotoVerticalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                <MenuItem Header="قلب الخانة أفقياً" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                <MenuItem Header="قلب الخانة رأسياً" Command="{Binding FlipSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                <MenuItem Header="ملاءمة النسبة الأصلية" Command="{Binding FitImageToNaturalAspectCommand}" IsVisible="{Binding CanFitSelectedImageNaturalAspect}" />
+                <MenuItem Header="تمديد لملء الورقة" Command="{Binding FillPageWithImageCommand}" IsVisible="{Binding IsImageSelected}" />
+                <MenuItem Header="تكرار الصورة على كامل الشيت" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
+                <MenuItem Header="تعميم تعديلات الخانة على الشيت" Command="{Binding SyncSelectedSlotToSheetCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                <MenuItem Header="إعادة ضبط تأطير الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                <MenuItem Header="تفريغ الخانة (Delete)" Command="{Binding ClearSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+              </MenuItem>
+              <MenuItem Header="الترتيب">
+                <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
+                <MenuItem Header="إحضار للأمام (Ctrl+])" Command="{Binding BringForwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
+                <MenuItem Header="إرسال للخلف (Ctrl+[)" Command="{Binding SendBackwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
+                <MenuItem Header="تجميع (Ctrl+G)" Command="{Binding GroupCommand}" IsVisible="{Binding CanGroup}" />
+                <MenuItem Header="فك التجميع (Ctrl+Shift+G)" Command="{Binding UngroupCommand}" IsVisible="{Binding CanUngroup}" />
+              </MenuItem>
+              <MenuItem Header="العرض">
+                <MenuItem Header="تحديد الكل (Ctrl+A)" Command="{Binding SelectAllNodesCommand}" />
+                <MenuItem Header="ملاءمة التحديد (Ctrl+2)" Command="{Binding FitSelectionInViewCommand}" IsEnabled="{Binding HasAnySelection}" />
+                <MenuItem Header="ملاءمة الصفحة (Ctrl+0)" Command="{Binding FitPageCommand}" />
+              </MenuItem>
               <Separator />
               <MenuItem Header="حذف المحدد (Delete)" Command="{Binding DeleteSelectionCommand}" IsEnabled="{Binding HasAnySelection}" />
             </ContextMenu>
@@ -464,6 +467,8 @@
     <views:AccountLicenseView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsAccountDialogOpen}" />
     <views:PhoneBridgeView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsPhoneBridgeDialogOpen}" />
     <views:AppUpdateView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsUpdateDialogOpen}" />
+    <views:WelcomeView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsWelcomeOpen}" />
+    <views:SettingsView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsSettingsDialogOpen}" />
     <WindowNotificationManager x:Name="ToastNotificationManager" Grid.RowSpan="5" Position="BottomLeft" MaxItems="3" />
   </Grid>
 </Window>

@@ -243,7 +243,14 @@ public sealed class CrashGuard : ICrashGuard, IDisposable, IAsyncDisposable
 
     public void Dispose()
     {
-        _gate.Wait();
+        // انتظار محدود: لا نُجمّد خيط الواجهة عند الإغلاق إن كان حفظ خلفي ما زال يمسك البوابة.
+        // عند انتهاء المهلة نترك مقبض الملف لنظام التشغيل بدل تعليق الخروج.
+        if (!_gate.Wait(TimeSpan.FromSeconds(2)))
+        {
+            _disposed = true;
+            return;
+        }
+
         try
         {
             _disposed = true;

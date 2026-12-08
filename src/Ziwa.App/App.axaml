@@ -1,5 +1,6 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Ziwa.App.Converters"
              x:Class="Ziwa.App.App"
              RequestedThemeVariant="Dark">
   <Application.Resources>
@@ -9,6 +10,7 @@
         <ResourceInclude Source="avares://Ziwa.App/Themes/Icons.axaml" />
         <ResourceInclude Source="avares://Ziwa.App/Themes/StudioControlThemes.axaml" />
       </ResourceDictionary.MergedDictionaries>
+      <converters:FontFamilyNameConverter x:Key="FontFamilyNameConverter" />
     </ResourceDictionary>
   </Application.Resources>
 

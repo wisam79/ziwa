@@ -16,6 +16,7 @@ public sealed class App : global::Avalonia.Application
 {
     private ServiceProvider? _serviceProvider;
     private ISingleInstanceCoordinator? _activeSingleInstance;
+    private AppCrashBoundary? _crashBoundary;
 
     internal static string[] StartupArgs { get; set; } = [];
     internal static ISingleInstanceCoordinator? PrimarySingleInstanceCoordinator { get; set; }
@@ -32,8 +33,21 @@ public sealed class App : global::Avalonia.Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             MainWindowViewModel viewModel = _serviceProvider.GetRequiredService<MainWindowViewModel>();
+            IUserPreferencesService preferences = _serviceProvider.GetRequiredService<IUserPreferencesService>();
             IStructuredAppLogger? logger = _serviceProvider.GetService<IStructuredAppLogger>();
             IFileAssociationService? association = _serviceProvider.GetService<IFileAssociationService>();
+
+            // تُطبَّق التفضيلات قبل إنشاء النافذة حتى لا تومض السمة الافتراضية ثم تتغير.
+            viewModel.ApplyThemePreferenceWithoutSaving(preferences.Current.Theme);
+            if (global::Avalonia.Application.Current is { } themeHost)
+            {
+                themeHost.ActualThemeVariantChanged += (_, _) => viewModel.SyncThemeFromApplication();
+            }
+
+            _crashBoundary = new AppCrashBoundary(
+                logger,
+                message => Dispatcher.UIThread.Post(() => viewModel.StatusMessage = message));
+            _crashBoundary.Install();
 
             try
             {
@@ -48,6 +62,8 @@ public sealed class App : global::Avalonia.Application
             {
                 DataContext = viewModel,
             };
+            WindowPlacementPersistence.Apply(mainWindow, preferences.Current.Window);
+            WindowPlacementPersistence.Track(mainWindow, preferences);
             desktop.MainWindow = mainWindow;
             if (_serviceProvider.GetRequiredService<IProjectDialogs>() is AvaloniaProjectDialogs dialogs)
             {
@@ -81,10 +97,41 @@ public sealed class App : global::Avalonia.Application
             desktop.Exit += (_, _) =>
             {
                 _activeSingleInstance?.Dispose();
-                _serviceProvider?.Dispose();
+                ShutdownServiceProvider();
+                _crashBoundary?.Dispose();
+                _crashBoundary = null;
             };
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>
+    /// إغلاق غير حاصر: تتولى خيوط الخلفية التخلص من الخدمات بمهلة محددة،
+    /// حتى لا يُعلَّق الخروج بسبب بوابة حفظ أو قاعدة بيانات ما زالت مشغولة.
+    /// </summary>
+    private void ShutdownServiceProvider()
+    {
+        ServiceProvider? provider = _serviceProvider;
+        _serviceProvider = null;
+        if (provider is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Task disposeTask = Task.Run(async () => await provider.DisposeAsync().ConfigureAwait(false));
+            if (!disposeTask.Wait(TimeSpan.FromSeconds(5)))
+            {
+                _crashBoundary?.Report(
+                    new TimeoutException("Service shutdown exceeded the 5 second budget."),
+                    "Shutdown");
+            }
+        }
+        catch (AggregateException exception)
+        {
+            _crashBoundary?.Report(exception.Flatten().InnerException ?? exception, "Shutdown");
+        }
     }
 }

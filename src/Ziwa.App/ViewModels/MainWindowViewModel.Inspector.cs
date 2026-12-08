@@ -18,7 +18,11 @@ public sealed record TextCurveOption(TextCurveKind Kind, string TitleAr);
 
 public sealed record TextDirectionOption(TextDirectionMode Mode, string TitleAr);
 
-public sealed record FontWeightOption(int Weight, string LabelAr);
+public sealed record FontWeightOption(int Weight, string LabelAr)
+{
+    /// <summary>Preview weight for the inspector picker, so each option reads in its own stroke.</summary>
+    public Avalonia.Media.FontWeight PreviewFontWeight => (Avalonia.Media.FontWeight)Weight;
+}
 
 public sealed record SceneLayerItemViewModel(
     NodeId Id,
@@ -426,31 +430,6 @@ public sealed partial class MainWindowViewModel
     public bool HasNoFreeformLayers => ActivePage.Nodes.IsEmpty;
     public bool HasNoLayerMatches => !HasNoFreeformLayers && LayerItems.Count == 0;
     public string LayerCountBadgeText => FormattableString.Invariant($"{LayerItems.Count} / {ActivePage.Nodes.Length}");
-
-    public IBrush StudioPrimaryBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.Primary));
-    public IBrush StudioSecondaryBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.Secondary));
-    public IBrush StudioAccentBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.Accent));
-    public IBrush StudioSurfaceBrush => new SolidColorBrush(ToAvaloniaColor(CurrentStickerPalette.SurfaceBackground));
-
-    public string SelectedStickerTemplateTitle => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode st
-        ? Domain.Stickers.ParametricStickerCatalog.ResolveTemplate(st.TemplateId).TitleAr
-        : string.Empty;
-
-    public IBrush SelectedStickerPrimaryBrush => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode st
-        ? new SolidColorBrush(ToAvaloniaColor(st.Palette.Primary))
-        : Brushes.Transparent;
-
-    public IBrush SelectedStickerSecondaryBrush => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode st
-        ? new SolidColorBrush(ToAvaloniaColor(st.Palette.Secondary))
-        : Brushes.Transparent;
-
-    public IBrush SelectedStickerAccentBrush => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode st
-        ? new SolidColorBrush(ToAvaloniaColor(st.Palette.Accent))
-        : Brushes.Transparent;
-
-    public IBrush SelectedStickerSurfaceBrush => SelectedNodes.Count == 1 && SelectedNodes[0] is StickerNode st
-        ? new SolidColorBrush(ToAvaloniaColor(st.Palette.SurfaceBackground))
-        : Brushes.Transparent;
 
     private void SyncExtendedInspectorFields()
     {

@@ -295,6 +295,37 @@ public sealed class Joint4CollageEngineHeadlessTests
         }
     }
 
+    [AvaloniaFact]
+    public void CollageModeToggle_FlipsModeBothWays()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "ziwa-collage-toggle-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
+                storageOptions: new ProjectStorageOptions(tempRoot));
+            MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+
+            Assert.False(vm.IsCollageMode);
+            Assert.Equal("كولاج", vm.CollageModeToggleText);
+
+            vm.ToggleCollageModeCommand.Execute(null);
+            Assert.True(vm.IsCollageMode);
+            Assert.Equal("إلغاء الكولاج", vm.CollageModeToggleText);
+
+            vm.ToggleCollageModeCommand.Execute(null);
+            Assert.False(vm.IsCollageMode);
+            Assert.Equal("كولاج", vm.CollageModeToggleText);
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
+    }
+
     private static AssetId RegisterSolidAsset(AssetStore assets, int w, int h, SKColor color)
     {
         using var bmp = new SKBitmap(w, h);
