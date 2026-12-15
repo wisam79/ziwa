@@ -207,7 +207,9 @@ public sealed class GdiPrintSpooler : IPrintSpooler
                 capabilities.DpiX,
                 capabilities.DpiY,
                 ticket.IncludeBleed,
-                ticket.IncludeCropMarks);
+                ticket.IncludeCropMarks,
+                ticket.IncludeRegistrationMarks,
+                ticket.IncludeCutContour);
 
             preparedPages.Add((raster, plan));
         }

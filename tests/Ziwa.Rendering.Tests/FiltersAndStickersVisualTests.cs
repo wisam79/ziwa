@@ -221,6 +221,72 @@ public sealed class FiltersAndStickersVisualTests
         Assert.True(guideSample.Red < 245, $"Expected printed cut guide tick at slot corner, got {guideSample}.");
     }
 
+    [Fact]
+    public void CollageSlot_FineRotationAndOpacity_RenderConsistentlyAt300Dpi()
+    {
+        using var store = new AssetStore();
+        using var registry = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(registry);
+        var renderer = new SceneRenderer(store, shaper, new TextOnCurveRenderer(registry, shaper));
+        var exporter = new PngJpegExporter(renderer);
+
+        using var bmpSrc = new SKBitmap(200, 200, SKColorType.Rgba8888, SKAlphaType.Premul);
+        bmpSrc.Erase(SKColors.Crimson);
+        using SKData encoded = bmpSrc.Encode(SKEncodedImageFormat.Png, 100);
+        AssetId assetId = store.RegisterAsset(encoded.ToArray());
+
+        var spec = new CollageGridSpec(
+            "test-fine-rotation",
+            CollageSizingMode.FixedPhysicalCellMm,
+            Rows: 1,
+            Columns: 2,
+            CellWidthMm: 40.0,
+            CellHeightMm: 50.0,
+            GapXMm: 6.0,
+            GapYMm: 6.0,
+            MarginMm: 5.0);
+
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(100.0, 60.0, spec);
+        layout = layout with
+        {
+            Slots =
+            [
+                layout.Slots[0] with
+                {
+                    AssignedAssetId = assetId,
+                    OriginalAssetId = assetId,
+                    RotationDeg = 20.0,
+                    Opacity = 0.5,
+                },
+                layout.Slots[1],
+            ],
+        };
+
+        var page = new PageModel(
+            PageId.New(),
+            "تدوير دقيق",
+            100.0,
+            60.0,
+            0.0,
+            3.0,
+            new SolidBackground(ColorRgba.White),
+            [],
+            layout);
+
+        byte[] printBytes = exporter.ExportPageToBytes(page, 300.0, RasterExportFormat.Png);
+        using SKBitmap printBmp = SKBitmap.Decode(printBytes);
+        RectMm s0 = layout.Slots[0].BoundsMm;
+
+        // 50% opacity Crimson over white: center stays reddish but clearly washed toward white
+        SKColor center = SampleAtMm(printBmp, s0.CenterX, s0.CenterY, 300.0);
+        Assert.True(center.Red > 215, $"Expected blended crimson red channel, got {center}.");
+        Assert.InRange((int)center.Green, 105, 175);
+
+        // Expanded cover under 20-degree rotation still covers near-corner area (not page white)
+        SKColor nearCorner = SampleAtMm(printBmp, s0.X + 2.0, s0.Y + 2.0, 300.0);
+        Assert.True(nearCorner.Green < 200, $"Expected rotated cover to reach slot corner, got {nearCorner}.");
+    }
+
     private static SKColor SampleAtMm(SKBitmap bmp, double xMm, double yMm, double dpi)
     {
         int x = Math.Clamp((int)Math.Round(xMm / 25.4 * dpi), 0, bmp.Width - 1);

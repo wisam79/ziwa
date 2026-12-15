@@ -127,9 +127,9 @@ public sealed class ScannerQuadCanvasControl : Control
             return;
         }
 
-        SKColor pasteboard = ResolveColor(PasteboardBrush, new SKColor(22, 22, 24, 255));
-        SKColor accent = ResolveColor(AccentBrush, new SKColor(77, 163, 255, 255));
-        SKColor secondary = ResolveColor(SecondaryQuadBrush, new SKColor(174, 174, 178, 255));
+        SKColor pasteboard = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(22, 22, 24, 255));
+        SKColor accent = SkiaBrushColor.Resolve(AccentBrush, new SKColor(77, 163, 255, 255));
+        SKColor secondary = SkiaBrushColor.Resolve(SecondaryQuadBrush, new SKColor(174, 174, 178, 255));
         SKBitmap? sourceBmp = SourceBitmap;
         if (sourceBmp is not null && sourceBmp.Handle == IntPtr.Zero)
         {
@@ -236,15 +236,31 @@ public sealed class ScannerQuadCanvasControl : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (DraggedCornerIndex >= 0)
+        if (CompleteCornerDrag())
         {
-            DraggedCornerIndex = -1;
-            IsMagnifierLoupeVisible = false;
-            CornerDragCompleted?.Invoke();
             e.Pointer.Capture(null);
-            InvalidateVisual();
             e.Handled = true;
         }
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        CompleteCornerDrag();
+    }
+
+    private bool CompleteCornerDrag()
+    {
+        if (DraggedCornerIndex < 0)
+        {
+            return false;
+        }
+
+        DraggedCornerIndex = -1;
+        IsMagnifierLoupeVisible = false;
+        CornerDragCompleted?.Invoke();
+        InvalidateVisual();
+        return true;
     }
 
     private SKRect ComputeDestRect() => ComputeDestRect(SourceBitmap);
@@ -256,15 +272,7 @@ public sealed class ScannerQuadCanvasControl : Control
             return SKRect.Empty;
         }
 
-        const float pad = 16f;
-        float availW = Math.Max(1f, (float)Bounds.Width - (pad * 2f));
-        float availH = Math.Max(1f, (float)Bounds.Height - (pad * 2f));
-        float scale = Math.Min(availW / bmp.Width, availH / bmp.Height);
-        float drawW = bmp.Width * scale;
-        float drawH = bmp.Height * scale;
-        float left = ((float)Bounds.Width - drawW) * 0.5f;
-        float top = ((float)Bounds.Height - drawH) * 0.5f;
-        return SKRect.Create(left, top, drawW, drawH);
+        return FittedImageRect.Compute(Bounds.Width, Bounds.Height, bmp.Width, bmp.Height);
     }
 
     private static Point ImageToDip(PointPx p, SKRect dest, int imgW, int imgH) =>
@@ -295,17 +303,6 @@ public sealed class ScannerQuadCanvasControl : Control
         }
 
         return inside;
-    }
-
-    private static SKColor ResolveColor(IBrush? brush, SKColor fallback)
-    {
-        if (brush is ISolidColorBrush solid)
-        {
-            Color c = solid.Color;
-            return new SKColor(c.R, c.G, c.B, c.A);
-        }
-
-        return fallback;
     }
 
     private sealed class QuadDrawOperation : ICustomDrawOperation
@@ -362,74 +359,81 @@ public sealed class ScannerQuadCanvasControl : Control
 
             using ISkiaSharpApiLease lease = leaseFeature.Lease();
             SKCanvas canvas = lease.SkCanvas;
-
-            var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
-            using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = _pasteboard };
-            canvas.DrawRect(viewport, bgPaint);
-
-            if (_sourceImage is null || _destRect.IsEmpty)
+            int save = canvas.Save();
+            try
             {
-                return;
-            }
+                var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
+                using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = _pasteboard };
+                canvas.DrawRect(viewport, bgPaint);
 
-            using var imgPaint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium };
-            canvas.DrawImage(_sourceImage, _destRect, imgPaint);
-
-            for (int r = 0; r < _regions.Count; r++)
-            {
-                bool isSelected = r == _selectedIndex;
-                SKColor strokeColor = isSelected ? _accent : _secondary;
-                DocumentQuadPx q = _regions[r].Quad;
-
-                SKPoint[] pts = new SKPoint[4];
-                for (int c = 0; c < 4; c++)
+                if (_sourceImage is null || _destRect.IsEmpty)
                 {
-                    Point d = ImageToDip(q.GetCorner(c), _destRect, _sourceImage.Width, _sourceImage.Height);
-                    pts[c] = new SKPoint((float)d.X, (float)d.Y);
+                    return;
                 }
 
-                using var path = new SKPath();
-                path.MoveTo(pts[0]);
-                path.LineTo(pts[1]);
-                path.LineTo(pts[2]);
-                path.LineTo(pts[3]);
-                path.Close();
+                using var imgPaint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.Medium };
+                canvas.DrawImage(_sourceImage, _destRect, imgPaint);
 
-                using var fillPaint = new SKPaint
+                for (int r = 0; r < _regions.Count; r++)
                 {
-                    Style = SKPaintStyle.Fill,
-                    Color = new SKColor(strokeColor.Red, strokeColor.Green, strokeColor.Blue, (byte)(isSelected ? 40 : 20)),
-                };
-                canvas.DrawPath(path, fillPaint);
+                    bool isSelected = r == _selectedIndex;
+                    SKColor strokeColor = isSelected ? _accent : _secondary;
+                    DocumentQuadPx q = _regions[r].Quad;
 
-                using var strokePaint = new SKPaint
-                {
-                    Style = SKPaintStyle.Stroke,
-                    Color = strokeColor,
-                    StrokeWidth = isSelected ? 2.4f : 1.5f,
-                    IsAntialias = true,
-                };
-                canvas.DrawPath(path, strokePaint);
-
-                if (isSelected)
-                {
-                    using var handleFill = new SKPaint { Style = SKPaintStyle.Fill, Color = SKColors.White, IsAntialias = true };
-                    using var handleRing = new SKPaint { Style = SKPaintStyle.Stroke, Color = _accent, StrokeWidth = 2.4f, IsAntialias = true };
+                    SKPoint[] pts = new SKPoint[4];
                     for (int c = 0; c < 4; c++)
                     {
-                        float radius = c == _draggedCornerIndex ? 8.5f : 6.5f;
-                        canvas.DrawCircle(pts[c], radius, handleFill);
-                        canvas.DrawCircle(pts[c], radius, handleRing);
+                        Point d = ImageToDip(q.GetCorner(c), _destRect, _sourceImage.Width, _sourceImage.Height);
+                        pts[c] = new SKPoint((float)d.X, (float)d.Y);
+                    }
+
+                    using var path = new SKPath();
+                    path.MoveTo(pts[0]);
+                    path.LineTo(pts[1]);
+                    path.LineTo(pts[2]);
+                    path.LineTo(pts[3]);
+                    path.Close();
+
+                    using var fillPaint = new SKPaint
+                    {
+                        Style = SKPaintStyle.Fill,
+                        Color = new SKColor(strokeColor.Red, strokeColor.Green, strokeColor.Blue, (byte)(isSelected ? 40 : 20)),
+                    };
+                    canvas.DrawPath(path, fillPaint);
+
+                    using var strokePaint = new SKPaint
+                    {
+                        Style = SKPaintStyle.Stroke,
+                        Color = strokeColor,
+                        StrokeWidth = isSelected ? 2.4f : 1.5f,
+                        IsAntialias = true,
+                    };
+                    canvas.DrawPath(path, strokePaint);
+
+                    if (isSelected)
+                    {
+                        using var handleFill = new SKPaint { Style = SKPaintStyle.Fill, Color = SKColors.White, IsAntialias = true };
+                        using var handleRing = new SKPaint { Style = SKPaintStyle.Stroke, Color = _accent, StrokeWidth = 2.4f, IsAntialias = true };
+                        for (int c = 0; c < 4; c++)
+                        {
+                            float radius = c == _draggedCornerIndex ? 8.5f : 6.5f;
+                            canvas.DrawCircle(pts[c], radius, handleFill);
+                            canvas.DrawCircle(pts[c], radius, handleRing);
+                        }
                     }
                 }
-            }
 
-            if (_showLoupe &&
-                _draggedCornerIndex is >= 0 and <= 3 &&
-                _selectedIndex >= 0 &&
-                _selectedIndex < _regions.Count)
+                if (_showLoupe &&
+                    _draggedCornerIndex is >= 0 and <= 3 &&
+                    _selectedIndex >= 0 &&
+                    _selectedIndex < _regions.Count)
+                {
+                    DrawMagnifierLoupe(canvas, _regions[_selectedIndex].Quad);
+                }
+            }
+            finally
             {
-                DrawMagnifierLoupe(canvas, _regions[_selectedIndex].Quad);
+                canvas.RestoreToCount(save);
             }
         }
 

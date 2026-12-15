@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using SkiaSharp;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
+using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Validation;
 using Ziwa.Rendering.PrePress;
 
@@ -18,15 +19,13 @@ public static class TiledRasterRenderer
         bool includeCropMarks,
         bool includeRegistrationMarks)
     {
-        ArgumentNullException.ThrowIfNull(page);
-
-        double bleedMm = includeBleed ? page.BleedMm : 0.0;
-        double marksMm = (includeCropMarks || includeRegistrationMarks)
-            ? PrintMarksAndCutContourRenderer.DefaultMarksMarginMm
-            : 0.0;
-        double padMm = bleedMm + marksMm;
-
-        return (bleedMm, marksMm, page.WidthMm + (2.0 * padMm), page.HeightMm + (2.0 * padMm));
+        ExportOutputDimensions dims = PrePressMediaMath.ComputeOutputDimensions(
+            page,
+            300.0,
+            includeBleed,
+            includeCropMarks,
+            includeRegistrationMarks);
+        return (dims.BleedMm, dims.MarksMarginMm, dims.TotalWidthMm, dims.TotalHeightMm);
     }
 
     public static bool RequiresTiledRender(
@@ -45,7 +44,8 @@ public static class TiledRasterRenderer
         bool includeBleed,
         bool includeCropMarks,
         bool includeRegistrationMarks,
-        bool includeCutContour)
+        bool includeCutContour,
+        RenderQualityMode qualityMode = RenderQualityMode.PrintFullResolution)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(renderer);
@@ -68,7 +68,7 @@ public static class TiledRasterRenderer
 
             var options = new RenderOptions(
                 Dpi: dpi,
-                QualityMode: RenderQualityMode.PrintFullResolution,
+                QualityMode: qualityMode,
                 IsPreScaledToMillimeters: true,
                 IncludeBleed: includeBleed);
 
@@ -144,81 +144,69 @@ public static class TiledRasterRenderer
 
         int totalStrideBytes = checked(totalWidthPx * 4);
         byte[] fullRgba = new byte[checked(totalStrideBytes * totalHeightPx)];
-        float pxPerMm = (float)DomainMath.PixelsPerMm(dpi);
+        var context = new RenderContext(
+            Renderer: renderer,
+            Page: page,
+            Dpi: dpi,
+            IncludeBleed: includeBleed,
+            IncludeCropMarks: includeCropMarks,
+            IncludeRegistrationMarks: includeRegistrationMarks,
+            IncludeCutContour: includeCutContour,
+            ClearColor: clearColor,
+            PxPerMm: (float)DomainMath.PixelsPerMm(dpi),
+            TotalWidthPx: totalWidthPx,
+            TotalHeightPx: totalHeightPx,
+            StrideBytes: totalStrideBytes,
+            RgbaBuffer: fullRgba);
 
         if (!RequiresTiledRender(totalWidthPx, totalHeightPx, maxSingleSurfaceEdgePx))
         {
-            RenderSingleSurface(
-                renderer,
-                page,
-                dpi,
-                includeBleed,
-                includeCropMarks,
-                includeRegistrationMarks,
-                includeCutContour,
-                clearColor,
-                totalWidthPx,
-                totalHeightPx,
-                pxPerMm,
-                totalStrideBytes,
-                fullRgba);
+            RenderSingleSurface(context);
             return fullRgba;
         }
 
-        RenderTiledSurfaces(
-            renderer,
-            page,
-            dpi,
-            includeBleed,
-            includeCropMarks,
-            includeRegistrationMarks,
-            includeCutContour,
-            clearColor,
-            totalWidthPx,
-            totalHeightPx,
-            tileSizePx,
-            pxPerMm,
-            totalStrideBytes,
-            fullRgba,
-            cancellationToken);
-
+        RenderTiledSurfaces(context, tileSizePx, cancellationToken);
         return fullRgba;
     }
 
-    private static void RenderSingleSurface(
-        SceneRenderer renderer,
-        PageModel page,
-        double dpi,
-        bool includeBleed,
-        bool includeCropMarks,
-        bool includeRegistrationMarks,
-        bool includeCutContour,
-        SKColor clearColor,
-        int totalWidthPx,
-        int totalHeightPx,
-        float pxPerMm,
-        int totalStrideBytes,
-        byte[] fullRgba)
+    private readonly record struct RenderContext(
+        SceneRenderer Renderer,
+        PageModel Page,
+        double Dpi,
+        bool IncludeBleed,
+        bool IncludeCropMarks,
+        bool IncludeRegistrationMarks,
+        bool IncludeCutContour,
+        SKColor ClearColor,
+        float PxPerMm,
+        int TotalWidthPx,
+        int TotalHeightPx,
+        int StrideBytes,
+        byte[] RgbaBuffer);
+
+    private readonly record struct TileRegion(int X, int Y, int Width, int Height);
+
+    private static void RenderSingleSurface(RenderContext context)
     {
-        var surfaceInfo = new SKImageInfo(totalWidthPx, totalHeightPx, SKColorType.Rgba8888, SKAlphaType.Premul);
+        var surfaceInfo = new SKImageInfo(context.TotalWidthPx, context.TotalHeightPx, SKColorType.Rgba8888, SKAlphaType.Premul);
         using SKSurface surface = SKSurface.Create(surfaceInfo)
-            ?? throw new InvalidOperationException($"Unable to allocate SKSurface ({totalWidthPx}x{totalHeightPx}).");
+            ?? throw new InvalidOperationException($"Unable to allocate SKSurface ({context.TotalWidthPx}x{context.TotalHeightPx}).");
 
         SKCanvas canvas = surface.Canvas;
         int saveCount = canvas.Save();
         try
         {
-            canvas.Clear(clearColor);
-            canvas.Scale(pxPerMm, pxPerMm);
+            canvas.Clear(context.ClearColor);
+            canvas.Scale(context.PxPerMm, context.PxPerMm);
             RenderPageWithMarksOnMmCanvas(
                 canvas,
-                renderer,
-                page,
-                dpi,
-                includeBleed,
-                includeCropMarks,
-                includeRegistrationMarks,
-                includeCutContour);
+                context.Renderer,
+                context.Page,
+                context.Dpi,
+                context.IncludeBleed,
+                context.IncludeCropMarks,
+                context.IncludeRegistrationMarks,
+                context.IncludeCutContour);
             canvas.Flush();
         }
         finally
@@ -226,11 +214,11 @@ public static class TiledRasterRenderer
             canvas.RestoreToCount(saveCount);
         }
 
-        var readInfo = new SKImageInfo(totalWidthPx, totalHeightPx, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-        GCHandle handle = GCHandle.Alloc(fullRgba, GCHandleType.Pinned);
+        var readInfo = new SKImageInfo(context.TotalWidthPx, context.TotalHeightPx, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        GCHandle handle = GCHandle.Alloc(context.RgbaBuffer, GCHandleType.Pinned);
         try
         {
-            if (!surface.ReadPixels(readInfo, handle.AddrOfPinnedObject(), totalStrideBytes, 0, 0))
+            if (!surface.ReadPixels(readInfo, handle.AddrOfPinnedObject(), context.StrideBytes, 0, 0))
             {
                 throw new InvalidOperationException("Failed to read pixels from SKSurface.");
             }
@@ -242,24 +230,12 @@ public static class TiledRasterRenderer
     }
 
     private static void RenderTiledSurfaces(
-        SceneRenderer renderer,
-        PageModel page,
-        double dpi,
-        bool includeBleed,
-        bool includeCropMarks,
-        bool includeRegistrationMarks,
-        bool includeCutContour,
-        SKColor clearColor,
-        int totalWidthPx,
-        int totalHeightPx,
+        RenderContext context,
         int tileSizePx,
-        float pxPerMm,
-        int totalStrideBytes,
-        byte[] fullRgba,
         CancellationToken cancellationToken)
     {
-        int surfaceWidth = Math.Min(tileSizePx, totalWidthPx);
-        int surfaceHeight = Math.Min(tileSizePx, totalHeightPx);
+        int surfaceWidth = Math.Min(tileSizePx, context.TotalWidthPx);
+        int surfaceHeight = Math.Min(tileSizePx, context.TotalHeightPx);
         var surfaceInfo = new SKImageInfo(surfaceWidth, surfaceHeight, SKColorType.Rgba8888, SKAlphaType.Premul);
 
         using SKSurface tileSurface = SKSurface.Create(surfaceInfo)
@@ -272,55 +248,70 @@ public static class TiledRasterRenderer
             nint tilePtr = tileHandle.AddrOfPinnedObject();
             SKCanvas tileCanvas = tileSurface.Canvas;
 
-            for (int tileY = 0; tileY < totalHeightPx; tileY += tileSizePx)
+            for (int tileY = 0; tileY < context.TotalHeightPx; tileY += tileSizePx)
             {
-                int tileH = Math.Min(tileSizePx, totalHeightPx - tileY);
-                for (int tileX = 0; tileX < totalWidthPx; tileX += tileSizePx)
+                int tileH = Math.Min(tileSizePx, context.TotalHeightPx - tileY);
+                for (int tileX = 0; tileX < context.TotalWidthPx; tileX += tileSizePx)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    int tileW = Math.Min(tileSizePx, totalWidthPx - tileX);
-                    int tileSave = tileCanvas.Save();
-                    try
-                    {
-                        tileCanvas.Clear(clearColor);
-                        tileCanvas.Translate(-tileX, -tileY);
-                        tileCanvas.Scale(pxPerMm, pxPerMm);
-                        RenderPageWithMarksOnMmCanvas(
-                            tileCanvas,
-                            renderer,
-                            page,
-                            dpi,
-                            includeBleed,
-                            includeCropMarks,
-                            includeRegistrationMarks,
-                            includeCutContour);
-                        tileCanvas.Flush();
-                    }
-                    finally
-                    {
-                        tileCanvas.RestoreToCount(tileSave);
-                    }
-
-                    var tileReadInfo = new SKImageInfo(tileW, tileH, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-                    int tileRowBytes = tileW * 4;
-                    if (!tileSurface.ReadPixels(tileReadInfo, tilePtr, tileRowBytes, 0, 0))
-                    {
-                        throw new InvalidOperationException($"Failed to read pixels from tile SKSurface ({tileW}x{tileH} at {tileX},{tileY}).");
-                    }
-
-                    for (int y = 0; y < tileH; y++)
-                    {
-                        int srcOffset = y * tileRowBytes;
-                        int dstOffset = ((tileY + y) * totalStrideBytes) + (tileX * 4);
-                        tileBuffer.AsSpan(srcOffset, tileRowBytes).CopyTo(fullRgba.AsSpan(dstOffset, tileRowBytes));
-                    }
+                    int tileW = Math.Min(tileSizePx, context.TotalWidthPx - tileX);
+                    var tile = new TileRegion(tileX, tileY, tileW, tileH);
+                    RenderTile(context, tileCanvas, tile);
+                    CopyTileToBuffer(tileSurface, tileBuffer, tilePtr, context, tile);
                 }
             }
         }
         finally
         {
             tileHandle.Free();
+        }
+    }
+
+    private static void RenderTile(RenderContext context, SKCanvas tileCanvas, TileRegion tile)
+    {
+        int tileSave = tileCanvas.Save();
+        try
+        {
+            tileCanvas.Clear(context.ClearColor);
+            tileCanvas.Translate(-tile.X, -tile.Y);
+            tileCanvas.Scale(context.PxPerMm, context.PxPerMm);
+            RenderPageWithMarksOnMmCanvas(
+                tileCanvas,
+                context.Renderer,
+                context.Page,
+                context.Dpi,
+                context.IncludeBleed,
+                context.IncludeCropMarks,
+                context.IncludeRegistrationMarks,
+                context.IncludeCutContour);
+            tileCanvas.Flush();
+        }
+        finally
+        {
+            tileCanvas.RestoreToCount(tileSave);
+        }
+    }
+
+    private static void CopyTileToBuffer(
+        SKSurface tileSurface,
+        byte[] tileBuffer,
+        nint tilePtr,
+        RenderContext context,
+        TileRegion tile)
+    {
+        var tileReadInfo = new SKImageInfo(tile.Width, tile.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+        int tileRowBytes = tile.Width * 4;
+        if (!tileSurface.ReadPixels(tileReadInfo, tilePtr, tileRowBytes, 0, 0))
+        {
+            throw new InvalidOperationException($"Failed to read pixels from tile SKSurface ({tile.Width}x{tile.Height} at {tile.X},{tile.Y}).");
+        }
+
+        for (int y = 0; y < tile.Height; y++)
+        {
+            int srcOffset = y * tileRowBytes;
+            int dstOffset = ((tile.Y + y) * context.StrideBytes) + (tile.X * 4);
+            tileBuffer.AsSpan(srcOffset, tileRowBytes).CopyTo(context.RgbaBuffer.AsSpan(dstOffset, tileRowBytes));
         }
     }
 }

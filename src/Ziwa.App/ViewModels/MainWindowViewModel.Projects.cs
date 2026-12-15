@@ -162,7 +162,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         if (string.IsNullOrWhiteSpace(trimmed))
         {
             EditableDocumentTitle = Document.Title;
-            StatusMessage = "لا يمكن ترك اسم المشروع فارغاً";
+            StatusMessage = "اسم المشروع فارغ";
             return;
         }
 
@@ -177,7 +177,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         }
 
         _session.ApplyCommand("إعادة تسمية المشروع", doc => doc with { Title = trimmed });
-        StatusMessage = $"تمت إعادة تسمية المشروع إلى: {trimmed}";
+        StatusMessage = $"أُعيدت التسمية: {trimmed}";
     }
 
     [RelayCommand]
@@ -269,6 +269,7 @@ public sealed partial class MainWindowViewModel : IDisposable
     public void Dispose()
     {
         _session.SessionChanged -= OnSessionChanged;
+        _session.TransientPreviewChanged -= OnTransientPreviewChanged;
         _projects.Changed -= OnProjectsChanged;
         _stickerPreviewBitmap?.Dispose();
         _stickerPreviewBitmap = null;
@@ -276,5 +277,6 @@ public sealed partial class MainWindowViewModel : IDisposable
         DisposeScannerResources();
         DisposeAccountResources();
         DisposePhoneBridgeResources();
+        DisposePrintExportResources();
     }
 }

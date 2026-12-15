@@ -43,6 +43,18 @@ public sealed class CanvasRulerControl : Control
 
     private static readonly double[] StepCandidatesMm = [1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0];
 
+    private IBrush? _cachedTickBrush;
+    private IBrush? _cachedOriginBrush;
+    private FontFamily? _cachedFontFamily;
+    private SolidColorBrush? _majorTickBrush;
+    private SolidColorBrush? _selectionBandBrush;
+    private Pen? _majorTickPen;
+    private Pen? _minorTickPen;
+    private Pen? _originPen;
+    private Pen? _trackerPen;
+    private Typeface _cachedTypeface;
+    private readonly Dictionary<(int Value, bool IsOrigin), FormattedText> _labelCache = new();
+
     static CanvasRulerControl()
     {
         AffectsRender<CanvasRulerControl>(
@@ -136,6 +148,8 @@ public sealed class CanvasRulerControl : Control
         IBrush tickBrush = TickBrush ?? Brushes.Gray;
         IBrush highlightBrush = PaperHighlightBrush ?? Brushes.Transparent;
         IBrush originBrush = OriginBrush ?? tickBrush;
+        FontFamily fontFamily = GetValue(TextBlock.FontFamilyProperty);
+        EnsureCachedResources(tickBrush, originBrush, fontFamily);
 
         context.FillRectangle(bgBrush, new Rect(0, 0, Bounds.Width, Bounds.Height));
 
@@ -155,10 +169,7 @@ public sealed class CanvasRulerControl : Control
         double clampedEnd = Math.Min(controlSpanDip, paperEndDip);
         if (clampedEnd > clampedStart)
         {
-            Rect highlightRect = isHorizontal
-                ? new Rect(clampedStart, 0, clampedEnd - clampedStart, Bounds.Height)
-                : new Rect(0, clampedStart, Bounds.Width, clampedEnd - clampedStart);
-            context.FillRectangle(highlightBrush, highlightRect);
+            context.FillRectangle(highlightBrush, CreateSpanRect(isHorizontal, clampedStart, clampedEnd - clampedStart));
         }
 
         if (SelectionStartMm is { } selStartMm &&
@@ -169,14 +180,7 @@ public sealed class CanvasRulerControl : Control
             double selEndDip = Math.Min(controlSpanDip, panDip + (selEndMm * scale));
             if (selEndDip > selStartDip)
             {
-                Color accentColor = originBrush is ISolidColorBrush solidOrigin
-                    ? solidOrigin.Color
-                    : Colors.DodgerBlue;
-                var bandBrush = new SolidColorBrush(Color.FromArgb(40, accentColor.R, accentColor.G, accentColor.B));
-                Rect bandRect = isHorizontal
-                    ? new Rect(selStartDip, 0, selEndDip - selStartDip, Bounds.Height)
-                    : new Rect(0, selStartDip, Bounds.Width, selEndDip - selStartDip);
-                context.FillRectangle(bandBrush, bandRect);
+                context.FillRectangle(_selectionBandBrush!, CreateSpanRect(isHorizontal, selStartDip, selEndDip - selStartDip));
 
                 Rect edgeStrip = isHorizontal
                     ? new Rect(selStartDip, Bounds.Height - 2.0, selEndDip - selStartDip, 2.0)
@@ -190,10 +194,6 @@ public sealed class CanvasRulerControl : Control
         double minMm = Math.Floor((-panDip) / scale / majorStepMm) * majorStepMm;
         double maxMm = Math.Ceiling((controlSpanDip - panDip) / scale / majorStepMm) * majorStepMm;
 
-        var tickPen = new Pen(tickBrush, 1.0);
-        var originPen = new Pen(originBrush, 1.5);
-        var typeface = new Typeface(GetValue(TextBlock.FontFamilyProperty));
-
         for (double mm = minMm; mm <= maxMm; mm += minorStepMm)
         {
             double posDip = panDip + (mm * scale);
@@ -206,17 +206,16 @@ public sealed class CanvasRulerControl : Control
             bool isMajor = Math.Abs(mm - snappedMajor) < (minorStepMm * 0.15);
             bool isOriginOrEnd = Math.Abs(mm) < 0.05 || Math.Abs(mm - PageLengthMm) < 0.05;
 
-            double tickLen = isMajor ? 10.0 : 4.5;
-            Pen pen = isOriginOrEnd ? originPen : tickPen;
+            double tickLen = isOriginOrEnd ? 11.0 : (isMajor ? 8.5 : 4.0);
+            Pen pen = isOriginOrEnd ? _originPen! : (isMajor ? _majorTickPen! : _minorTickPen!);
 
             if (isHorizontal)
             {
                 context.DrawLine(pen, new Point(posDip, Bounds.Height - tickLen), new Point(posDip, Bounds.Height));
                 if (isMajor && posDip >= 12.0 && posDip <= controlSpanDip - 22.0)
                 {
-                    string label = ((int)Math.Round(snappedMajor)).ToString(CultureInfo.InvariantCulture);
-                    var ft = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 9.5, isOriginOrEnd ? originBrush : tickBrush);
-                    context.DrawText(ft, new Point(posDip + 2.0, 1.0));
+                    FormattedText ft = GetOrCreateLabel((int)Math.Round(snappedMajor), isOriginOrEnd, originBrush);
+                    context.DrawText(ft, new Point(posDip + 2.5, 1.5));
                 }
             }
             else
@@ -224,9 +223,8 @@ public sealed class CanvasRulerControl : Control
                 context.DrawLine(pen, new Point(Bounds.Width - tickLen, posDip), new Point(Bounds.Width, posDip));
                 if (isMajor && posDip >= 12.0 && posDip <= controlSpanDip - 14.0)
                 {
-                    string label = ((int)Math.Round(snappedMajor)).ToString(CultureInfo.InvariantCulture);
-                    var ft = new FormattedText(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, 9.5, isOriginOrEnd ? originBrush : tickBrush);
-                    context.DrawText(ft, new Point(2.0, posDip + 1.0));
+                    FormattedText ft = GetOrCreateLabel((int)Math.Round(snappedMajor), isOriginOrEnd, originBrush);
+                    context.DrawText(ft, new Point(2.0, posDip + 1.5));
                 }
             }
         }
@@ -236,37 +234,114 @@ public sealed class CanvasRulerControl : Control
             double ptrDip = panDip + (ptrMm * scale);
             if (ptrDip >= 0.0 && ptrDip <= controlSpanDip)
             {
-                var trackerPen = new Pen(originBrush, 1.25);
-                if (isHorizontal)
-                {
-                    context.DrawLine(trackerPen, new Point(ptrDip, 0), new Point(ptrDip, Bounds.Height));
-                    var notch = new StreamGeometry();
-                    using (StreamGeometryContext g = notch.Open())
-                    {
-                        g.BeginFigure(new Point(ptrDip - 3.5, Bounds.Height), true);
-                        g.LineTo(new Point(ptrDip + 3.5, Bounds.Height));
-                        g.LineTo(new Point(ptrDip, Bounds.Height - 4.5));
-                        g.EndFigure(true);
-                    }
-
-                    context.DrawGeometry(originBrush, null, notch);
-                }
-                else
-                {
-                    context.DrawLine(trackerPen, new Point(0, ptrDip), new Point(Bounds.Width, ptrDip));
-                    var notch = new StreamGeometry();
-                    using (StreamGeometryContext g = notch.Open())
-                    {
-                        g.BeginFigure(new Point(Bounds.Width, ptrDip - 3.5), true);
-                        g.LineTo(new Point(Bounds.Width, ptrDip + 3.5));
-                        g.LineTo(new Point(Bounds.Width - 4.5, ptrDip));
-                        g.EndFigure(true);
-                    }
-
-                    context.DrawGeometry(originBrush, null, notch);
-                }
+                DrawPointerTracker(context, isHorizontal, ptrDip, originBrush);
             }
         }
+    }
+
+    private Rect CreateSpanRect(bool isHorizontal, double startDip, double lengthDip) =>
+        isHorizontal
+            ? new Rect(startDip, 0, lengthDip, Bounds.Height)
+            : new Rect(0, startDip, Bounds.Width, lengthDip);
+
+    private void DrawPointerTracker(DrawingContext context, bool isHorizontal, double ptrDip, IBrush originBrush)
+    {
+        if (isHorizontal)
+        {
+            context.DrawLine(_trackerPen!, new Point(ptrDip, 0), new Point(ptrDip, Bounds.Height));
+        }
+        else
+        {
+            context.DrawLine(_trackerPen!, new Point(0, ptrDip), new Point(Bounds.Width, ptrDip));
+        }
+
+        context.DrawGeometry(originBrush, null, CreateTrackerNotch(isHorizontal, ptrDip));
+    }
+
+    private StreamGeometry CreateTrackerNotch(bool isHorizontal, double ptrDip)
+    {
+        var notch = new StreamGeometry();
+        using (StreamGeometryContext g = notch.Open())
+        {
+            g.BeginFigure(
+                isHorizontal
+                    ? new Point(ptrDip - 3.5, Bounds.Height)
+                    : new Point(Bounds.Width, ptrDip - 3.5),
+                true);
+            g.LineTo(
+                isHorizontal
+                    ? new Point(ptrDip + 3.5, Bounds.Height)
+                    : new Point(Bounds.Width, ptrDip + 3.5));
+            g.LineTo(
+                isHorizontal
+                    ? new Point(ptrDip, Bounds.Height - 4.5)
+                    : new Point(Bounds.Width - 4.5, ptrDip));
+            g.EndFigure(true);
+        }
+
+        return notch;
+    }
+
+    private void EnsureCachedResources(IBrush tickBrush, IBrush originBrush, FontFamily fontFamily)
+    {
+        bool tickChanged = !ReferenceEquals(_cachedTickBrush, tickBrush);
+        bool originChanged = !ReferenceEquals(_cachedOriginBrush, originBrush);
+        bool fontChanged = !Equals(_cachedFontFamily, fontFamily);
+        if (!tickChanged && !originChanged && !fontChanged)
+        {
+            return;
+        }
+
+        if (tickChanged)
+        {
+            _cachedTickBrush = tickBrush;
+            Color baseTickColor = tickBrush is ISolidColorBrush solidTick ? solidTick.Color : Colors.Gray;
+            _majorTickBrush = new SolidColorBrush(Color.FromArgb(190, baseTickColor.R, baseTickColor.G, baseTickColor.B));
+            var minorTickBrush = new SolidColorBrush(Color.FromArgb(95, baseTickColor.R, baseTickColor.G, baseTickColor.B));
+            _majorTickPen = new Pen(_majorTickBrush, 1.0);
+            _minorTickPen = new Pen(minorTickBrush, 0.75);
+        }
+
+        if (originChanged)
+        {
+            _cachedOriginBrush = originBrush;
+            Color accentColor = originBrush is ISolidColorBrush solidOrigin ? solidOrigin.Color : Colors.DodgerBlue;
+            _selectionBandBrush = new SolidColorBrush(Color.FromArgb(30, accentColor.R, accentColor.G, accentColor.B));
+            _originPen = new Pen(originBrush, 1.5);
+            _trackerPen = new Pen(originBrush, 1.25);
+        }
+
+        if (fontChanged)
+        {
+            _cachedFontFamily = fontFamily;
+            _cachedTypeface = new Typeface(fontFamily);
+        }
+
+        _labelCache.Clear();
+    }
+
+    private FormattedText GetOrCreateLabel(int mmValue, bool isOrigin, IBrush originBrush)
+    {
+        var key = (mmValue, isOrigin);
+        if (_labelCache.TryGetValue(key, out FormattedText? cached))
+        {
+            return cached;
+        }
+
+        if (_labelCache.Count >= 256)
+        {
+            _labelCache.Clear();
+        }
+
+        var ft = new FormattedText(
+            mmValue.ToString(CultureInfo.InvariantCulture),
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            _cachedTypeface,
+            9.0,
+            isOrigin ? originBrush : _majorTickBrush!);
+        _labelCache[key] = ft;
+        return ft;
     }
 
     private static double ChooseMajorStepMm(double dipPerMm)

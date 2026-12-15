@@ -140,4 +140,34 @@ public sealed class DocumentSessionAndCommandRegistryTests
         Assert.True(await registry.TryExecuteShortcutAsync("ctrl + shift + g"));
         Assert.Equal(1, count);
     }
+
+    [Fact]
+    public void UpdateTransientPreview_FiresLightweightEventWithoutHeavySessionChanged()
+    {
+        var session = new DocumentSession(CreateDoc());
+        SceneNode target = session.CommittedDocument.ActivePage.Nodes[0];
+        int sessionChangedCount = 0;
+        int transientChangedCount = 0;
+
+        session.SessionChanged += () => sessionChangedCount++;
+        session.TransientPreviewChanged += () => transientChangedCount++;
+
+        session.BeginInteraction("سحب سريع");
+        Assert.Equal(1, sessionChangedCount);
+        Assert.Equal(0, transientChangedCount);
+
+        HashSet<NodeId> selected = [target.Id];
+        for (int i = 1; i <= 25; i++)
+        {
+            double delta = i * 0.5;
+            session.UpdateTransientPreview(_ =>
+                FreeformSceneOperations.TranslateNodes(session.CommittedDocument, selected, delta, delta));
+        }
+
+        Assert.Equal(1, sessionChangedCount);
+        Assert.Equal(25, transientChangedCount);
+
+        Assert.True(session.CommitInteraction());
+        Assert.Equal(2, sessionChangedCount);
+    }
 }

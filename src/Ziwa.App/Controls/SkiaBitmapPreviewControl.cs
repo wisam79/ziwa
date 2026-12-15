@@ -46,9 +46,7 @@ public sealed class SkiaBitmapPreviewControl : Control
             return;
         }
 
-        SKColor bg = PasteboardBrush is ISolidColorBrush solid
-            ? new SKColor(solid.Color.R, solid.Color.G, solid.Color.B, solid.Color.A)
-            : new SKColor(22, 22, 24, 255);
+        SKColor bg = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(22, 22, 24, 255));
 
         SKBitmap? bmp = PreviewBitmap;
         SKImage? snapshot = bmp is not null && bmp.Handle != IntPtr.Zero ? SKImage.FromBitmap(bmp) : null;
@@ -72,51 +70,50 @@ public sealed class SkiaBitmapPreviewControl : Control
 
             using ISkiaSharpApiLease lease = leaseFeature.Lease();
             SKCanvas canvas = lease.SkCanvas;
-
-            var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
-            using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = bgColor };
-            canvas.DrawRect(viewport, bgPaint);
-
-            if (image is null || image.Width <= 0 || image.Height <= 0)
+            int save = canvas.Save();
+            try
             {
-                return;
+                var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
+                using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = bgColor };
+                canvas.DrawRect(viewport, bgPaint);
+
+                if (image is null || image.Width <= 0 || image.Height <= 0)
+                {
+                    return;
+                }
+
+                SKRect dest = FittedImageRect.Compute(Bounds.Width, Bounds.Height, image.Width, image.Height);
+
+                using (SKImageFilter? blur = SKImageFilter.CreateBlur(5f, 5f))
+                using (var shadowPaint = new SKPaint
+                {
+                    Style = SKPaintStyle.Fill,
+                    Color = new SKColor(0, 0, 0, 44),
+                    ImageFilter = blur,
+                    IsAntialias = true,
+                })
+                {
+                    var shadowRect = dest;
+                    shadowRect.Offset(0f, 2f);
+                    canvas.DrawRect(shadowRect, shadowPaint);
+                }
+
+                using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
+                canvas.DrawImage(image, dest, paint);
+
+                using var borderPaint = new SKPaint
+                {
+                    Style = SKPaintStyle.Stroke,
+                    Color = new SKColor(148, 163, 184, 72),
+                    StrokeWidth = 1f,
+                    IsAntialias = false,
+                };
+                canvas.DrawRect(dest, borderPaint);
             }
-
-            const float pad = 16f;
-            float availW = Math.Max(1f, (float)Bounds.Width - (pad * 2f));
-            float availH = Math.Max(1f, (float)Bounds.Height - (pad * 2f));
-            float scale = Math.Min(availW / image.Width, availH / image.Height);
-            float drawW = image.Width * scale;
-            float drawH = image.Height * scale;
-            float left = ((float)Bounds.Width - drawW) * 0.5f;
-            float top = ((float)Bounds.Height - drawH) * 0.5f;
-            var dest = SKRect.Create(left, top, drawW, drawH);
-
-            using (SKImageFilter? blur = SKImageFilter.CreateBlur(5f, 5f))
-            using (var shadowPaint = new SKPaint
+            finally
             {
-                Style = SKPaintStyle.Fill,
-                Color = new SKColor(0, 0, 0, 44),
-                ImageFilter = blur,
-                IsAntialias = true,
-            })
-            {
-                var shadowRect = dest;
-                shadowRect.Offset(0f, 2f);
-                canvas.DrawRect(shadowRect, shadowPaint);
+                canvas.RestoreToCount(save);
             }
-
-            using var paint = new SKPaint { IsAntialias = true, FilterQuality = SKFilterQuality.High };
-            canvas.DrawImage(image, dest, paint);
-
-            using var borderPaint = new SKPaint
-            {
-                Style = SKPaintStyle.Stroke,
-                Color = new SKColor(148, 163, 184, 72),
-                StrokeWidth = 1f,
-                IsAntialias = false,
-            };
-            canvas.DrawRect(dest, borderPaint);
         }
     }
 }

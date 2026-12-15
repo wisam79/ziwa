@@ -33,7 +33,7 @@ public sealed partial class MainWindowViewModel
     private AppUpdateInfo? _availableUpdateInfo;
 
     [ObservableProperty]
-    private string _updateStatusMessage = "اضغط «التحقق من التحديثات» لفحص أحدث إصدار متاح.";
+    private string _updateStatusMessage = "اضغط «التحقق من التحديثات»";
 
     public bool IsUpdateIdle => !IsUpdateBusy;
     public bool HasAvailableUpdate => AvailableUpdateInfo is { HasUpdate: true };
@@ -45,7 +45,7 @@ public sealed partial class MainWindowViewModel
     public bool HasUpdateReleaseNotes => !string.IsNullOrWhiteSpace(UpdateReleaseNotesText);
     public string UpdateChecksumPreviewText => AvailableUpdateInfo is { ExpectedSha256.Length: > 0 } info
         ? info.ExpectedSha256
-        : "غير منشورة (سيتم الرفض تلقائياً - Fail-Closed)";
+        : "غير منشورة — Fail-Closed";
 
     private void InitializeDiagnosticsAndUpdateIntegration(
         IStructuredAppLogger? appLogger,
@@ -132,7 +132,7 @@ public sealed partial class MainWindowViewModel
         IsUpdateBusy = true;
         _verifiedDownloadResult = null;
         UpdateDownloadPercent = 0;
-        UpdateStatusMessage = "جارٍ التحقق من وجود تحديثات...";
+        UpdateStatusMessage = "جارٍ التحقق من التحديثات...";
 
         try
         {
@@ -145,7 +145,7 @@ public sealed partial class MainWindowViewModel
         }
         catch (OperationCanceledException)
         {
-            UpdateStatusMessage = "تم إلغاء التحقق من التحديثات";
+            UpdateStatusMessage = "أُلغي التحقق من التحديثات";
         }
         catch (Exception ex)
         {
@@ -174,7 +174,7 @@ public sealed partial class MainWindowViewModel
         IsUpdateBusy = true;
         _verifiedDownloadResult = null;
         UpdateDownloadPercent = 0;
-        UpdateStatusMessage = "جارٍ تنزيل التحديث والتحقق من بصمة SHA-256...";
+        UpdateStatusMessage = "جارٍ تنزيل التحديث والتحقق...";
 
         try
         {
@@ -185,7 +185,7 @@ public sealed partial class MainWindowViewModel
                 linkedCts.Token);
             _verifiedDownloadResult = verified;
             UpdateDownloadPercent = 100;
-            UpdateStatusMessage = $"تم التحقق من سلامة حزمة التحديث ({verified.ActualSha256[..12]}…). جاهز للتثبيت.";
+            UpdateStatusMessage = $"حزمة سليمة ({verified.ActualSha256[..12]}…) — جاهز";
             StatusMessage = UpdateStatusMessage;
             ShowToast("التحديثات", UpdateStatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
         }
@@ -274,14 +274,14 @@ public sealed partial class MainWindowViewModel
 
         if (imagePaths.Count == 0)
         {
-            StatusMessage = "تم تجاهل الملفات المسحوبة: يُقبل سحب الصور الصالحة (PNG / JPEG / WebP / BMP) أو مشروع .ziwa فقط";
+            StatusMessage = "تم تجاهل الملفات المسحوبة";
             _appLogger?.LogWarning("DragDrop", "Rejected dropped non-image files");
             return;
         }
 
         if (_imageImporter is null)
         {
-            StatusMessage = "خدمة استيراد الصور غير مهيأة";
+            StatusMessage = "الاستيراد غير مهيأ";
             return;
         }
 
@@ -310,7 +310,7 @@ public sealed partial class MainWindowViewModel
             _session.ApplyCommand("تعبئة الشكل بالصورة المسحوبة", doc =>
                 FreeformSceneOperations.ApplyImageFillToShape(doc, shapeId, imported[0].Id));
             _session.SetSelection([shapeId]);
-            StatusMessage = "تم إدراج الصورة داخل الشكل";
+            StatusMessage = "أُدرجت صورة الشكل";
             return;
         }
 
@@ -325,7 +325,7 @@ public sealed partial class MainWindowViewModel
 
         if (dropTarget is { Kind: CanvasDropTargetKind.CollageSlot, SlotId: { } targetSlotId })
         {
-            _session.ApplyCommand("إدراج صور مسحوبة في الكولاج", doc =>
+            _session.ApplyCommand("إدراج صور الكولاج", doc =>
             {
                 ZiwaDocument current = CollageOperations.AssignAssetToSlot(doc, targetSlotId, imported[0].Id);
                 if (imported.Count > 1)
@@ -338,21 +338,21 @@ public sealed partial class MainWindowViewModel
             });
             _session.SelectCollageSlot(targetSlotId);
             StatusMessage = imported.Count == 1
-                ? "تم إدراج الصورة في خانة الكولاج"
-                : $"تم إدراج {imported.Count} صور في شيت الكولاج";
+                ? "أُدرجت صورة الخانة"
+                : $"أُدرجت {imported.Count} صور كولاج";
             return;
         }
 
         if (ActivePage.CollageLayout is not null)
         {
-            _session.ApplyCommand("إدراج صور مسحوبة في الكولاج", doc =>
+            _session.ApplyCommand("إدراج صور الكولاج", doc =>
             {
                 ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, imported.Select(x => x.Id));
                 return CollageOperations.AutoDistributePendingToSlots(enqueued);
             });
             StatusMessage = imported.Count == 1
-                ? "تم إدراج الصورة في شيت الكولاج"
-                : $"تم إدراج {imported.Count} صور في شيت الكولاج";
+                ? "أُدرجت صورة الكولاج"
+                : $"أُدرجت {imported.Count} صور كولاج";
             return;
         }
 
@@ -396,14 +396,14 @@ public sealed partial class MainWindowViewModel
             _session.SetSelection([.. createdIds]);
         }
 
-        StatusMessage = $"تم إدراج {imported.Count} صورة مسحوبة في مساحة العمل";
+        StatusMessage = $"أُدرجت {imported.Count} صورة مسحوبة";
     }
 
     private async Task ExportSupportLogsCoreAsync(CancellationToken ct)
     {
         if (_appLogger is null || _dialogs is null)
         {
-            StatusMessage = "خدمة سجلات الدعم غير مهيأة";
+            StatusMessage = "خدمة السجلات غير مهيأة";
             return;
         }
 
@@ -416,16 +416,16 @@ public sealed partial class MainWindowViewModel
         try
         {
             string exportedPath = await _appLogger.ExportSanitizedSupportLogsAsync(destZipPath, ct);
-            StatusMessage = $"تم تصدير سجلات الدعم المنقّاة بنجاح إلى {Path.GetFileName(exportedPath)}";
+            StatusMessage = $"صُدّرت السجلات: {Path.GetFileName(exportedPath)}";
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "تم إلغاء تصدير سجلات الدعم الفني";
+            StatusMessage = "أُلغي تصدير السجلات";
         }
         catch (Exception ex)
         {
             _appLogger.LogError("Diagnostics", "Failed exporting support logs", ex);
-            StatusMessage = $"تعذر تصدير سجلات الدعم الفني: {ex.Message}";
+            StatusMessage = $"تعذر تصدير السجلات: {ex.Message}";
         }
     }
 

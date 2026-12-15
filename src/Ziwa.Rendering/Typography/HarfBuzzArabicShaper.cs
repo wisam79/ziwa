@@ -21,7 +21,23 @@ public sealed record ShapedLineResult(
 
 public sealed class HarfBuzzArabicShaper
 {
+    private const int MaxShapeCacheEntries = 512;
+
+    private readonly record struct ShapeCacheKey(
+        string Line,
+        string FontFamily,
+        int FontWeight,
+        long FontSizeMmScaled,
+        TextDirectionMode DirectionMode,
+        long LetterSpacingScaled,
+        bool AreaText);
+
+    private sealed record ShapeCacheEntry(ShapeCacheKey Key, ShapedLineResult Value);
+
     private readonly FontRegistry _fontRegistry;
+    private readonly Lock _shapeCacheLock = new();
+    private readonly Dictionary<ShapeCacheKey, LinkedListNode<ShapeCacheEntry>> _shapeCache = new();
+    private readonly LinkedList<ShapeCacheEntry> _shapeLru = new();
 
     public HarfBuzzArabicShaper(FontRegistry fontRegistry)
     {
@@ -38,6 +54,87 @@ public sealed class HarfBuzzArabicShaper
         ShapeLine(line, fontFamily, fontWeight, fontSizeMm, directionMode, letterSpacingEm, areaText: false);
 
     internal ShapedLineResult ShapeLine(
+        string line,
+        string fontFamily,
+        int fontWeight,
+        double fontSizeMm,
+        TextDirectionMode directionMode,
+        double letterSpacingEm,
+        bool areaText)
+    {
+        var cacheKey = new ShapeCacheKey(
+            line,
+            fontFamily,
+            fontWeight,
+            (long)Math.Round(fontSizeMm * 10000.0),
+            directionMode,
+            (long)Math.Round(letterSpacingEm * 10000.0),
+            areaText);
+
+        if (TryGetCachedShape(cacheKey, out ShapedLineResult? cached))
+        {
+            return cached!;
+        }
+
+        ShapedLineResult computed = ShapeLineCore(
+            line,
+            fontFamily,
+            fontWeight,
+            fontSizeMm,
+            directionMode,
+            letterSpacingEm,
+            areaText);
+
+        // Cache lines up to 512 chars to avoid bloating memory with huge pasted paragraphs.
+        if (line.Length <= 512)
+        {
+            return StoreCachedShape(cacheKey, computed);
+        }
+
+        return computed;
+    }
+
+    private bool TryGetCachedShape(ShapeCacheKey cacheKey, out ShapedLineResult? result)
+    {
+        lock (_shapeCacheLock)
+        {
+            if (_shapeCache.TryGetValue(cacheKey, out LinkedListNode<ShapeCacheEntry>? hit))
+            {
+                _shapeLru.Remove(hit);
+                _shapeLru.AddFirst(hit);
+                result = hit.Value.Value;
+                return true;
+            }
+        }
+
+        result = null;
+        return false;
+    }
+
+    private ShapedLineResult StoreCachedShape(ShapeCacheKey cacheKey, ShapedLineResult computed)
+    {
+        lock (_shapeCacheLock)
+        {
+            if (_shapeCache.TryGetValue(cacheKey, out LinkedListNode<ShapeCacheEntry>? existing))
+            {
+                _shapeLru.Remove(existing);
+                _shapeLru.AddFirst(existing);
+                return existing.Value.Value;
+            }
+
+            LinkedListNode<ShapeCacheEntry> node = _shapeLru.AddFirst(new ShapeCacheEntry(cacheKey, computed));
+            _shapeCache[cacheKey] = node;
+            while (_shapeCache.Count > MaxShapeCacheEntries && _shapeLru.Last is { } tail)
+            {
+                _shapeCache.Remove(tail.Value.Key);
+                _shapeLru.RemoveLast();
+            }
+        }
+
+        return computed;
+    }
+
+    private ShapedLineResult ShapeLineCore(
         string line,
         string fontFamily,
         int fontWeight,

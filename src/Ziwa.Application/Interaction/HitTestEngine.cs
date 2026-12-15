@@ -55,26 +55,44 @@ public static class HitTestEngine
             return new SelectionBoundsInfo(default, 0.0, false);
         }
 
-        HashSet<NodeId> idSet = selectedIds.ToHashSet();
-        List<SceneNode> selected = page.Nodes.Where(n => idSet.Contains(n.Id) && n.IsVisible).ToList();
-        if (selected.Count == 0)
+        if (selectedIds.Length == 1)
         {
-            return new SelectionBoundsInfo(default, 0.0, false);
-        }
+            NodeId targetId = selectedIds[0];
+            ImmutableArray<SceneNode> nodes = page.Nodes;
+            for (int i = 0; i < nodes.Length; i++)
+            {
+                SceneNode n = nodes[i];
+                if (n.Id == targetId && n.IsVisible)
+                {
+                    return new SelectionBoundsInfo(n.BoundsMm, n.RotationDeg, true);
+                }
+            }
 
-        if (selected.Count == 1)
-        {
-            SceneNode single = selected[0];
-            return new SelectionBoundsInfo(single.BoundsMm, single.RotationDeg, true);
+            return new SelectionBoundsInfo(default, 0.0, false);
         }
 
         double minX = double.PositiveInfinity;
         double minY = double.PositiveInfinity;
         double maxX = double.NegativeInfinity;
         double maxY = double.NegativeInfinity;
+        int matchCount = 0;
+        SceneNode? singleMatch = null;
 
-        foreach (SceneNode node in selected)
+        ImmutableArray<SceneNode> allNodes = page.Nodes;
+        for (int i = 0; i < allNodes.Length; i++)
         {
+            SceneNode node = allNodes[i];
+            if (!node.IsVisible || !ContainsNodeId(selectedIds, node.Id))
+            {
+                continue;
+            }
+
+            matchCount++;
+            if (matchCount == 1)
+            {
+                singleMatch = node;
+            }
+
             RectMm aabb = ComputeRotatedAabb(node.BoundsMm, node.RotationDeg);
             minX = Math.Min(minX, aabb.X);
             minY = Math.Min(minY, aabb.Y);
@@ -82,7 +100,30 @@ public static class HitTestEngine
             maxY = Math.Max(maxY, aabb.Bottom);
         }
 
+        if (matchCount == 0)
+        {
+            return new SelectionBoundsInfo(default, 0.0, false);
+        }
+
+        if (matchCount == 1 && singleMatch is not null)
+        {
+            return new SelectionBoundsInfo(singleMatch.BoundsMm, singleMatch.RotationDeg, true);
+        }
+
         return new SelectionBoundsInfo(new RectMm(minX, minY, maxX - minX, maxY - minY), 0.0, true);
+    }
+
+    private static bool ContainsNodeId(ImmutableArray<NodeId> ids, NodeId target)
+    {
+        for (int i = 0; i < ids.Length; i++)
+        {
+            if (ids[i] == target)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static HandlePointMm[] GetHandleLocationsMm(
@@ -92,25 +133,13 @@ public static class HitTestEngine
     {
         double cx = bounds.CenterX;
         double cy = bounds.CenterY;
-
-        (TransformHandleKind Kind, double X, double Y)[] local =
-        [
-            (TransformHandleKind.Rotate, cx, bounds.Y - rotateHandleOffsetMm),
-            (TransformHandleKind.TopLeft, bounds.X, bounds.Y),
-            (TransformHandleKind.Top, cx, bounds.Y),
-            (TransformHandleKind.TopRight, bounds.Right, bounds.Y),
-            (TransformHandleKind.Right, bounds.Right, cy),
-            (TransformHandleKind.BottomRight, bounds.Right, bounds.Bottom),
-            (TransformHandleKind.Bottom, cx, bounds.Bottom),
-            (TransformHandleKind.BottomLeft, bounds.X, bounds.Bottom),
-            (TransformHandleKind.Left, bounds.X, cy),
-        ];
-
-        var result = new HandlePointMm[local.Length];
-        for (int i = 0; i < local.Length; i++)
+        var result = new HandlePointMm[HandleOrder.Length];
+        for (int i = 0; i < HandleOrder.Length; i++)
         {
-            (double wx, double wy) = RotatePoint(local[i].X, local[i].Y, cx, cy, rotationDeg);
-            result[i] = new HandlePointMm(local[i].Kind, wx, wy);
+            TransformHandleKind kind = HandleOrder[i];
+            (double lx, double ly) = GetLocalHandlePoint(kind, bounds, rotateHandleOffsetMm);
+            (double wx, double wy) = RotatePoint(lx, ly, cx, cy, rotationDeg);
+            result[i] = new HandlePointMm(kind, wx, wy);
         }
 
         return result;
@@ -124,20 +153,59 @@ public static class HitTestEngine
         double handleToleranceMm,
         double rotateHandleOffsetMm)
     {
-        HandlePointMm[] handles = GetHandleLocationsMm(selectionBounds, rotationDeg, rotateHandleOffsetMm);
+        double cx = selectionBounds.CenterX;
+        double cy = selectionBounds.CenterY;
+        (double lx, double ly) = RotatePoint(xMm, yMm, cx, cy, -rotationDeg);
         double tolSq = handleToleranceMm * handleToleranceMm;
 
-        foreach (HandlePointMm h in handles)
+        for (int i = 0; i < HandleOrder.Length; i++)
         {
-            double dx = xMm - h.XMm;
-            double dy = yMm - h.YMm;
-            if ((dx * dx) + (dy * dy) <= tolSq)
+            TransformHandleKind kind = HandleOrder[i];
+            (double hx, double hy) = GetLocalHandlePoint(kind, selectionBounds, rotateHandleOffsetMm);
+            if (IsWithinSq(lx, ly, hx, hy, tolSq))
             {
-                return h.Kind;
+                return kind;
             }
         }
 
         return TransformHandleKind.None;
+    }
+
+    private static readonly TransformHandleKind[] HandleOrder =
+    [
+        TransformHandleKind.Rotate,
+        TransformHandleKind.TopLeft,
+        TransformHandleKind.Top,
+        TransformHandleKind.TopRight,
+        TransformHandleKind.Right,
+        TransformHandleKind.BottomRight,
+        TransformHandleKind.Bottom,
+        TransformHandleKind.BottomLeft,
+        TransformHandleKind.Left,
+    ];
+
+    private static (double X, double Y) GetLocalHandlePoint(
+        TransformHandleKind kind,
+        RectMm bounds,
+        double rotateHandleOffsetMm) => kind switch
+        {
+            TransformHandleKind.Rotate => (bounds.CenterX, bounds.Y - rotateHandleOffsetMm),
+            TransformHandleKind.TopLeft => (bounds.X, bounds.Y),
+            TransformHandleKind.Top => (bounds.CenterX, bounds.Y),
+            TransformHandleKind.TopRight => (bounds.Right, bounds.Y),
+            TransformHandleKind.Right => (bounds.Right, bounds.CenterY),
+            TransformHandleKind.BottomRight => (bounds.Right, bounds.Bottom),
+            TransformHandleKind.Bottom => (bounds.CenterX, bounds.Bottom),
+            TransformHandleKind.BottomLeft => (bounds.X, bounds.Bottom),
+            TransformHandleKind.Left => (bounds.X, bounds.CenterY),
+            _ => (double.NaN, double.NaN),
+        };
+
+    private static bool IsWithinSq(double x, double y, double hx, double hy, double tolSq)
+    {
+        double dx = x - hx;
+        double dy = y - hy;
+        return ((dx * dx) + (dy * dy)) <= tolSq;
     }
 
     public static ImmutableArray<NodeId> HitTestMarquee(PageModel page, RectMm marqueeMm)

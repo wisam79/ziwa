@@ -1,6 +1,7 @@
 using SkiaSharp;
 using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
+using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Primitives;
 using Ziwa.Domain.Stickers;
 using Ziwa.Rendering.Geometry;
@@ -9,7 +10,8 @@ namespace Ziwa.Rendering.PrePress;
 
 public static class PrintMarksAndCutContourRenderer
 {
-    public const double DefaultMarksMarginMm = 8.0;
+    public const double DefaultMarksMarginMm = PrePressMediaMath.DefaultMarksMarginMm;
+    private const double RotationEpsilon = 0.0001;
 
     public static SKPath BuildSheetCutContourPath(PageModel page)
     {
@@ -190,15 +192,9 @@ public static class PrintMarksAndCutContourRenderer
                 return;
             }
 
-            SKMatrix nextTransform = parentTransform;
-            if (Math.Abs(group.RotationDeg) > 0.0001)
-            {
-                SKMatrix groupRot = SKMatrix.CreateRotationDegrees(
-                    (float)group.RotationDeg,
-                    (float)group.BoundsMm.CenterX,
-                    (float)group.BoundsMm.CenterY);
-                nextTransform = SKMatrix.Concat(parentTransform, groupRot);
-            }
+            SKMatrix nextTransform = HasEffectiveRotation(group)
+                ? SKMatrix.Concat(parentTransform, CreateRotationMatrix(group))
+                : parentTransform;
 
             foreach (SceneNode child in group.Children)
             {
@@ -219,13 +215,9 @@ public static class PrintMarksAndCutContourRenderer
             return;
         }
 
-        if (Math.Abs(node.RotationDeg) > 0.0001)
+        if (HasEffectiveRotation(node))
         {
-            SKMatrix localRot = SKMatrix.CreateRotationDegrees(
-                (float)node.RotationDeg,
-                (float)node.BoundsMm.CenterX,
-                (float)node.BoundsMm.CenterY);
-            contour.Transform(localRot);
+            contour.Transform(CreateRotationMatrix(node));
         }
 
         if (!parentTransform.IsIdentity)
@@ -326,6 +318,15 @@ public static class PrintMarksAndCutContourRenderer
             accumulated.AddPath(contour);
         }
     }
+
+    private static bool HasEffectiveRotation(SceneNode node) =>
+        Math.Abs(node.RotationDeg) > RotationEpsilon;
+
+    private static SKMatrix CreateRotationMatrix(SceneNode node) =>
+        SKMatrix.CreateRotationDegrees(
+            (float)node.RotationDeg,
+            (float)node.BoundsMm.CenterX,
+            (float)node.BoundsMm.CenterY);
 
     private static SKRect ToSkRect(RectMm rect) =>
         SKRect.Create((float)rect.X, (float)rect.Y, (float)rect.Width, (float)rect.Height);

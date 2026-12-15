@@ -103,8 +103,8 @@ public sealed partial class MainWindowViewModel
     public string MaskBrushSoftnessText => $"نعومة الحافة: {MaskBrushSoftness * 100.0:0}%";
     public string MaskEditorBrushSummary =>
         SelectedMaskBrushMode == MaskBrushMode.Erase
-            ? "اسحب لإخفاء أجزاء من الصورة."
-            : "اسحب لاستعادة أجزاء من الصورة الأصلية.";
+            ? "اسحب للإخفاء"
+            : "اسحب للاستعادة";
 
     private void InitializeAiIntegration(
         OfflineAiCoordinator? aiCoordinator,
@@ -144,7 +144,7 @@ public sealed partial class MainWindowViewModel
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("ai.removeBackground"),
-            "عزل الخلفية تلقائياً (أوفلاين)",
+            "عزل الخلفية محلياً",
             "Ctrl+Shift+B",
             "ذكاء اصطناعي",
             () => _aiCoordinator is not null && IsPhotoAiTargetVisible && IsAllAiIdle,
@@ -152,7 +152,7 @@ public sealed partial class MainWindowViewModel
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("ai.editMask"),
-            "تعديل قناع العزل بالفرشاة (قبل/بعد)",
+            "تعديل قناع العزل",
             string.Empty,
             "ذكاء اصطناعي",
             () => _aiCoordinator is not null && _assetStore is not null && IsPhotoAiTargetVisible && IsAllAiIdle,
@@ -160,7 +160,7 @@ public sealed partial class MainWindowViewModel
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("ai.autoFrameFace"),
-            "تأطير الوجه التلقائي لصور الهوية",
+            "تأطير وجه الهوية",
             "Ctrl+Shift+F",
             "ذكاء اصطناعي",
             () => _aiCoordinator is not null && IsPhotoAiTargetVisible && IsAllAiIdle,
@@ -168,7 +168,7 @@ public sealed partial class MainWindowViewModel
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("ai.cloudEnhance"),
-            "ترميم الوجوه ومضاعفة الدقة 2x (سحابي)",
+            "ترميم سحابي 2×",
             "Ctrl+Shift+U",
             "ذكاء اصطناعي",
             () => _cloudAiCoordinator is not null && IsPhotoAiTargetVisible && IsAllAiIdle,
@@ -236,7 +236,7 @@ public sealed partial class MainWindowViewModel
     private void CancelAiOperation()
     {
         _aiCoordinator?.CancelActiveOperation();
-        StatusMessage = "جارٍ إلغاء عملية الذكاء الاصطناعي...";
+        StatusMessage = "جارٍ إلغاء الذكاء الاصطناعي...";
     }
 
     [RelayCommand]
@@ -251,7 +251,7 @@ public sealed partial class MainWindowViewModel
     {
         _aiCoordinator?.CancelActiveOperation();
         _cloudAiCoordinator?.CancelActiveOperation();
-        StatusMessage = "جارٍ إلغاء عملية الذكاء الاصطناعي...";
+        StatusMessage = "جارٍ إلغاء الذكاء الاصطناعي...";
     }
 
     [RelayCommand]
@@ -314,7 +314,7 @@ public sealed partial class MainWindowViewModel
                 _activeMaskSession.AlphaSpan,
                 dirty);
             RefreshMaskEditorBindings();
-            StatusMessage = "تمت إعادة القناع إلى نتيجة العزل التلقائي";
+            StatusMessage = "استُعيد قناع العزل";
         }
     }
 
@@ -334,7 +334,7 @@ public sealed partial class MainWindowViewModel
                 _activeMaskSession.AlphaSpan,
                 dirty);
             RefreshMaskEditorBindings();
-            StatusMessage = "تم عكس مناطق الإظهار والإخفاء في القناع";
+            StatusMessage = "عُكست مناطق القناع";
         }
     }
 
@@ -386,7 +386,7 @@ public sealed partial class MainWindowViewModel
     {
         if (_imageImporter is null || _dialogs is null)
         {
-            StatusMessage = "خدمة استيراد الصور غير مهيأة";
+            StatusMessage = "الاستيراد غير مهيأ";
             return;
         }
 
@@ -401,8 +401,8 @@ public sealed partial class MainWindowViewModel
             try
             {
                 AssetId importedId = await _imageImporter.ImportImageFileAsync(singlePath, ct);
-                _session.ApplyCommand("تعيين صورة في خانة الكولاج", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
-                StatusMessage = "تم إدراج الصورة في خانة الكولاج";
+                _session.ApplyCommand("صورة الخانة", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
+                StatusMessage = "أُدرجت صورة الخانة";
             }
             catch (OperationCanceledException)
             {
@@ -433,14 +433,14 @@ public sealed partial class MainWindowViewModel
 
             if (ActivePage.CollageLayout is not null)
             {
-                _session.ApplyCommand("إضافة صور إلى شيت الكولاج", doc =>
+                _session.ApplyCommand("إضافة صور الكولاج", doc =>
                 {
                     ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, imported.Select(x => x.Id));
                     return CollageOperations.AutoDistributePendingToSlots(enqueued);
                 });
                 StatusMessage = imported.Count == 1
-                    ? "تمت إضافة الصورة إلى شيت الكولاج"
-                    : $"تمت إضافة {imported.Count} صور إلى شيت الكولاج";
+                    ? "أُضيفت صورة الكولاج"
+                    : $"أُضيفت {imported.Count} صور كولاج";
                 return;
             }
 
@@ -480,8 +480,8 @@ public sealed partial class MainWindowViewModel
             }
 
             StatusMessage = imported.Count == 1
-                ? "تم إدراج الصورة في الورقة مع حفظ الأصل"
-                : $"تم إدراج {imported.Count} صور في الورقة";
+                ? "أُدرجت الصورة"
+                : $"أُدرجت {imported.Count} صور";
         }
         catch (OperationCanceledException)
         {
@@ -522,7 +522,7 @@ public sealed partial class MainWindowViewModel
                 _session.ApplyCommand(
                     "استبدال الصورة",
                     doc => FreeformSceneOperations.ReplaceImageAsset(doc, target.Id, importedId, nextName));
-                StatusMessage = "تم استبدال الصورة في موضعها مع الحفاظ على الإطار";
+                StatusMessage = "استُبدلت الصورة";
             }
         }
         catch (OperationCanceledException)
@@ -548,19 +548,19 @@ public sealed partial class MainWindowViewModel
                 AssetId pastedAssetId = _assetStore.RegisterAsset(pngBytes);
                 if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
                 {
-                    _session.ApplyCommand("لصق صورة في خانة الكولاج", doc => CollageOperations.AssignAssetToSlot(doc, sid, pastedAssetId));
-                    StatusMessage = "تم لصق الصورة من الحافظة في الخانة";
+                    _session.ApplyCommand("لصق صورة الخانة", doc => CollageOperations.AssignAssetToSlot(doc, sid, pastedAssetId));
+                    StatusMessage = "لُصقت صورة الخانة";
                     return;
                 }
 
                 if (ActivePage.CollageLayout is not null)
                 {
-                    _session.ApplyCommand("لصق صورة في شيت الكولاج", doc =>
+                    _session.ApplyCommand("لصق صورة الكولاج", doc =>
                     {
                         ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, [pastedAssetId]);
                         return CollageOperations.AutoDistributePendingToSlots(enqueued);
                     });
-                    StatusMessage = "تم لصق الصورة من الحافظة في الكولاج";
+                    StatusMessage = "لُصقت صورة الكولاج";
                     return;
                 }
 
@@ -578,12 +578,12 @@ public sealed partial class MainWindowViewModel
                     Crop: CropSpec.Identity);
                 _session.ApplyCommand("لصق صورة من الحافظة", doc => FreeformSceneOperations.AddNode(doc, node));
                 _session.SetSelection([node.Id]);
-                StatusMessage = "تم لصق الصورة من الحافظة على الورقة";
+                StatusMessage = "لُصقت الصورة";
                 return;
             }
             catch (Exception ex)
             {
-                StatusMessage = $"تعذر لصق الصورة من الحافظة: {ex.Message}";
+                StatusMessage = $"تعذر اللصق: {ex.Message}";
                 return;
             }
         }
@@ -600,7 +600,7 @@ public sealed partial class MainWindowViewModel
             _copiedCollageSlot is { } slotCopy)
         {
             _session.ApplyCommand("لصق في خانة الكولاج", doc => CollageOperations.CopySlotToSlot(doc, slotCopy, targetSlotId));
-            StatusMessage = $"تم لصق محتوى الخانة المنسوخة في الخانة #{(SelectedCollageSlot?.Index ?? 0) + 1}";
+            StatusMessage = $"لُصقت الخانة #{(SelectedCollageSlot?.Index ?? 0) + 1}";
             return;
         }
 
@@ -651,7 +651,7 @@ public sealed partial class MainWindowViewModel
 
         if (!_assetStore.TryGetEncodedBytes(prepared.Prepared.OriginalAssetId, out byte[]? originalBytes) || originalBytes is null)
         {
-            StatusMessage = "تعذر تحميل الصورة الأصلية لفتح محرر القناع";
+            StatusMessage = "تعذر تحميل الأصل";
             return;
         }
 
@@ -674,7 +674,7 @@ public sealed partial class MainWindowViewModel
         MaskSplitRatio = 0.50;
         RefreshMaskEditorBindings();
         IsMaskEditorOpen = true;
-        StatusMessage = "محرر القناع جاهز — استخدم فرشاة المسح والاستعادة ثم اعتمد التعديل";
+        StatusMessage = "محرر القناع جاهز";
     }
 
     private async Task AutoFrameFaceCoreAsync(CancellationToken ct)

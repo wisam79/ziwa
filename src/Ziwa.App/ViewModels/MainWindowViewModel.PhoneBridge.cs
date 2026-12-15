@@ -55,7 +55,7 @@ public sealed partial class MainWindowViewModel
     public string PhoneBridgeStatusSummaryText => IsPhoneBridgeRunning
         ? (HasPhoneBridgePairedDevice
             ? $"متصل — {PhoneBridgePairedDevice} (تم استلام {PhoneBridgeReceivedCount})"
-            : $"الخادم يعمل — بانتظار مسح رمز QR (تم استلام {PhoneBridgeReceivedCount})")
+            : $"بانتظار QR (استُلم {PhoneBridgeReceivedCount})")
         : "الجسر متوقف حالياً";
 
     public SKBitmap? PhoneBridgeQrBitmap => _phoneBridgeQrBitmap;
@@ -148,7 +148,7 @@ public sealed partial class MainWindowViewModel
         }
 
         RefreshPhoneBridgeBindings();
-        StatusMessage = "تم تشغيل جسر كاميرا الهاتف — امسح رمز QR لبدء التصوير";
+        StatusMessage = "جسر الهاتف يعمل — امسح QR";
     }
 
     [RelayCommand]
@@ -174,7 +174,7 @@ public sealed partial class MainWindowViewModel
         }
 
         RefreshPhoneBridgeBindings();
-        StatusMessage = "تمت إعادة تشغيل جسر كاميرا الهاتف";
+        StatusMessage = "أُعيد تشغيل جسر الهاتف";
     }
 
     [RelayCommand]
@@ -188,7 +188,7 @@ public sealed partial class MainWindowViewModel
         await _phoneBridgeCoordinator.StopAsync(ct);
         PhoneBridgeErrorText = _phoneBridgeCoordinator.LastErrorMessage;
         RefreshPhoneBridgeBindings();
-        StatusMessage = "تم إيقاف جسر كاميرا الهاتف";
+        StatusMessage = "أُوقف جسر الهاتف";
     }
 
     [RelayCommand]
@@ -211,7 +211,7 @@ public sealed partial class MainWindowViewModel
             if (top?.Clipboard is { } clipboard)
             {
                 await clipboard.SetTextAsync(url);
-                StatusMessage = "تم نسخ رابط جسر الهاتف إلى الحافظة";
+                StatusMessage = "نُسخ رابط الجسر";
                 ShowToast("جسر الهاتف", StatusMessage, Avalonia.Controls.Notifications.NotificationType.Success);
                 return;
             }
@@ -220,7 +220,7 @@ public sealed partial class MainWindowViewModel
         {
         }
 
-        StatusMessage = "تعذر الوصول إلى الحافظة على هذه المنصة";
+        StatusMessage = "الحافظة غير متاحة";
     }
 
     private async Task OpenPhoneBridgeDialogCoreAsync(CancellationToken ct)

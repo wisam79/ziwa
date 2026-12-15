@@ -128,6 +128,53 @@
     <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
   </Style>
 
+  <!-- Refined ColorPicker & Slider Controls -->
+  <Style Selector="ColorPicker /template/ DropDownButton">
+    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="Height" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="Padding" Value="6,2" />
+  </Style>
+  <Style Selector="ColorPicker /template/ DropDownButton:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+  </Style>
+  <Style Selector="Slider /template/ Thumb">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="Slider:pointerover /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryHoverBrush}" />
+  </Style>
+  <Style Selector="Border.searchWell">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
+    <Setter Property="Padding" Value="10,2" />
+  </Style>
+  <Style Selector="Border.searchWell:focus-within">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="TextBox.chromeless /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.chromeless:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="TextBox.chromeless:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
   <!-- Studio Semantic Button Classes -->
   <Style Selector="Button.studioPrimary">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -162,6 +209,26 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.studioSubtle:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
+  <Style Selector="Button.studioTinted">
+    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.studioTinted:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleHoverBrush}" />
+  </Style>
+  <Style Selector="Button.studioTinted:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtlePressedBrush}" />
+  </Style>
+  <Style Selector="Button.studioTinted:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
@@ -254,10 +321,10 @@
   <!-- Floating QuickBar Compact Chips -->
   <Style Selector="Button.quickBarChip">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Padding" Value="10,4" />
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
@@ -272,16 +339,16 @@
   </ContainerQuery>
 
   <Style Selector="Button.quickBarChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
   </Style>
   <Style Selector="Button.quickBarChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
   </Style>
 
   <Style Selector="Button.quickBarPrimary">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="10,4" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Padding" Value="12,4" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
@@ -297,14 +364,17 @@
 
   <Style Selector="Button.quickBarDestructive">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="9,4" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Padding" Value="10,4" />
     <Setter Property="FontSize" Value="12" />
-    <Setter Property="Background" Value="{DynamicResource ZiwaDestructiveSubtleBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
     <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Button.quickBarDestructive:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaDestructiveSubtleBrush}" />
+  </Style>
+  <Style Selector="Button.quickBarDestructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
   </Style>
 
@@ -327,6 +397,22 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
     <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
     <Setter Property="Padding" Value="8,2" />
+  </Style>
+  <Style Selector="Border.statusPill.accent">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+  </Style>
+  <Style Selector="Border.statusPill.warning">
+    <Setter Property="Background" Value="{DynamicResource ZiwaWarningSubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaWarningBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+  </Style>
+  <Style Selector="Border.statusPill.saved">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSuccessSubtleBrush}" />
+  </Style>
+  <Style Selector="Border.statusPill.unsaved">
+    <Setter Property="Background" Value="{DynamicResource ZiwaWarningSubtleBrush}" />
   </Style>
 
   <Style Selector="Border.studioDivider">

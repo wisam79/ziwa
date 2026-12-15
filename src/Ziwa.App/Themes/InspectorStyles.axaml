@@ -5,12 +5,18 @@
     <ControlTheme x:Key="InspectorSection" TargetType="controls:StudioCard">
       <Setter Property="Template">
         <ControlTemplate>
-          <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" Padding="0,3,0,9">
-            <StackPanel Spacing="6">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"
+          <Border x:Name="PART_SectionRoot"
+                  Background="{DynamicResource ZiwaTransparentBrush}"
+                  BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                  BorderThickness="0,0,0,1"
+                  CornerRadius="0"
+                  Padding="12,10">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"
                     IsVisible="{TemplateBinding Header, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock x:Name="SectionTitle" Text="{TemplateBinding Header}" VerticalAlignment="Center"
-                           FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                           FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 <ContentPresenter Grid.Column="1" Content="{TemplateBinding HeaderBadge}" VerticalAlignment="Center" />
               </Grid>
               <TextBlock Text="{TemplateBinding Subtitle}" TextWrapping="Wrap" FontSize="11"
@@ -21,8 +27,90 @@
           </Border>
         </ControlTemplate>
       </Setter>
+      <Style Selector="^[AccentKind=Warning] /template/ Border#PART_SectionRoot">
+        <Setter Property="Background" Value="{DynamicResource ZiwaWarningSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaWarningBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+      </Style>
       <Style Selector="^[AccentKind=Warning] /template/ TextBlock#SectionTitle">
         <Setter Property="Foreground" Value="{DynamicResource ZiwaWarningBrush}" />
+      </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="InspectorSegmentedTabs" TargetType="TabControl">
+      <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    Margin="12,4,12,6"
+                    Padding="3"
+                    Background="{DynamicResource ZiwaSubtleFillBrush}"
+                    BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                    BorderThickness="{StaticResource HairlineBorderThickness}"
+                    CornerRadius="{StaticResource GroupCornerRadius}">
+              <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+            </Border>
+            <ContentPresenter x:Name="PART_SelectedContentHost"
+                              Grid.Row="1"
+                              Margin="{TemplateBinding Padding}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                              Content="{TemplateBinding SelectedContent}"
+                              ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="InspectorSegmentedTabItem" TargetType="TabItem">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ZiwaTransparentBrush}" />
+      <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+      <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_LayoutRoot"
+                  Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <ContentPresenter x:Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Header}"
+                              ContentTemplate="{TemplateBinding HeaderTemplate}"
+                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
+      </Style>
+      <Style Selector="^:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+      </Style>
+      <Style Selector="^:selected">
+        <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource ZiwaCardBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+        <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
+      </Style>
+      <Style Selector="^:focus-visible /template/ Border#PART_LayoutRoot">
+        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+        <Setter Property="BorderThickness" Value="2" />
       </Style>
     </ControlTheme>
   </Styles.Resources>
@@ -30,15 +118,23 @@
   <Style Selector="controls|StudioCard">
     <Setter Property="Theme" Value="{StaticResource InspectorSection}" />
   </Style>
-  <Style Selector="TabItem">
-    <Setter Property="FontSize" Value="12" />
-    <Setter Property="MinHeight" Value="{StaticResource ToolbarButtonHeight}" />
-    <Setter Property="Padding" Value="8,4" />
-    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  <!-- حقول الأرقام غائرة داخل بطاقات المفتش لتطابق TextBox وComboBox. -->
+  <Style Selector="controls|StudioNumberField /template/ Border#PART_InputBox">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+  </Style>
+  <Style Selector="TabControl#InspectorTabs">
+    <Setter Property="Theme" Value="{StaticResource InspectorSegmentedTabs}" />
+  </Style>
+  <Style Selector="TabControl#InspectorTabs > TabItem">
+    <Setter Property="Theme" Value="{StaticResource InspectorSegmentedTabItem}" />
   </Style>
   <Style Selector="Expander">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="12,6" />
   </Style>
 </Styles>

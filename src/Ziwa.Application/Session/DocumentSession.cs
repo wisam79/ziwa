@@ -19,6 +19,12 @@ public sealed class DocumentSession
 
     public event Action? SessionChanged;
 
+    /// <summary>
+    /// High-frequency notification fired during interactive drags/resizes/rotates/crop-pan
+    /// so the canvas and live readouts repaint at 60–120fps without rebuilding heavy UI lists or preflight.
+    /// </summary>
+    public event Action? TransientPreviewChanged;
+
     public ZiwaDocument CommittedDocument { get; private set; }
     public ZiwaDocument? InteractionPreview { get; private set; }
     public ZiwaDocument EffectiveDocument => InteractionPreview ?? CommittedDocument;
@@ -58,9 +64,9 @@ public sealed class DocumentSession
 
         ZiwaDocument baseDoc = InteractionPreview ?? CommittedDocument;
         ZiwaDocument next = previewMutator(baseDoc);
-        ValidateOrThrow(next);
+        ValidateActivePageOrThrow(next);
         InteractionPreview = next;
-        SessionChanged?.Invoke();
+        TransientPreviewChanged?.Invoke();
     }
 
     public bool CommitInteraction()
@@ -190,10 +196,7 @@ public sealed class DocumentSession
 
     public void SetSelection(ImmutableArray<NodeId> nodeIds)
     {
-        HashSet<NodeId> validIds = EffectiveDocument.ActivePage.Nodes
-            .Where(n => n.IsVisible && !n.IsLocked)
-            .Select(n => n.Id)
-            .ToHashSet();
+        HashSet<NodeId> validIds = GetSelectableNodeIds();
 
         ImmutableArray<NodeId> filtered = nodeIds.Where(validIds.Contains).Distinct().ToImmutableArray();
         if (SelectedNodeIds.SequenceEqual(filtered) && SelectedCollageSlotId is null)
@@ -256,7 +259,7 @@ public sealed class DocumentSession
         if (stickerNodeId is { } id)
         {
             SceneNode? node = EffectiveDocument.ActivePage.Nodes.FirstOrDefault(n => n.Id == id);
-            if (node is not StickerNode || node.IsLocked)
+            if (node is not StickerNode || node.IsLocked || !node.IsVisible)
             {
                 return;
             }
@@ -317,6 +320,7 @@ public sealed class DocumentSession
         ActiveCropNodeId = imageNodeId;
         ActiveCropSlotId = null;
         ActiveTextEditNodeId = null;
+        EditingStickerNodeId = null;
         BeginInteraction("قص الصورة الموضعي");
     }
 
@@ -372,15 +376,17 @@ public sealed class DocumentSession
     public void EnterTextEditMode(NodeId textNodeId)
     {
         SceneNode? node = EffectiveDocument.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
-        if (node is not TextNode || node.IsLocked)
+        if (node is not TextNode || node.IsLocked || !node.IsVisible)
         {
             return;
         }
 
         SelectedNodeIds = [textNodeId];
+        SelectedCollageSlotId = null;
         ActiveTextEditNodeId = textNodeId;
         ActiveCropNodeId = null;
         ActiveCropSlotId = null;
+        EditingStickerNodeId = null;
         SessionChanged?.Invoke();
     }
 
@@ -477,12 +483,14 @@ public sealed class DocumentSession
         return ApplyCommand(descriptionAr, mutator);
     }
 
+    private HashSet<NodeId> GetSelectableNodeIds() => EffectiveDocument.ActivePage.Nodes
+        .Where(n => n.IsVisible && !n.IsLocked)
+        .Select(n => n.Id)
+        .ToHashSet();
+
     private void PruneSelection()
     {
-        HashSet<NodeId> selectableIds = EffectiveDocument.ActivePage.Nodes
-            .Where(n => n.IsVisible && !n.IsLocked)
-            .Select(n => n.Id)
-            .ToHashSet();
+        HashSet<NodeId> selectableIds = GetSelectableNodeIds();
         SelectedNodeIds = SelectedNodeIds.Where(selectableIds.Contains).ToImmutableArray();
         if (ActiveCropNodeId is { } cropId && !selectableIds.Contains(cropId))
         {
@@ -512,9 +520,14 @@ public sealed class DocumentSession
         }
     }
 
-    private static void ValidateOrThrow(ZiwaDocument document)
+    private static void ValidateActivePageOrThrow(ZiwaDocument document) =>
+        ThrowIfInvalid(SchemaValidator.ValidateActivePage(document));
+
+    private static void ValidateOrThrow(ZiwaDocument document) =>
+        ThrowIfInvalid(SchemaValidator.ValidateDocument(document));
+
+    private static void ThrowIfInvalid(ValidationResult validation)
     {
-        ValidationResult validation = SchemaValidator.ValidateDocument(document);
         if (!validation.IsValid)
         {
             throw new InvalidOperationException(

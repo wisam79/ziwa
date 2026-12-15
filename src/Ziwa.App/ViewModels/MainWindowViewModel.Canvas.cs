@@ -138,6 +138,19 @@ public sealed partial class MainWindowViewModel
 
     private void SyncCanvasInteractionFields()
     {
+        UpdateSelectionRulerSpan();
+        SyncTextToolAndDraft();
+
+        OnPropertyChanged(nameof(IsCropModeActive));
+        OnPropertyChanged(nameof(IsNotCropModeActive));
+        OnPropertyChanged(nameof(IsSelectToolActive));
+        OnPropertyChanged(nameof(CropZoomPercentText));
+        OnPropertyChanged(nameof(UndoToolTipText));
+        OnPropertyChanged(nameof(RedoToolTipText));
+    }
+
+    private void UpdateSelectionRulerSpan()
+    {
         if (HasSelection)
         {
             SelectionBoundsInfo selInfo = HitTestEngine.ComputeSelectionBounds(ActivePage, _session.SelectedNodeIds);
@@ -165,15 +178,6 @@ public sealed partial class MainWindowViewModel
         {
             ClearSelectionRulerSpan();
         }
-
-        SyncTextToolAndDraft();
-
-        OnPropertyChanged(nameof(IsCropModeActive));
-        OnPropertyChanged(nameof(IsNotCropModeActive));
-        OnPropertyChanged(nameof(IsSelectToolActive));
-        OnPropertyChanged(nameof(CropZoomPercentText));
-        OnPropertyChanged(nameof(UndoToolTipText));
-        OnPropertyChanged(nameof(RedoToolTipText));
     }
 
     private void ClearSelectionRulerSpan()
@@ -208,7 +212,7 @@ public sealed partial class MainWindowViewModel
         if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } slotId)
         {
             _session.EnterSlotCropMode(slotId);
-            StatusMessage = "وضع قص خانة الكولاج: اسحب للتحريك ومرر العجلة للتكبير";
+            StatusMessage = "وضع قص الخانة";
             return;
         }
 
@@ -217,7 +221,7 @@ public sealed partial class MainWindowViewModel
             target is ImageNode or ShapeNode { Fill: ImageShapeFill })
         {
             _session.EnterCropMode(target.Id);
-            StatusMessage = "وضع القص الموضعي: اسحب لتحريك الصورة ومرر العجلة للتكبير";
+            StatusMessage = "وضع القص الموضعي";
         }
     }
 
@@ -297,7 +301,7 @@ public sealed partial class MainWindowViewModel
         if (_session.IsInteracting) { return; }
         _typeArmedRevision = _session.Revision;
         SetTypeScope(_session.CreateOperationTicket());
-        StatusMessage = "انقر لإدراج نص أو اسحب لرسم إطار فقرة · Esc للإلغاء";
+        StatusMessage = "إدراج نص: انقر أو اسحب";
         ViewportFocusRequested?.Invoke();
     }
 

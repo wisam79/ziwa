@@ -31,12 +31,17 @@ public sealed record RenderOptions(
     bool IsPreScaledToMillimeters = false,
     bool IncludeBleed = false);
 
-public sealed class SceneRenderer
+public sealed class SceneRenderer : IDisposable
 {
+    private sealed record CachedStickerPicture(SKPicture? Picture);
+
     private readonly IRenderAssetProvider _assetProvider;
     private readonly HarfBuzzArabicShaper _shaper;
     private readonly TextOnCurveRenderer _curveRenderer;
-    private readonly ConditionalWeakTable<TextNode, StraightTextLayout> _wrappedLayouts = new();
+    private readonly FontRegistry? _ownedFontRegistry;
+    private readonly ConditionalWeakTable<TextNode, StraightTextLayout> _textLayouts = new();
+    private readonly ConditionalWeakTable<StickerNode, CachedStickerPicture> _stickerPictures = new();
+    private readonly FilteredPreviewCache _filteredPreviewCache = new();
 
     public SceneRenderer(
         IRenderAssetProvider assetProvider,
@@ -48,8 +53,17 @@ public sealed class SceneRenderer
         _curveRenderer = curveRenderer;
     }
 
+    private SceneRenderer(
+        IRenderAssetProvider assetProvider,
+        HarfBuzzArabicShaper shaper,
+        FontRegistry ownedFontRegistry)
+        : this(assetProvider, shaper, new TextOnCurveRenderer(ownedFontRegistry, shaper))
+    {
+        _ownedFontRegistry = ownedFontRegistry;
+    }
+
     public SceneRenderer(IRenderAssetProvider assetProvider, HarfBuzzArabicShaper shaper)
-        : this(assetProvider, shaper, new TextOnCurveRenderer(new FontRegistry(), shaper))
+        : this(assetProvider, shaper, new FontRegistry())
     {
     }
 
@@ -86,7 +100,10 @@ public sealed class SceneRenderer
             {
                 foreach (CollageSlot slot in collage.Slots)
                 {
-                    DrawCollageSlot(canvas, slot, options.QualityMode, options.Dpi);
+                    if (!canvas.QuickReject(ComputeSlotCullRect(slot)))
+                    {
+                        DrawCollageSlot(canvas, slot, options.QualityMode, options.Dpi);
+                    }
                 }
 
                 if (collage.Spec.ShowPrintCutGuides && collage.Slots.Length > 1)
@@ -100,6 +117,11 @@ public sealed class SceneRenderer
                 foreach (SceneNode node in page.Nodes)
                 {
                     if (!node.IsVisible || node.Opacity <= 0.0)
+                    {
+                        continue;
+                    }
+
+                    if (TryComputeNodeCullRect(node, out SKRect nodeCullRect) && canvas.QuickReject(nodeCullRect))
                     {
                         continue;
                     }
@@ -149,8 +171,8 @@ public sealed class SceneRenderer
                     DrawSvgPicture(canvas, _assetProvider.AcquireSvgPicture(svg.SvgAssetId), svg.BoundsMm, svg.TintColor, svg.Shadow);
                     break;
                 case StickerNode sticker:
-                    string svgXml = ParametricStickerCatalog.BuildSvgXml(sticker);
-                    DrawSvgPicture(canvas, _assetProvider.GetOrBuildSvgPicture(svgXml), sticker.BoundsMm, sticker.SvgTintColor, sticker.Shadow);
+                    SKPicture? stickerPicture = _stickerPictures.GetValue(sticker, BuildStickerPicture).Picture;
+                    DrawSvgPicture(canvas, stickerPicture, sticker.BoundsMm, sticker.SvgTintColor, sticker.Shadow);
                     break;
                 case GroupNode group:
                     if (!group.Children.IsDefault)
@@ -177,8 +199,8 @@ public sealed class SceneRenderer
     {
         bool hasAsset = slot.AssignedAssetId is { IsEmpty: false };
         bool hasBackground = slot.BackgroundColor is { A: > 0 };
-        bool hasBorder = slot.Border is { WidthMm: > 0.0 } b && b.Color.A > 0;
-        if (!hasAsset && !hasBackground && !hasBorder)
+        StrokeSpec? border = VisibleStroke(slot.Border);
+        if (!hasAsset && !hasBackground && border is null)
         {
             return;
         }
@@ -202,7 +224,7 @@ public sealed class SceneRenderer
             canvas.DrawPath(maskPath, bgPaint);
         }
 
-        if (slot.AssignedAssetId is { IsEmpty: false } assetId)
+        if (slot.AssignedAssetId is { IsEmpty: false } assetId && slot.EffectiveOpacity > 0.001)
         {
             using AssetImageLease lease = _assetProvider.AcquireImage(assetId, qualityMode);
             if (lease.Image is not null)
@@ -221,13 +243,23 @@ public sealed class SceneRenderer
                         logicalSlotH,
                         slot.EffectiveCrop);
 
+                double fineRotationDeg = double.IsFinite(slot.RotationDeg) ? slot.RotationDeg : 0.0;
+                double coverExpand = 1.0;
+                if (!useContain && Math.Abs(fineRotationDeg) > 0.0001)
+                {
+                    double rad = fineRotationDeg * Math.PI / 180.0;
+                    coverExpand = Math.Abs(Math.Cos(rad)) + Math.Abs(Math.Sin(rad));
+                }
+
+                double drawW = logicalSlotW * coverExpand;
+                double drawH = logicalSlotH * coverExpand;
                 SKRect drawRect = useContain
                     ? CropViewportMath.ComputeContainDestRect(lease.Image.Width, lease.Image.Height, logicalSlotW, logicalSlotH)
                     : SKRect.Create(
-                        -(float)(logicalSlotW * 0.5),
-                        -(float)(logicalSlotH * 0.5),
-                        (float)logicalSlotW,
-                        (float)logicalSlotH);
+                        -(float)(drawW * 0.5),
+                        -(float)(drawH * 0.5),
+                        (float)drawW,
+                        (float)drawH);
 
                 using ImageFilterPipeline filtered = ImageFilterPipeline.Prepare(
                     lease.Image,
@@ -235,7 +267,9 @@ public sealed class SceneRenderer
                     drawRect.Width,
                     drawRect.Height,
                     dpi,
-                    slot.EffectiveFilters);
+                    slot.EffectiveFilters,
+                    qualityMode,
+                    _filteredPreviewCache);
 
                 int clipSave = canvas.Save();
                 try
@@ -255,12 +289,19 @@ public sealed class SceneRenderer
                         canvas.RotateDegrees(slot.QuarterTurns * 90f);
                     }
 
+                    if (Math.Abs(fineRotationDeg) > 0.0001)
+                    {
+                        canvas.RotateDegrees((float)fineRotationDeg);
+                    }
+
+                    byte imageAlpha = (byte)Math.Clamp((int)Math.Round(slot.EffectiveOpacity * 255.0), 0, 255);
                     using var paint = new SKPaint
                     {
                         IsAntialias = filtered.FilterQuality != SKFilterQuality.None,
                         FilterQuality = filtered.FilterQuality,
                         ColorFilter = filtered.ColorFilter,
                         ImageFilter = filtered.ImageFilter,
+                        Color = new SKColor(255, 255, 255, imageAlpha),
                     };
                     canvas.DrawImage(filtered.Image, filtered.SourceRect, drawRect, paint);
                 }
@@ -271,7 +312,7 @@ public sealed class SceneRenderer
             }
         }
 
-        if (slot.Border is { WidthMm: > 0.0 } border && border.Color.A > 0)
+        if (border is not null)
         {
             using var borderPaint = new SKPaint
             {
@@ -285,7 +326,7 @@ public sealed class SceneRenderer
         }
     }
 
-    private static void DrawCollagePrintCutGuides(SKCanvas canvas, System.Collections.Immutable.ImmutableArray<CollageSlot> slots)
+    private static void DrawCollagePrintCutGuides(SKCanvas canvas, ImmutableArray<CollageSlot> slots)
     {
         using var paint = new SKPaint
         {
@@ -415,7 +456,9 @@ public sealed class SceneRenderer
                                 shape.BoundsMm.Width,
                                 shape.BoundsMm.Height,
                                 dpi,
-                                imgFill.EffectiveFilters);
+                                imgFill.EffectiveFilters,
+                                qualityMode,
+                                _filteredPreviewCache);
 
                             DrawClippedImage(canvas, path, rect, filtered, imgFill.FlipHorizontal, imgFill.FlipVertical);
                         }
@@ -425,7 +468,7 @@ public sealed class SceneRenderer
             }
         }
 
-        if (shape.Stroke is { WidthMm: > 0.0 } stroke && stroke.Color.A > 0)
+        if (VisibleStroke(shape.Stroke) is { } stroke)
         {
             using var strokePaint = new SKPaint
             {
@@ -465,12 +508,14 @@ public sealed class SceneRenderer
                 imageNode.BoundsMm.Width,
                 imageNode.BoundsMm.Height,
                 dpi,
-                imageNode.EffectiveFilters);
+                imageNode.EffectiveFilters,
+                qualityMode,
+                _filteredPreviewCache);
 
             DrawClippedImage(canvas, maskPath, destRect, filtered, imageNode.FlipHorizontal, imageNode.FlipVertical);
         }
 
-        if (imageNode.Border is { WidthMm: > 0.0 } border && border.Color.A > 0)
+        if (VisibleStroke(imageNode.Border) is { } border)
         {
             using var borderPaint = new SKPaint
             {
@@ -578,8 +623,9 @@ public sealed class SceneRenderer
     }
 
     /// <summary>Whether the shaped text (not its decorations) exceeds an active straight text frame.</summary>
-    public bool HasTextOverflow(TextNode node) => node.WrapToFrame && node.Curve is not { Kind: not TextCurveKind.None } &&
-        !string.IsNullOrEmpty(node.Text) && GetStraightLayout(node).HasOverflow;
+    public bool HasTextOverflow(TextNode node) =>
+        node.WrapToFrame && !HasActiveCurve(node) && !string.IsNullOrEmpty(node.Text) &&
+        GetStraightLayout(node).HasOverflow;
 
     /// <summary>Measures shaped bounds, overflow status, and wrapped visual lines for straight text nodes.</summary>
     public MeasuredTextMetrics MeasureTextMetrics(TextNode node)
@@ -592,14 +638,31 @@ public sealed class SceneRenderer
 
         StraightTextLayout layout = GetStraightLayout(node);
         ImmutableArray<string> visualLines = layout.Lines.Select(static l => l.Text).ToImmutableArray();
-        return new MeasuredTextMetrics(layout.WidthMm, layout.HeightMm, node.WrapToFrame && node.Curve is not { Kind: not TextCurveKind.None } && layout.HasOverflow, visualLines);
+        return new MeasuredTextMetrics(
+            layout.WidthMm,
+            layout.HeightMm,
+            node.WrapToFrame && !HasActiveCurve(node) && layout.HasOverflow,
+            visualLines);
     }
 
-    private StraightTextLayout GetStraightLayout(TextNode node) => node.WrapToFrame
-        ? _wrappedLayouts.GetValue(node, CreateStraightLayout)
-        : CreateStraightLayout(node);
+    private static bool HasActiveCurve(TextNode node) => node.Curve is { Kind: not TextCurveKind.None };
+
+    private StraightTextLayout GetStraightLayout(TextNode node) =>
+        _textLayouts.GetValue(node, CreateStraightLayout);
 
     private StraightTextLayout CreateStraightLayout(TextNode node) => StraightTextLayout.Create(node, _shaper);
+
+    private CachedStickerPicture BuildStickerPicture(StickerNode sticker)
+    {
+        string svgXml = ParametricStickerCatalog.BuildSvgXml(sticker);
+        return new CachedStickerPicture(_assetProvider.GetOrBuildSvgPicture(svgXml));
+    }
+
+    public void Dispose()
+    {
+        _filteredPreviewCache.Dispose();
+        _ownedFontRegistry?.Dispose();
+    }
 
     private void DrawTextNode(SKCanvas canvas, TextNode textNode)
     {
@@ -615,7 +678,7 @@ public sealed class SceneRenderer
             IsAntialias = true,
         };
 
-        if (textNode.Curve is { Kind: not TextCurveKind.None })
+        if (HasActiveCurve(textNode))
         {
             _curveRenderer.DrawCurvedText(canvas, textNode, textPaint);
             return;
@@ -712,7 +775,7 @@ public sealed class SceneRenderer
                 }
             }
 
-            if (effects.Outline is { WidthMm: > 0.0 } outline && outline.Color.A > 0)
+            if (VisibleStroke(effects.Outline) is { } outline)
             {
                 using var outlinePaint = new SKPaint
                 {
@@ -801,6 +864,77 @@ public sealed class SceneRenderer
             canvas.RestoreToCount(save);
         }
     }
+
+    private static SKRect ComputeSlotCullRect(CollageSlot slot)
+    {
+        float pad = (float)(slot.Border?.WidthMm ?? 0.0) + 1f;
+        if (slot.Shadow is { Color.A: > 0 } shadow)
+        {
+            pad += ShadowCullPadding(shadow);
+        }
+
+        SKRect r = ToSkRect(slot.BoundsMm);
+        r.Inflate(pad, pad);
+        return r;
+    }
+
+    private static float ShadowCullPadding(ShadowSpec shadow) =>
+        (float)(Math.Max(Math.Abs(shadow.OffsetXMm), Math.Abs(shadow.OffsetYMm)) + (shadow.BlurRadiusMm * 2.0) + 2.0);
+
+    private static bool TryComputeNodeCullRect(SceneNode node, out SKRect cullRect)
+    {
+        // Straight and curved text, plus groups, can extend beyond BoundsMm; never cull them prematurely.
+        if (node is TextNode or GroupNode)
+        {
+            cullRect = default;
+            return false;
+        }
+
+        float pad = 1f;
+        ShadowSpec? shadow = null;
+        switch (node)
+        {
+            case ShapeNode shape:
+                pad += (float)(shape.Stroke?.WidthMm ?? 0.0);
+                shadow = shape.Shadow;
+                break;
+
+            case ImageNode img:
+                pad += (float)(img.Border?.WidthMm ?? 0.0);
+                shadow = img.Shadow;
+                break;
+
+            case SvgNode svg:
+                shadow = svg.Shadow;
+                break;
+
+            case StickerNode sticker:
+                shadow = sticker.Shadow;
+                break;
+        }
+
+        if (shadow is { Color.A: > 0 } s)
+        {
+            pad += ShadowCullPadding(s);
+        }
+
+        RectMm b = node.BoundsMm;
+        if (Math.Abs(node.RotationDeg) > 0.0001)
+        {
+            float halfDiag = (float)(Math.Sqrt((b.Width * b.Width) + (b.Height * b.Height)) * 0.5) + pad;
+            float cx = (float)b.CenterX;
+            float cy = (float)b.CenterY;
+            cullRect = new SKRect(cx - halfDiag, cy - halfDiag, cx + halfDiag, cy + halfDiag);
+            return true;
+        }
+
+        cullRect = ToSkRect(b);
+        cullRect.Inflate(pad, pad);
+        return true;
+    }
+
+    private static StrokeSpec? VisibleStroke(StrokeSpec? stroke) =>
+        stroke is { WidthMm: > 0.0 } && stroke.Color.A > 0 ? stroke : null;
 
     private static SKRect ToSkRect(RectMm r) => SKRect.Create((float)r.X, (float)r.Y, (float)r.Width, (float)r.Height);
 

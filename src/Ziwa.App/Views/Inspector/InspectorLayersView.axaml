@@ -5,17 +5,17 @@
              x:Class="Ziwa.App.Views.Inspector.InspectorLayersView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <Grid RowDefinitions="Auto,*" RowSpacing="4" Margin="{StaticResource InspectorPadding}">
+  <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="12,4,12,12">
     <controls:StudioCard Header="طبقات الصفحة">
       <controls:StudioCard.HeaderBadge>
-        <Border Classes="statusPill" ToolTip.Tip="الطبقات المطابقة من إجمالي طبقات الصفحة">
+        <Border Classes="statusPill accent" ToolTip.Tip="الطبقات المطابقة">
           <TextBlock x:Name="LayerCountBadge" Text="{Binding LayerCountBadgeText}" FlowDirection="LeftToRight"
-                     FontSize="11" FontWeight="SemiBold" />
+                     FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
         </Border>
       </controls:StudioCard.HeaderBadge>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
         <TextBox x:Name="LayerSearchBox" Text="{Binding LayerSearchQuery, Mode=TwoWay}"
-                 Watermark="ابحث بالاسم أو النوع أو النص" AutomationProperties.Name="بحث في طبقات الصفحة" />
+                 Watermark="بحث بالاسم" AutomationProperties.Name="بحث في طبقات الصفحة" />
         <Button x:Name="ClearLayerSearchButton" Grid.Column="1" Classes="workspaceAction iconOnly" VerticalAlignment="Center"
                 Command="{Binding ClearLayerSearchCommand}" IsEnabled="{Binding LayerSearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 ToolTip.Tip="مسح بحث الطبقات" AutomationProperties.Name="مسح بحث الطبقات">
@@ -25,35 +25,43 @@
     </controls:StudioCard>
     <ScrollViewer x:Name="LayerRowsScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                   AllowAutoHide="False">
-      <StackPanel>
+      <StackPanel Spacing="5">
         <TextBlock x:Name="EmptyLayersMessage" IsVisible="{Binding HasNoFreeformLayers}"
-                   Text="لا توجد طبقات. أضف صورة أو نصًا إلى الصفحة ليظهر هنا."
-                   TextWrapping="Wrap" FontSize="12" Margin="0,4"
+                   Text="لا توجد طبقات."
+                   TextWrapping="Wrap" FontSize="12" Margin="2,6"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        <TextBlock x:Name="NoLayerMatchesMessage" IsVisible="{Binding HasNoLayerMatches}" Text="لا توجد طبقات تطابق البحث."
-                   TextWrapping="Wrap" FontSize="12" Margin="0,4"
+        <TextBlock x:Name="NoLayerMatchesMessage" IsVisible="{Binding HasNoLayerMatches}" Text="لا طبقات مطابقة."
+                   TextWrapping="Wrap" FontSize="12" Margin="2,6"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <ItemsControl x:Name="LayersListControl" ItemsSource="{Binding LayerItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:SceneLayerItemViewModel">
-              <Border Padding="0,2" BorderThickness="0,0,0,1"
-                      BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}">
-                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="3">
+              <Border Padding="4"
+                      Background="{DynamicResource ZiwaCardBrush}"
+                      BorderThickness="{StaticResource HairlineBorderThickness}"
+                      BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                      CornerRadius="{StaticResource GroupCornerRadius}">
+                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
                   <Border Background="{DynamicResource ZiwaTransparentBrush}" ToolTip.Tip="{Binding Name}">
                     <Button Classes="workspaceAction statusAction" Classes.active="{Binding IsSelected}"
-                            MinHeight="32" MinWidth="28" Padding="4,1"
+                            MinHeight="34" MinWidth="28" Padding="6,3"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             IsEnabled="{Binding CanSelectOnCanvas}"
                             Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectLayerCommand}"
                             CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
                             AutomationProperties.Name="{Binding SelectAccessibleName}"
                             AutomationProperties.HelpText="{Binding LayerTip}">
-                      <StackPanel>
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12" />
+                      <StackPanel Spacing="2">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                          <TextBlock Text="{Binding KindBadgeAr}" FontSize="11"
+                          <TextBlock Text="{Binding KindBadgeAr}" FontSize="10.5" FontWeight="Medium"
                                      Foreground="{DynamicResource ZiwaInfoBrush}" />
-                          <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="11"
+                          <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="10.5"
                                      FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         </Grid>
@@ -66,8 +74,8 @@
                           CommandParameter="{Binding}" ToolTip.Tip="{Binding VisibilityAccessibleName}"
                           AutomationProperties.Name="{Binding VisibilityAccessibleName}">
                     <Grid>
-                      <PathIcon Data="{StaticResource IconEye}" Width="14" Height="14" IsVisible="{Binding IsVisible}" />
-                      <PathIcon Data="{StaticResource IconEyeOff}" Width="14" Height="14" IsVisible="{Binding !IsVisible}" />
+                      <PathIcon Data="{StaticResource IconEye}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsVisible}" />
+                      <PathIcon Data="{StaticResource IconEyeOff}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsVisible}" />
                     </Grid>
                   </Button>
                   <Button Grid.Column="2" Classes="workspaceAction iconOnly statusAction" Classes.active="{Binding IsLocked}"
@@ -76,11 +84,11 @@
                           CommandParameter="{Binding}" ToolTip.Tip="{Binding LockAccessibleName}"
                           AutomationProperties.Name="{Binding LockAccessibleName}">
                     <Grid>
-                      <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsVisible="{Binding IsLocked}" />
-                      <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsVisible="{Binding !IsLocked}" />
+                      <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
+                      <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
                     </Grid>
                   </Button>
-                  <TextBlock x:Name="LayerMatchSnippet" Grid.Row="1" Grid.ColumnSpan="3" Margin="4,0"
+                  <TextBlock x:Name="LayerMatchSnippet" Grid.Row="1" Grid.ColumnSpan="3" Margin="6,2,6,2"
                              Text="{Binding MatchSnippet}" IsVisible="{Binding MatchSnippet, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                              TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="11"
                              Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />

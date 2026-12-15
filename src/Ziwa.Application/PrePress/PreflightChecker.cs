@@ -26,11 +26,18 @@ public static class PreflightChecker
             MinimumTrimClearanceMm,
             page.SafeMarginMm > 0.0 ? Math.Min(page.SafeMarginMm, 3.0) : MinimumTrimClearanceMm);
 
-        if (assetDimensionResolver is not null && page.CollageLayout is { Slots.IsDefaultOrEmpty: false } collage)
+        if (page.CollageLayout is { Slots.IsDefaultOrEmpty: false } collage)
         {
+            int emptySlotCount = 0;
             foreach (CollageSlot slot in collage.Slots)
             {
                 if (slot.AssignedAssetId is not { IsEmpty: false } assetId)
+                {
+                    emptySlotCount++;
+                    continue;
+                }
+
+                if (assetDimensionResolver is null)
                 {
                     continue;
                 }
@@ -38,6 +45,11 @@ public static class PreflightChecker
                 bool swapsAxes = slot.QuarterTurns is 1 or 3;
                 double logicalW = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
                 double logicalH = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+
+                double rotationRad = slot.RotationDeg * Math.PI / 180.0;
+                double rotationZoomFactor = double.IsFinite(slot.RotationDeg)
+                    ? Math.Abs(Math.Cos(rotationRad)) + Math.Abs(Math.Sin(rotationRad))
+                    : 1.0;
 
                 CheckAssetDpi(
                     issues,
@@ -49,7 +61,33 @@ public static class PreflightChecker
                     logicalH,
                     slot.EffectiveCrop,
                     targetExportDpi,
-                    assetDimensionResolver);
+                    assetDimensionResolver,
+                    rotationZoomFactor);
+            }
+
+            if (emptySlotCount > 0)
+            {
+                issues.Add(new PreflightIssue(
+                    PageIndex: pageIndex,
+                    NodeId: null,
+                    SlotId: null,
+                    Severity: PreflightSeverity.Info,
+                    Kind: PreflightIssueKind.EmptyCollageSlots,
+                    MessageAr: $"توجد {emptySlotCount} خانة كولاج فارغة في هذه الصفحة؛ ستُطبع فارغة كما هي."));
+            }
+
+            int pendingCount = collage.PendingAssets.IsDefaultOrEmpty
+                ? 0
+                : collage.PendingAssets.Count(a => !a.IsEmpty);
+            if (pendingCount > 0)
+            {
+                issues.Add(new PreflightIssue(
+                    PageIndex: pageIndex,
+                    NodeId: null,
+                    SlotId: null,
+                    Severity: PreflightSeverity.Warning,
+                    Kind: PreflightIssueKind.CollagePendingNotDistributed,
+                    MessageAr: $"توجد {pendingCount} صورة في قائمة انتظار الكولاج لم تُوزع بعد ولن تُطبع. وزّعها على الخانات أو الصفحات."));
             }
         }
 
@@ -182,7 +220,8 @@ public static class PreflightChecker
         double heightMm,
         CropSpec crop,
         double targetExportDpi,
-        Func<AssetId, AssetPixelDimensions?> assetDimensionResolver)
+        Func<AssetId, AssetPixelDimensions?> assetDimensionResolver,
+        double zoomMultiplier = 1.0)
     {
         if (assetId.IsEmpty || widthMm <= 0.0 || heightMm <= 0.0)
         {
@@ -195,7 +234,9 @@ public static class PreflightChecker
             return;
         }
 
-        double effectiveZoom = Math.Max(1.0, double.IsFinite(crop.Zoom) ? crop.Zoom : 1.0);
+        double cropZoom = Math.Max(1.0, double.IsFinite(crop.Zoom) ? crop.Zoom : 1.0);
+        double extraZoom = double.IsFinite(zoomMultiplier) && zoomMultiplier > 1.0 ? zoomMultiplier : 1.0;
+        double effectiveZoom = cropZoom * extraZoom;
         double dpiX = (dims.WidthPx / effectiveZoom) / (widthMm / DomainMath.MmPerInch);
         double dpiY = (dims.HeightPx / effectiveZoom) / (heightMm / DomainMath.MmPerInch);
         double effDpi = Math.Min(dpiX, dpiY);

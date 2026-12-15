@@ -43,7 +43,7 @@ public sealed partial class MainWindowViewModel
     private bool _insertAllScannedRegions = true;
 
     [ObservableProperty]
-    private string _scannerStatusText = "اختر صورة ممسوحة لبدء استعدال المنظور";
+    private string _scannerStatusText = "اختر صورة ممسوحة";
 
     [ObservableProperty]
     private string _scannerPreviewSummaryText = string.Empty;
@@ -220,7 +220,7 @@ public sealed partial class MainWindowViewModel
     {
         if (_imageImporter is null || _dialogs is null)
         {
-            StatusMessage = "خدمة استيراد الصور غير مهيأة";
+            StatusMessage = "الاستيراد غير مهيأ";
             return;
         }
 
@@ -237,11 +237,11 @@ public sealed partial class MainWindowViewModel
         }
         catch (OperationCanceledException)
         {
-            StatusMessage = "تم إلغاء فتح الصورة في الماسح";
+            StatusMessage = "أُلغي فتح الصورة";
         }
         catch (Exception ex)
         {
-            StatusMessage = $"تعذر فتح الصورة في الماسح: {ex.Message}";
+            StatusMessage = $"تعذر الفتح في الماسح: {ex.Message}";
         }
     }
 
@@ -269,7 +269,7 @@ public sealed partial class MainWindowViewModel
         ReplaceScannerRegion(SelectedScannerRegionIndex, current with { Quad = fullQuad });
         OnPropertyChanged(nameof(ScannerRegions));
         RefreshScannerRectifiedPreview();
-        ScannerStatusText = "تم ضبط الإطار على كامل مساحة الصورة";
+        ScannerStatusText = "ضُبط الإطار";
     }
 
     [RelayCommand]
@@ -338,7 +338,7 @@ public sealed partial class MainWindowViewModel
 
         OnPropertyChanged(nameof(ScannerRegions));
         RefreshScannerRectifiedPreview();
-        ScannerStatusText = $"تم تعميم فلتر «{DocumentScanFilterCatalog.GetTitleAr(filter)}» على جميع الإطارات";
+        ScannerStatusText = $"عُمّم فلتر «{DocumentScanFilterCatalog.GetTitleAr(filter)}»";
     }
 
     [RelayCommand(CanExecute = nameof(CanInsertScannedRegions))]
@@ -389,7 +389,7 @@ public sealed partial class MainWindowViewModel
     private void CancelScannerOperation()
     {
         _scannerCoordinator?.CancelActiveOperation();
-        ScannerStatusText = "جارٍ إلغاء معالجة الماسح الضوئي...";
+        ScannerStatusText = "جارٍ الإلغاء...";
     }
 
     [RelayCommand]
@@ -440,7 +440,7 @@ public sealed partial class MainWindowViewModel
 
         if (!_assetStore.TryGetEncodedBytes(assetId, out byte[]? encodedBytes) || encodedBytes is null)
         {
-            StatusMessage = "تعذر العثور على الصورة المطلوبة للمسح الضوئي";
+            StatusMessage = "تعذر العثور على الصورة";
             return;
         }
 
@@ -506,7 +506,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ScannerRegions));
         OnPropertyChanged(nameof(CanRemoveScanRegion));
         RefreshScannerRectifiedPreview();
-        ScannerStatusText = "تم تقسيم بطاقة الهوية إلى إطارين مستقلين";
+        ScannerStatusText = "قُسّمت البطاقة لإطارين";
     }
 
     private IReadOnlyList<ScanExtractionRequestItem> BuildExtractionRequests()

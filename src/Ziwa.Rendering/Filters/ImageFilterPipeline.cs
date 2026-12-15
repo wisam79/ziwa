@@ -37,8 +37,13 @@ public sealed class ImageFilterPipeline : IDisposable
         double destWidthMm,
         double destHeightMm,
         double dpi,
-        ImageFilterSpec filters)
+        ImageFilterSpec filters,
+        RenderQualityMode qualityMode = RenderQualityMode.PrintFullResolution,
+        FilteredPreviewCache? previewCache = null)
     {
+        bool isInteractive = qualityMode == RenderQualityMode.InteractivePreview;
+        SKFilterQuality defaultFilterQuality = isInteractive ? SKFilterQuality.Medium : SKFilterQuality.High;
+
         SKColorFilter? colorFilter = BuildCombinedColorFilter(filters);
         double effectiveDpi = Math.Max(72.0, dpi);
         float dpiScale = (float)(effectiveDpi / 96.0);
@@ -56,22 +61,57 @@ public sealed class ImageFilterPipeline : IDisposable
             return new ImageFilterPipeline(
                 sourceImage,
                 sourceCropRect,
-                SKFilterQuality.High,
+                defaultFilterQuality,
                 colorFilter,
                 blurFilter,
                 ownsImage: false);
         }
 
-        int destPxW = Math.Clamp(DomainMath.MmToPixelsRounded(Math.Max(1.0, destWidthMm), effectiveDpi), 1, 4096);
-        int destPxH = Math.Clamp(DomainMath.MmToPixelsRounded(Math.Max(1.0, destHeightMm), effectiveDpi), 1, 4096);
+        double workDpi = isInteractive ? QuantizePreviewDpi(effectiveDpi) : effectiveDpi;
+        float workDpiScale = (float)(workDpi / 96.0);
+        int maxEdge = isInteractive ? 1536 : 4096;
+        int destPxW = Math.Clamp(DomainMath.MmToPixelsRounded(Math.Max(1.0, destWidthMm), workDpi), 1, maxEdge);
+        int destPxH = Math.Clamp(DomainMath.MmToPixelsRounded(Math.Max(1.0, destHeightMm), workDpi), 1, maxEdge);
 
         int workW = destPxW;
         int workH = destPxH;
         if (filters.PixelateBlockSize > 1)
         {
-            int effectiveBlock = Math.Max(2, (int)Math.Round(filters.PixelateBlockSize * dpiScale));
+            int effectiveBlock = Math.Max(2, (int)Math.Round(filters.PixelateBlockSize * workDpiScale));
             workW = Math.Max(1, destPxW / effectiveBlock);
             workH = Math.Max(1, destPxH / effectiveBlock);
+        }
+
+        bool keepCrispPixels = filters.PixelateBlockSize > 1 ||
+            filters.LuminanceThreshold is not null ||
+            filters.ScanFilter == DocumentScanFilterKind.OtsuBlackAndWhite;
+        SKFilterQuality outputQuality = keepCrispPixels ? SKFilterQuality.None : defaultFilterQuality;
+
+        FilteredPreviewKey cacheKey = default;
+        if (isInteractive && previewCache is not null)
+        {
+            cacheKey = new FilteredPreviewKey(
+                sourceImage.UniqueId,
+                (int)Math.Round(sourceCropRect.Left * 10f),
+                (int)Math.Round(sourceCropRect.Top * 10f),
+                (int)Math.Round(sourceCropRect.Width * 10f),
+                (int)Math.Round(sourceCropRect.Height * 10f),
+                workW,
+                workH,
+                filters);
+
+            if (previewCache.TryGet(cacheKey, out SKImage? cached) && cached is not null)
+            {
+                colorFilter?.Dispose();
+                blurFilter?.Dispose();
+                return new ImageFilterPipeline(
+                    cached,
+                    SKRect.Create(0f, 0f, cached.Width, cached.Height),
+                    outputQuality,
+                    colorFilter: null,
+                    imageFilter: null,
+                    ownsImage: false);
+            }
         }
 
         var workInfo = new SKImageInfo(workW, workH, SKColorType.Rgba8888, SKAlphaType.Unpremul);
@@ -82,7 +122,7 @@ public sealed class ImageFilterPipeline : IDisposable
             using var paint = new SKPaint
             {
                 IsAntialias = filters.PixelateBlockSize <= 1,
-                FilterQuality = filters.PixelateBlockSize > 1 ? SKFilterQuality.Low : SKFilterQuality.High,
+                FilterQuality = filters.PixelateBlockSize > 1 ? SKFilterQuality.Low : defaultFilterQuality,
                 ColorFilter = colorFilter,
                 ImageFilter = blurFilter,
             };
@@ -104,17 +144,34 @@ public sealed class ImageFilterPipeline : IDisposable
         }
 
         SKImage processed = SKImage.FromBitmap(workBitmap);
-        bool keepCrispPixels = filters.PixelateBlockSize > 1 ||
-            filters.LuminanceThreshold is not null ||
-            filters.ScanFilter == DocumentScanFilterKind.OtsuBlackAndWhite;
+        if (isInteractive && previewCache is not null)
+        {
+            SKImage cached = previewCache.Put(cacheKey, processed, out bool ownedByCache);
+            return new ImageFilterPipeline(
+                cached,
+                SKRect.Create(0f, 0f, cached.Width, cached.Height),
+                outputQuality,
+                colorFilter: null,
+                imageFilter: null,
+                ownsImage: !ownedByCache);
+        }
+
         return new ImageFilterPipeline(
             processed,
             SKRect.Create(0f, 0f, processed.Width, processed.Height),
-            keepCrispPixels ? SKFilterQuality.None : SKFilterQuality.High,
+            outputQuality,
             colorFilter: null,
             imageFilter: null,
             ownsImage: true);
     }
+
+    private static double QuantizePreviewDpi(double dpi) => dpi switch
+    {
+        <= 110.0 => 96.0,
+        <= 175.0 => 150.0,
+        <= 250.0 => 220.0,
+        _ => 300.0,
+    };
 
     public static SKColorFilter? BuildCombinedColorFilter(ImageFilterSpec filters)
     {
@@ -188,11 +245,12 @@ public sealed class ImageFilterPipeline : IDisposable
             0f,                    0f,                    0f,                    1f, 0f,
         ];
 
-        using SKColorFilter bcsFilter = SKColorFilter.CreateColorMatrix(bcsMatrix);
         if (!applySepia)
         {
             return SKColorFilter.CreateColorMatrix(bcsMatrix);
         }
+
+        using SKColorFilter bcsFilter = SKColorFilter.CreateColorMatrix(bcsMatrix);
 
         float[] sepiaMatrix =
         [
@@ -241,4 +299,118 @@ public sealed class ImageFilterPipeline : IDisposable
             Image.Dispose();
         }
     }
+}
+
+public readonly record struct FilteredPreviewKey(
+    uint SourceImageUniqueId,
+    int CropLeftTenth,
+    int CropTopTenth,
+    int CropWidthTenth,
+    int CropHeightTenth,
+    int WorkWidth,
+    int WorkHeight,
+    ImageFilterSpec Filters);
+
+public sealed class FilteredPreviewCache : IDisposable
+{
+    private readonly long _maxBytes;
+    private readonly int _maxEntries;
+    private readonly Lock _gate = new();
+    private readonly Dictionary<FilteredPreviewKey, LinkedListNode<CacheEntry>> _entries = new();
+    private readonly LinkedList<CacheEntry> _lru = new();
+    private long _currentBytes;
+    private bool _disposed;
+
+    public FilteredPreviewCache(long maxBytes = 24L * 1024L * 1024L, int maxEntries = 16)
+    {
+        _maxBytes = Math.Max(1024L * 1024L, maxBytes);
+        _maxEntries = Math.Max(2, maxEntries);
+    }
+
+    public bool TryGet(FilteredPreviewKey key, out SKImage? image)
+    {
+        lock (_gate)
+        {
+            if (_disposed || !_entries.TryGetValue(key, out LinkedListNode<CacheEntry>? node))
+            {
+                image = null;
+                return false;
+            }
+
+            _lru.Remove(node);
+            _lru.AddFirst(node);
+            image = node.Value.Image;
+            return true;
+        }
+    }
+
+    public SKImage Put(FilteredPreviewKey key, SKImage image) => Put(key, image, out _);
+
+    internal SKImage Put(FilteredPreviewKey key, SKImage image, out bool ownedByCache)
+    {
+        long estimatedBytes = Math.Max(1L, (long)image.Width * image.Height * 4L);
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                // The cache no longer accepts entries, so ownership stays with the caller.
+                ownedByCache = false;
+                return image;
+            }
+
+            if (_entries.TryGetValue(key, out LinkedListNode<CacheEntry>? existing))
+            {
+                image.Dispose();
+                _lru.Remove(existing);
+                _lru.AddFirst(existing);
+                ownedByCache = true;
+                return existing.Value.Image;
+            }
+
+            var node = new LinkedListNode<CacheEntry>(new CacheEntry(key, image, estimatedBytes));
+            _lru.AddFirst(node);
+            _entries[key] = node;
+            _currentBytes += estimatedBytes;
+
+            while ((_currentBytes > _maxBytes || _lru.Count > _maxEntries) && _lru.Count > 1)
+            {
+                LinkedListNode<CacheEntry>? oldest = _lru.Last;
+                if (oldest is null)
+                {
+                    break;
+                }
+
+                _lru.RemoveLast();
+                _entries.Remove(oldest.Value.Key);
+                _currentBytes -= oldest.Value.ByteSize;
+                oldest.Value.Image.Dispose();
+            }
+
+            ownedByCache = true;
+            return image;
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            foreach (CacheEntry entry in _lru)
+            {
+                entry.Image.Dispose();
+            }
+
+            _lru.Clear();
+            _entries.Clear();
+            _currentBytes = 0;
+        }
+    }
+
+    private sealed record CacheEntry(FilteredPreviewKey Key, SKImage Image, long ByteSize);
 }

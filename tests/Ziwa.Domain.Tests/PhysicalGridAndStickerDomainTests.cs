@@ -46,9 +46,14 @@ public sealed class PhysicalGridAndStickerDomainTests
 
             ImmutableArray<MixedRowBandSpec> mixed = (i % 10 == 0)
                 ? [new MixedRowBandSpec(rng.Next(1, 8), 40.0, 60.0, rng.Next(1, 3)), new MixedRowBandSpec(rng.Next(1, 10), 30.0, 40.0, rng.Next(1, 4))]
-                : default;
+                : (i % 10 == 5)
+                    ? [new MixedRowBandSpec(rng.Next(1, 4), 40.0, 60.0, rng.Next(1, 8)), new MixedRowBandSpec(rng.Next(1, 4), 30.0, 40.0, rng.Next(1, 10))]
+                    : default;
+            MixedBandsOrientation mixedOrientation = i % 10 == 5
+                ? MixedBandsOrientation.VerticalColumns
+                : MixedBandsOrientation.HorizontalRows;
 
-            var spec = new CollageGridSpec($"fuzz-{i}", sizing, rows, cols, cellW, cellH, gapX, gapY, margin, align, mixed);
+            var spec = new CollageGridSpec($"fuzz-{i}", sizing, rows, cols, cellW, cellH, gapX, gapY, margin, align, mixed, MixedOrientation: mixedOrientation);
             ImmutableArray<RectMm> rects = PhysicalGridBuilder.BuildSlotRects(pageW, pageH, spec);
 
             Assert.NotEmpty(rects);
@@ -99,6 +104,63 @@ public sealed class PhysicalGridAndStickerDomainTests
             Assert.Equal(60.0, r.Width, precision: 6);
             Assert.Equal(40.0, r.Height, precision: 6);
         });
+    }
+
+    [Fact]
+    public void VerticalMixedBands_HeroSidePreset_BuildsTallLeftCellPlusStackedRightCells()
+    {
+        ImmutableArray<RectMm> rects = PhysicalGridBuilder.BuildSlotRects(210.0, 297.0, CollagePresets.CreativeHeroSide1x2);
+
+        Assert.Equal(3, rects.Length);
+        Assert.All(rects, r =>
+        {
+            Assert.True(r.X >= -1e-6 && r.Y >= -1e-6);
+            Assert.True(r.Right <= 210.0 + 1e-6);
+            Assert.True(r.Bottom <= 297.0 + 1e-6);
+        });
+
+        RectMm hero = rects[0];
+        RectMm rightTop = rects[1];
+        RectMm rightBottom = rects[2];
+        Assert.True(hero.Height > rightTop.Height * 1.5);
+        Assert.True(hero.X < rightTop.X);
+        Assert.True(rightTop.X == rightBottom.X);
+        Assert.True(rightBottom.Y > rightTop.Y);
+        Assert.True(hero.Height > 250.0);
+
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(210.0, 297.0, CollagePresets.CreativeHeroSide1x2);
+        var page = new PageModel(PageId.New(), "Hero جانبي", 210.0, 297.0, 0, 3, new SolidBackground(ColorRgba.White), [], layout);
+        var doc = new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [page], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
+        Assert.True(SchemaValidator.ValidateDocument(doc).IsValid);
+    }
+
+    [Fact]
+    public void CollageSlot_FineRotationAndOpacity_ValidatorEnforcesRanges()
+    {
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(101.6, 152.4, CollagePresets.IdOfficial40x60);
+
+        ZiwaDocument WithSlot(CollageSlot slot)
+        {
+            var page = new PageModel(PageId.New(), "شيت", 101.6, 152.4, 0, 3, new SolidBackground(ColorRgba.White), [], layout with { Slots = [slot, .. layout.Slots.Skip(1)] });
+            return new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [page], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
+        }
+
+        CollageSlot valid = layout.Slots[0] with { RotationDeg = -12.5, Opacity = 0.55 };
+        Assert.True(SchemaValidator.ValidateDocument(WithSlot(valid)).IsValid);
+        Assert.Equal(0.55, valid.EffectiveOpacity, precision: 6);
+        Assert.Equal(-12.5, valid.TotalRotationDeg, precision: 6);
+
+        CollageSlot badRotation = layout.Slots[0] with { RotationDeg = 270.0 };
+        Assert.False(SchemaValidator.ValidateDocument(WithSlot(badRotation)).IsValid);
+
+        CollageSlot badOpacity = layout.Slots[0] with { Opacity = 1.4 };
+        Assert.False(SchemaValidator.ValidateDocument(WithSlot(badOpacity)).IsValid);
+
+        var badOrientationSpec = CollagePresets.CreativeHeroSide1x2 with { MixedOrientation = (MixedBandsOrientation)99 };
+        CollageLayoutModel badLayout = PhysicalGridBuilder.BuildOrReflowLayout(210.0, 297.0, badOrientationSpec);
+        var badPage = new PageModel(PageId.New(), "سيئ", 210.0, 297.0, 0, 3, new SolidBackground(ColorRgba.White), [], badLayout);
+        var badDoc = new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [badPage], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
+        Assert.False(SchemaValidator.ValidateDocument(badDoc).IsValid);
     }
 
     [Fact]

@@ -53,7 +53,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool _isDarkTheme = true;
 
     [ObservableProperty]
-    private string _statusMessage = "جاهز — محرك SkiaSharp + HarfBuzz يعمل بدقة المليمتر";
+    private string _statusMessage = "جاهز";
 
     [ObservableProperty]
     private MaskShapeKind _selectedImageMask = MaskShapeKind.None;
@@ -84,51 +84,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private PhotoFilterPreset _selectedFilterPreset = PhotoFilterPreset.None;
-
-    [ObservableProperty]
-    private bool _isPrintDialogOpen;
-
-    [ObservableProperty]
-    private PrinterDeviceInfo? _selectedPrinter;
-
-    [ObservableProperty]
-    private PrintOrientationKind _selectedPrintOrientation = PrintOrientationKind.Portrait;
-
-    [ObservableProperty]
-    private int _printCopies = 1;
-
-    [ObservableProperty]
-    private bool _printBorderless;
-
-    [ObservableProperty]
-    private bool _printIncludeBleed;
-
-    [ObservableProperty]
-    private bool _printIncludeCropMarks;
-
-    [ObservableProperty]
-    private bool _printIncludeRegistrationMarks;
-
-    [ObservableProperty]
-    private bool _printIncludeCutContour;
-
-    [ObservableProperty]
-    private bool _printAllPages = true;
-
-    [ObservableProperty]
-    private CmykProfileKind _selectedCmykProfile = CmykProfileKind.CoatedFogra39;
-
-    [ObservableProperty]
-    private string _printCalibrationSummaryText = string.Empty;
-
-    [ObservableProperty]
-    private bool _hasHardwareMarginClipWarning;
-
-    [ObservableProperty]
-    private int? _lastSpoolJobId;
-
-    [ObservableProperty]
-    private string? _lastSpoolPrinterName;
 
     public MainWindowViewModel(
         DocumentSession session,
@@ -169,6 +124,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _projects.Changed += OnProjectsChanged;
 
         _session.SessionChanged += OnSessionChanged;
+        _session.TransientPreviewChanged += OnTransientPreviewChanged;
         RegisterUnifiedCommands();
         RegisterProjectCommands();
         InitializeAiIntegration(aiCoordinator, imageImporter, assetStore, dialogs, cloudAiCoordinator);
@@ -214,19 +170,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public ObservableCollection<CommandDefinition> FilteredCommands { get; } = [];
     public ObservableCollection<PageTabItemViewModel> PageTabs { get; } = [];
     public ObservableCollection<PreflightIssue> PreflightIssues { get; } = [];
-    public ObservableCollection<PrinterDeviceInfo> AvailablePrinters { get; } = [];
 
     public IReadOnlyList<MaskShapeKind> AvailableMasks { get; } = Enum.GetValues<MaskShapeKind>();
     public IReadOnlyList<PhotoFilterPreset> AvailableFilterPresets { get; } = Enum.GetValues<PhotoFilterPreset>();
-    public IReadOnlyList<PrintOrientationKind> AvailableOrientations { get; } = Enum.GetValues<PrintOrientationKind>();
-    public IReadOnlyList<CmykProfileKind> AvailableCmykProfiles { get; } = Enum.GetValues<CmykProfileKind>();
 
     public string DocumentTitle => Document.Title;
     public string PageName => ActivePage.Name;
     public double PageWidthMm => ActivePage.WidthMm;
     public double PageHeightMm => ActivePage.HeightMm;
     public string PageSizeMmText => $"{ActivePage.WidthMm:0.#} × {ActivePage.HeightMm:0.#} mm";
-    public string EffectiveDpiText => $"{Document.PrintSettings.ExportDpi:0} DPI";
     public string PlatformStatusText => _platformCapabilities.PlatformName;
     public string ZoomPercentText => $"{Viewport.Zoom * 100.0:0}%";
     public string ThemeToggleText => IsDarkTheme ? "المظهر الفاتح" : "المظهر الداكن";
@@ -238,7 +190,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool CanMovePageLater => Document.ActivePageIndex < Document.Pages.Length - 1;
     public bool HasPreflightWarnings => PreflightIssues.Count > 0;
     public string PreflightSummaryText => $"تنبيهات ما قبل الطباعة ({PreflightIssues.Count})";
-    public bool CanCancelLastPrintJob => LastSpoolJobId is > 0 && !string.IsNullOrWhiteSpace(LastSpoolPrinterName);
 
     public bool CanUndo => _session.CanUndo;
     public bool CanRedo => _session.CanRedo;
@@ -267,8 +218,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string WorkspaceModeBadgeText => IsCollageMode ? "شيت كولاج" : "وضع حر";
     public string CollageModeToggleText => IsCollageMode ? "إلغاء الكولاج" : "كولاج";
     public string CollageModeToggleToolTip => IsCollageMode
-        ? "تبديل الوضع: إلغاء شبكة الكولاج من الصفحة (يمكن التراجع بـ Ctrl+Z)"
-        : "تبديل الوضع: تفعيل شبكة كولاج على الصفحة بالقالب المحدد";
+        ? "إلغاء شبكة الكولاج"
+        : "تفعيل شبكة الكولاج";
     public bool HasNoFilteredCommands => FilteredCommands.Count == 0;
 
     public bool CanMaskImageWithShape =>
@@ -325,7 +276,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 if (_session.Undo())
                 {
-                    StatusMessage = "تم التراجع عن آخر خطوة";
+                    StatusMessage = "تم التراجع";
                 }
 
                 return Task.CompletedTask;
@@ -369,7 +320,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 else if (IsCollageSlotWithImageSelected && SelectedCollageSlot is { } slotCopy)
                 {
                     _copiedCollageSlot = slotCopy;
-                    StatusMessage = $"تم نسخ محتوى الخانة #{slotCopy.Index + 1}";
+                    StatusMessage = $"نُسخت الخانة #{slotCopy.Index + 1}";
                 }
             }));
 
@@ -456,7 +407,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (_session.ApplyCommand("تقنيع الصورة بالشكل", doc => FreeformSceneOperations.MaskSelectedImageWithShape(doc, ids, out resultId)))
                 {
                     _session.SetSelection([resultId]);
-                    StatusMessage = "تم دمج الصورة داخل الشكل";
+                    StatusMessage = "دُمجت الصورة بالشكل";
                 }
 
                 return Task.CompletedTask;
@@ -473,7 +424,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
                 {
                     _session.ApplyCommand("استعادة صورة الخانة الأصلية", doc => CollageOperations.RestoreOriginalSlotImage(doc, sid));
-                    StatusMessage = "تمت استعادة الصورة الأصلية للخانة";
+                    StatusMessage = "استُعيدت صورة الخانة";
                 }
                 else if (SelectedNodes.FirstOrDefault() is { } target &&
                          target is ImageNode or ShapeNode { Fill: ImageShapeFill })
@@ -504,7 +455,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } sid)
                 {
                     _session.ApplyCommand("قلب الخانة أفقياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipH: true));
-                    StatusMessage = "تم قلب محتوى الخانة أفقياً";
+                    StatusMessage = "قُلبت الخانة أفقياً";
                 }
                 else if (SelectedNodes.Count == 1 &&
                          SelectedNodes[0] is { } target &&
@@ -528,7 +479,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (IsCollageSlotWithImageSelected && _session.SelectedCollageSlotId is { } sid)
                 {
                     _session.ApplyCommand("قلب الخانة رأسياً", doc => CollageOperations.TransformSlotContent(doc, sid, toggleFlipV: true));
-                    StatusMessage = "تم قلب محتوى الخانة رأسياً";
+                    StatusMessage = "قُلبت الخانة رأسياً";
                 }
                 else if (SelectedNodes.Count == 1 &&
                          SelectedNodes[0] is { } target &&
@@ -580,7 +531,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     _session.ApplyCommand(
                         "ملاءمة نسبة الصورة الأصلية",
                         doc => FreeformSceneOperations.FitImageToNaturalAspect(doc, img.Id, dims.WidthPx, dims.HeightPx));
-                    StatusMessage = "تم ضبط إطار الصورة حسب نسبتها الأصلية";
+                    StatusMessage = "ضُبط الإطار على الأصل";
                 }
 
                 return Task.CompletedTask;
@@ -597,7 +548,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode img)
                 {
                     _session.ApplyCommand("تمديد الصورة لملء الورقة", doc => FreeformSceneOperations.FillPageWithImage(doc, img.Id, includeBleed: true));
-                    StatusMessage = "تم تمديد الصورة لتغطية الورقة كاملة";
+                    StatusMessage = "مُدّدت الصورة للورقة";
                 }
 
                 return Task.CompletedTask;
@@ -851,7 +802,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 AssetId? sampleAsset = Document.Pages.SelectMany(p => p.Nodes).OfType<ImageNode>().FirstOrDefault()?.OriginalAssetId;
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6, sampleAsset), ct))
                 {
-                    StatusMessage = "تم فتح شيت صور هوية 4×6 بوصة";
+                    StatusMessage = "فُتح شيت الهوية 4×6";
                 }
             }));
 
@@ -865,7 +816,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BusinessCardFront), ct))
                 {
-                    StatusMessage = "تم فتح قالب بطاقة الأعمال";
+                    StatusMessage = "فُتح قالب البطاقة";
                 }
             }));
 
@@ -879,7 +830,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.StickerSheetA5), ct))
                 {
-                    StatusMessage = "تم فتح شيت الملصقات البارامتري";
+                    StatusMessage = "فُتح شيت الملصقات";
                 }
             }));
 
@@ -909,7 +860,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ZiwaDocument populated = _transferService.TransferFreeformPageToCollage(ActivePage, targetCollage);
                 if (await _projects.ReplaceAsync(populated, ct))
                 {
-                    StatusMessage = "تم نقل التصميم الحر إلى شيت الكولاج بدقة 300 DPI";
+                    StatusMessage = "نُقل للكولاج (300 DPI)";
                 }
             }));
 
@@ -1088,7 +1039,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _ =>
             {
                 IsZenMode = !IsZenMode;
-                StatusMessage = IsZenMode ? "تم تفعيل وضع التركيز (Ctrl+. للخروج)" : "تمت استعادة مساحة العمل";
+                StatusMessage = IsZenMode ? "وضع التركيز مفعّل" : "تمت استعادة مساحة العمل";
                 return Task.CompletedTask;
             }));
 
@@ -1165,7 +1116,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     Viewport = new ViewportTransform(1.0, 32.0, 32.0, Viewport.DpiScale);
                 }
 
-                StatusMessage = "تمت إعادة تعيين المعاينة إلى 100%";
+                StatusMessage = "المعاينة: 100%";
                 return Task.CompletedTask;
             }));
 
@@ -1296,8 +1247,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ThemePreference next = IsDarkTheme ? ThemePreference.Light : ThemePreference.Dark;
                 ApplyThemePreference(next);
                 StatusMessage = next == ThemePreference.Dark
-                    ? "تم التبديل إلى المظهر الداكن"
-                    : "تم التبديل إلى المظهر الفاتح";
+                    ? "المظهر الداكن"
+                    : "المظهر الفاتح";
                 return Task.CompletedTask;
             }));
 
@@ -1367,47 +1318,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 _session.ApplyCommand(
                     wasSingle ? "إنشاء الوجه الخلفي" : "التبديل بين الوجه والظهر",
                     MultiPageOperations.EnsureFrontAndBackPages);
-                StatusMessage = wasSingle ? "تم إنشاء الوجهين الأمامي والخلفي" : $"الانتقال إلى {ActivePage.Name}";
+                StatusMessage = wasSingle ? "أُنشئ الوجهان" : $"الانتقال إلى {ActivePage.Name}";
                 return Task.CompletedTask;
             }));
 
-        _commandRegistry.Register(new CommandDefinition(
-            new CommandId("print.openDialog"),
-            "طباعة وتجهيز مطبعي",
-            "Ctrl+P",
-            "طباعة",
-            () => true,
-            _ =>
-            {
-                OpenPrintDialog();
-                return Task.CompletedTask;
-            }));
-
-        _commandRegistry.Register(new CommandDefinition(
-            new CommandId("print.direct"),
-            "طباعة مباشرة الآن",
-            string.Empty,
-            "طباعة",
-            () => true,
-            ct => ExecuteDirectPrintCoreAsync(ct)));
-
-        _commandRegistry.Register(new CommandDefinition(
-            new CommandId("file.exportPdf"),
-            "تصدير Vector PDF",
-            string.Empty,
-            "ملف",
-            () => true,
-            ct => ExportVectorPdfCoreAsync(ct)));
-
-        _commandRegistry.Register(new CommandDefinition(
-            new CommandId("file.exportCmykTiff"),
-            "تصدير CMYK TIFF",
-            string.Empty,
-            "ملف",
-            () => true,
-            ct => ExportCmykTiffCoreAsync(ct)));
-
-        RegisterRasterExportCommands();
+        RegisterPrintExportCommands();
     }
 
     private void OnSessionChanged()
@@ -1420,6 +1335,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         UpdateContextualInspectorLifecycle();
         RefreshFromSession();
+    }
+
+    private void OnTransientPreviewChanged()
+    {
+        UpdateSelectionRulerSpan();
+        SyncLiveTransformFieldsOnly();
+        if (IsCropModeActive)
+        {
+            OnPropertyChanged(nameof(CropZoomPercentText));
+        }
     }
 
     private void UpdateContextualInspectorLifecycle()
@@ -1512,7 +1437,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         if (IsPrintDialogOpen)
         {
-            RecomputePrintCalibration();
+            RefreshPrintCalibrationAndPreview();
         }
 
         EditableDocumentTitle = Document.Title;
@@ -1688,29 +1613,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
-    partial void OnSelectedPrinterChanged(PrinterDeviceInfo? value) => RecomputePrintCalibration();
-
-    partial void OnSelectedPrintOrientationChanged(PrintOrientationKind value) => RecomputePrintCalibration();
-
-    partial void OnPrintBorderlessChanged(bool value) => RecomputePrintCalibration();
-
-    partial void OnPrintIncludeBleedChanged(bool value) => RecomputePrintCalibration();
-
-    partial void OnPrintIncludeCropMarksChanged(bool value) => RecomputePrintCalibration();
-
-    partial void OnPrintCopiesChanged(int value)
-    {
-        int clamped = Math.Clamp(value, 1, 99);
-        if (clamped != value)
-        {
-            PrintCopies = clamped;
-        }
-    }
-
-    partial void OnLastSpoolJobIdChanged(int? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
-
-    partial void OnLastSpoolPrinterNameChanged(string? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
-
     [RelayCommand]
     private void CloseInspector()
     {
@@ -1754,14 +1656,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
         {
             _session.ApplyCommand("تطبيق مرشح الخانة", doc => CollageOperations.ApplyFiltersToSlot(doc, sid, spec), coalesceKey);
-            if (coalesceKey is null) { StatusMessage = "تم تطبيق المرشح على الخانة"; }
+            if (coalesceKey is null) { StatusMessage = "طُبّق مرشح الخانة"; }
         }
         else if (SelectedNodes.Count == 1 &&
                  SelectedNodes[0] is { } target &&
                  target is ImageNode or ShapeNode { Fill: ImageShapeFill })
         {
             _session.ApplyCommand("تطبيق مرشح الصورة", doc => FreeformSceneOperations.ApplyImageFilters(doc, target.Id, spec), coalesceKey);
-            if (coalesceKey is null) { StatusMessage = "تم تطبيق المرشح على الصورة"; }
+            if (coalesceKey is null) { StatusMessage = "طُبّق مرشح الصورة"; }
         }
     }
 
@@ -1774,8 +1676,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         ImageFilterSpec spec = BuildCurrentFilterSpec();
-        _session.ApplyCommand("تطبيق المرشح على كل الخانات", doc => CollageOperations.ApplyFiltersToAllSlots(doc, spec));
-        StatusMessage = "تم تعميم المرشح على جميع الخانات";
+        _session.ApplyCommand("تعميم المرشح", doc => CollageOperations.ApplyFiltersToAllSlots(doc, spec));
+        StatusMessage = "عُمّم المرشح";
     }
 
     [RelayCommand]
@@ -2004,13 +1906,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Document.Pages.Length <= 1)
         {
-            StatusMessage = "لا يمكن حذف الصفحة الوحيدة في المستند";
+            StatusMessage = "الصفحة الوحيدة لا تُحذف";
             return;
         }
 
         if (ApplyPageCommand(id, "حذف الصفحة", MultiPageOperations.DeletePage) is not null)
         {
-            StatusMessage = $"تم حذف الصفحة — النشطة الآن: {ActivePage.Name}";
+            StatusMessage = $"حُذفت الصفحة — النشطة: {ActivePage.Name}";
         }
     }
 
@@ -2064,202 +1966,5 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
 
         StatusMessage = issue.MessageAr;
-    }
-
-    [RelayCommand]
-    private void OpenPrintDialog()
-    {
-        RefreshPrinters();
-        PrintAllPages = Document.Pages.Length > 1;
-        RecomputePrintCalibration();
-        IsPrintDialogOpen = true;
-    }
-
-    [RelayCommand]
-    private void ClosePrintDialog()
-    {
-        IsPrintDialogOpen = false;
-    }
-
-    [RelayCommand]
-    private void SelectVirtualPreviewPrinter()
-    {
-        if (AvailablePrinters.Count == 0)
-        {
-            RefreshPrinters();
-        }
-
-        SelectedPrinter = AvailablePrinters.FirstOrDefault(p => p.IsVirtualPreview)
-            ?? AvailablePrinters.FirstOrDefault();
-        RecomputePrintCalibration();
-    }
-
-    [RelayCommand]
-    private Task ExecuteDirectPrintAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("print.direct"), ct);
-
-    [RelayCommand]
-    private void CancelLastPrintJob()
-    {
-        if (_printSpooler is null || LastSpoolJobId is not { } jobId || string.IsNullOrWhiteSpace(LastSpoolPrinterName))
-        {
-            return;
-        }
-
-        bool cancelled = _printSpooler.CancelSpoolJob(LastSpoolPrinterName, jobId);
-        StatusMessage = cancelled
-            ? $"تم إلغاء مهمة الطباعة #{jobId}"
-            : $"تعذر إلغاء مهمة الطباعة #{jobId}";
-
-        if (cancelled)
-        {
-            LastSpoolJobId = null;
-        }
-    }
-
-    [RelayCommand]
-    private Task ExportVectorPdfAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportPdf"), ct);
-
-    [RelayCommand]
-    private Task ExportCmykTiffAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportCmykTiff"), ct);
-
-    private void RefreshPrinters()
-    {
-        AvailablePrinters.Clear();
-
-        IReadOnlyList<PrinterDeviceInfo> printers = _printSpooler is not null
-            ? _printSpooler.EnumeratePrinters()
-            :
-            [
-                new PrinterDeviceInfo(
-                    PrintCalibrationPlanner.VirtualPrinterName,
-                    IsDefault: true,
-                    IsVirtualPreview: true,
-                    StatusTextAr: PrintCalibrationPlanner.VirtualPrinterReadyStatusAr),
-            ];
-
-        foreach (PrinterDeviceInfo printer in printers)
-        {
-            AvailablePrinters.Add(printer);
-        }
-
-        SelectedPrinter = AvailablePrinters.FirstOrDefault(p => p.IsDefault)
-            ?? AvailablePrinters.FirstOrDefault();
-    }
-
-    private void RecomputePrintCalibration()
-    {
-        string printerName = SelectedPrinter?.PrinterName ?? PrintCalibrationPlanner.VirtualPrinterName;
-        HardwarePrintCapabilities capabilities;
-
-        try
-        {
-            capabilities = _printSpooler is not null
-                ? _printSpooler.QueryCapabilities(printerName, SelectedPrintOrientation)
-                : PrintCalibrationPlanner.CreateVirtualA4Capabilities(printerName, SelectedPrintOrientation, PrintBorderless);
-        }
-        catch (Exception ex)
-        {
-            capabilities = PrintCalibrationPlanner.CreateVirtualA4Capabilities(printerName, SelectedPrintOrientation, PrintBorderless);
-            StatusMessage = $"تعذر قراءة مقاسات الطابعة الفعلية؛ تم استخدام المعايرة الافتراضية ({ex.Message})";
-        }
-
-        var ticket = new DirectPrintJobTicket(
-            PrinterName: printerName,
-            DocumentTitle: Document.Title,
-            Orientation: SelectedPrintOrientation,
-            Copies: Math.Clamp(PrintCopies, 1, 99),
-            Borderless: PrintBorderless,
-            IncludeBleed: PrintIncludeBleed,
-            IncludeCropMarks: PrintIncludeCropMarks,
-            PageRange: PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly);
-
-        PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(ActivePage, capabilities, ticket);
-        HasHardwareMarginClipWarning = plan.ClipsAtHardwareMargins;
-        PrintCalibrationSummaryText =
-            $"الورقة: {plan.SheetWidthMm:0.#}×{plan.SheetHeightMm:0.#} mm · " +
-            $"المحتوى 1:1: {plan.ContentWidthMm:0.#}×{plan.ContentHeightMm:0.#} mm " +
-            $"عند ({plan.ContentPhysicalLeftMm:0.#}, {plan.ContentPhysicalTopMm:0.#}) mm · " +
-            $"{capabilities.DpiX}×{capabilities.DpiY} DPI";
-    }
-
-    private async Task ExecuteDirectPrintCoreAsync(CancellationToken ct)
-    {
-        if (_printSpooler is null)
-        {
-            StatusMessage = "خدمة الطباعة المباشرة غير مهيأة";
-            return;
-        }
-
-        string printerName = SelectedPrinter?.PrinterName ?? PrintCalibrationPlanner.VirtualPrinterName;
-        var ticket = new DirectPrintJobTicket(
-            PrinterName: printerName,
-            DocumentTitle: Document.Title,
-            Orientation: SelectedPrintOrientation,
-            Copies: Math.Clamp(PrintCopies, 1, 99),
-            Borderless: PrintBorderless,
-            IncludeBleed: PrintIncludeBleed,
-            IncludeCropMarks: PrintIncludeCropMarks,
-            PageRange: PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly);
-
-        PrintJobSubmissionResult result = await _printSpooler.PrintDocumentAsync(Document, ticket, ct);
-        LastSpoolPrinterName = result.PrinterName;
-        LastSpoolJobId = result.SpoolJobId;
-        StatusMessage = $"تم إرسال مهمة الطباعة #{result.SpoolJobId} ({result.PagesPrinted} صفحة) إلى {result.PrinterName}";
-        ShowToast("الطباعة المباشرة", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
-    }
-
-    private async Task ExportVectorPdfCoreAsync(CancellationToken ct)
-    {
-        string? outputPath = await ResolveExportDestinationAsync(
-            "ziwa-export.pdf",
-            Document.Title,
-            "pdf",
-            "مستند PDF متجه",
-            ct);
-        if (outputPath is null)
-        {
-            return;
-        }
-
-        ExportPageRangeKind range = PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly;
-        ExportArtifactResult result = await _exportService.ExportVectorPdfAsync(
-            outputPath,
-            Document.PrintSettings.ExportDpi,
-            pageRange: range,
-            includeBleed: PrintIncludeBleed,
-            includeCropMarks: PrintIncludeCropMarks,
-            includeRegistrationMarks: PrintIncludeRegistrationMarks,
-            includeCutContour: PrintIncludeCutContour,
-            cancellationToken: ct);
-
-        StatusMessage = $"تم تصدير Vector PDF ذرياً ({result.ByteLength} بايت): {result.FilePath}";
-        ShowToast("تصدير PDF", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
-    }
-
-    private async Task ExportCmykTiffCoreAsync(CancellationToken ct)
-    {
-        string? outputPath = await ResolveExportDestinationAsync(
-            "ziwa-export-cmyk.tiff",
-            Document.Title,
-            "tiff",
-            "صورة طباعية CMYK TIFF",
-            ct);
-        if (outputPath is null)
-        {
-            return;
-        }
-
-        ExportArtifactResult result = await _exportService.ExportActivePageCmykTiffAsync(
-            outputPath,
-            Document.PrintSettings.ExportDpi,
-            profileKind: SelectedCmykProfile,
-            includeBleed: PrintIncludeBleed,
-            includeCropMarks: PrintIncludeCropMarks,
-            includeRegistrationMarks: PrintIncludeRegistrationMarks,
-            includeCutContour: PrintIncludeCutContour,
-            cancellationToken: ct);
-
-        StatusMessage = $"تم تصدير CMYK TIFF ذرياً ({result.PixelWidth}×{result.PixelHeight} px): {result.FilePath}";
-        ShowToast("تصدير CMYK TIFF", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
     }
 }

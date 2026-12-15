@@ -106,7 +106,7 @@ public sealed partial class MainWindowViewModel
         IsWelcomeOpen = !preferences.HasCompletedWelcome;
         if (IsWelcomeOpen)
         {
-            StatusMessage = "مرحباً بك في استوديو زِيوا — اختر نقطة بداية";
+            StatusMessage = "مرحباً بك في زِيوا";
         }
     }
 
@@ -267,7 +267,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(ShowWelcomeOnStartup));
         IsSettingsDialogOpen = false;
         IsWelcomeOpen = true;
-        StatusMessage = "أُعيدت التفضيلات إلى القيم الافتراضية";
+        StatusMessage = "أُعيدت التفضيلات الافتراضية";
     }
 
     private void MarkWelcomeCompleted()

@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Xunit;
 using Ziwa.Application.Collage;
+using Ziwa.Application.Pages;
 using Ziwa.Application.Persistence;
 using Ziwa.Application.Session;
 using Ziwa.Application.Stickers;
@@ -145,6 +146,115 @@ public sealed class CollageAndStickerWorkflowTests
         Assert.True(session.Undo());
         Assert.NotNull(session.CommittedDocument.ActivePage.CollageLayout);
         Assert.Equal(EditorWorkflow.Collage, session.CommittedDocument.Mode);
+    }
+
+    [Fact]
+    public void CollageSlot_FineRotationOpacitySyncCopySwapConvertAndBatchReset_WorkWithSingleUndo()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
+        var session = new DocumentSession(doc);
+        var photoA = new AssetId("fine-a");
+        var photoB = new AssetId("fine-b");
+        CollageLayoutModel initial = session.CommittedDocument.ActivePage.CollageLayout!;
+        SlotId slot0 = initial.Slots[0].Id;
+        SlotId slot1 = initial.Slots[1].Id;
+
+        Assert.True(session.ApplyCommand("تعيين أ", d => CollageOperations.AssignAssetToSlot(d, slot0, photoA)));
+        Assert.True(session.ApplyCommand("تعيين ب", d => CollageOperations.AssignAssetToSlot(d, slot1, photoB)));
+
+        Assert.True(session.ApplyCommand("تدوير دقيق وشفافية", d => CollageOperations.TransformSlotContent(d, slot0, rotationDeg: 370.0, opacity: 0.55)));
+        CollageSlot fine = session.CommittedDocument.ActivePage.CollageLayout!.Slots[0];
+        Assert.Equal(10.0, fine.RotationDeg, precision: 6);
+        Assert.Equal(0.55, fine.EffectiveOpacity, precision: 6);
+
+        // Swap carries fine rotation + opacity with the photo content
+        Assert.True(session.ApplyCommand("تبديل", d => CollageOperations.SwapSlots(d, slot0, slot1)));
+        CollageLayoutModel afterSwap = session.CommittedDocument.ActivePage.CollageLayout!;
+        Assert.Equal(photoA, afterSwap.Slots[1].AssignedAssetId);
+        Assert.Equal(10.0, afterSwap.Slots[1].RotationDeg, precision: 6);
+        Assert.Equal(0.55, afterSwap.Slots[1].EffectiveOpacity, precision: 6);
+
+        // Copy slot1 -> slot0 carries content adjustments too
+        CollageSlot snapshot = afterSwap.Slots[1];
+        Assert.True(session.ApplyCommand("نسخ المحتوى", d => CollageOperations.CopySlotToSlot(d, snapshot, slot0)));
+        Assert.Equal(10.0, session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].RotationDeg, precision: 6);
+
+        // Sync to all + batch reset
+        Assert.True(session.ApplyCommand("تعميم", d => CollageOperations.SyncSlotSettingsToAll(d, slot0)));
+        Assert.All(session.CommittedDocument.ActivePage.CollageLayout!.Slots, s => Assert.Equal(10.0, s.RotationDeg, precision: 6));
+
+        Assert.True(session.ApplyCommand("ضبط الكل", CollageOperations.ResetAllSlotsTransformAndCrop));
+        Assert.All(session.CommittedDocument.ActivePage.CollageLayout!.Slots, s =>
+        {
+            Assert.Equal(0.0, s.RotationDeg);
+            Assert.Equal(1.0, s.EffectiveOpacity);
+        });
+
+        // Convert carries total rotation (quarter turns + fine) and opacity into freeform nodes
+        Assert.True(session.ApplyCommand("تدوير مركب", d => CollageOperations.TransformSlotContent(d, slot0, quarterTurnDelta: 1, rotationDeg: 5.0, opacity: 0.4)));
+        ImmutableArray<NodeId> created = [];
+        Assert.True(session.ApplyCommand("تحويل لحر", d => CollageOperations.ConvertCollageToFreeformNodes(d, out created)));
+        ImageNode converted = session.CommittedDocument.ActivePage.Nodes.OfType<ImageNode>().First(n => n.CurrentAssetId == photoA);
+        Assert.Equal(95.0, converted.RotationDeg, precision: 6);
+        Assert.Equal(0.4, converted.Opacity, precision: 6);
+    }
+
+    [Fact]
+    public void CollageSpecToAllPagesAndPendingAcrossExistingPages_WorkWithSingleUndo()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
+        var session = new DocumentSession(doc);
+        var photo1 = new AssetId("pages-1");
+        var photo2 = new AssetId("pages-2");
+        var photo3 = new AssetId("pages-3");
+        var photo4 = new AssetId("pages-4");
+        var photo5 = new AssetId("pages-5");
+
+        // Add a second (freeform) page, then apply one grid spec to every page in a single Undo step
+        Assert.True(session.ApplyCommand("صفحة ثانية", d => MultiPageOperations.AddBlankPage(d, "صفحة ثانية")));
+        Assert.Equal(2, session.CommittedDocument.Pages.Length);
+        Assert.True(session.ApplyCommand("شبكة للكل", d => CollageOperations.ApplyCollageSpecToAllPages(d, CollagePresets.Custom2x2Fit)));
+        Assert.All(session.CommittedDocument.Pages, p => Assert.NotNull(p.CollageLayout));
+        Assert.All(session.CommittedDocument.Pages[0].CollageLayout!.Slots, s => Assert.Null(s.AssignedAssetId));
+
+        // Fill page 2 slot 0 so distribution must skip it; enqueue 5 photos on the active (first) sheet
+        SlotId page2Slot0 = session.CommittedDocument.Pages[1].CollageLayout!.Slots[0].Id;
+        ZiwaDocument page2Selected = MultiPageOperations.SelectPage(session.CommittedDocument, 1);
+        ZiwaDocument page2Filled = CollageOperations.AssignAssetToSlot(page2Selected, page2Slot0, photo1);
+        ZiwaDocument activeAgain = MultiPageOperations.SelectPage(page2Filled, 0);
+        var session2 = new DocumentSession(activeAgain);
+        Assert.True(session2.ApplyCommand("دفعة", d => CollageOperations.EnqueuePendingAssets(d, [photo2, photo3, photo4, photo5])));
+
+        // 4 photos fill the 4 empty slots of page 1; page 2 keeps its single photo and no new page is created
+        Assert.True(session2.ApplyCommand("توزيع", CollageOperations.DistributePendingAcrossPages));
+        Assert.Equal(2, session2.CommittedDocument.Pages.Length);
+        Assert.All(session2.CommittedDocument.Pages[0].CollageLayout!.Slots, s => Assert.NotNull(s.AssignedAssetId));
+        Assert.Equal(photo1, session2.CommittedDocument.Pages[1].CollageLayout!.Slots[0].AssignedAssetId);
+        Assert.Empty(session2.CommittedDocument.Pages[0].CollageLayout!.PendingAssets);
+
+        Assert.True(session2.Undo());
+        Assert.Equal(4, session2.CommittedDocument.ActivePage.CollageLayout!.PendingAssets.Length);
+    }
+
+    [Fact]
+    public void CollageTranspose_PreservesMixedBandsAsVerticalColumns()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
+        var session = new DocumentSession(doc);
+
+        Assert.True(session.ApplyCommand("قالب مختلط", d => CollageOperations.EnableOrUpdateCollageSpec(d, CollagePresets.MixedIdentitySheet)));
+        Assert.Equal(11, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+
+        Assert.True(session.ApplyCommand("عكس الشبكة", CollageOperations.TransposeGrid));
+        CollageGridSpec spec = session.CommittedDocument.ActivePage.CollageLayout!.Spec;
+        Assert.Equal(MixedBandsOrientation.VerticalColumns, spec.MixedOrientation);
+        Assert.Equal(2, spec.MixedBands.Length);
+        Assert.Equal(11, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+        Assert.All(session.CommittedDocument.ActivePage.CollageLayout!.Slots, s =>
+        {
+            Assert.True(s.BoundsMm.Right <= session.CommittedDocument.ActivePage.WidthMm + 1e-6);
+            Assert.True(s.BoundsMm.Bottom <= session.CommittedDocument.ActivePage.HeightMm + 1e-6);
+        });
     }
 
     [Fact]

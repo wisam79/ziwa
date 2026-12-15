@@ -172,8 +172,8 @@ public sealed class MaskBrushCanvasControl : Control
             return;
         }
 
-        SKColor pasteboardColor = ResolveColor(PasteboardBrush, new SKColor(22, 22, 24, 255));
-        SKColor accentColor = ResolveColor(AccentBrush, new SKColor(77, 163, 255, 255));
+        SKColor pasteboardColor = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(22, 22, 24, 255));
+        SKColor accentColor = SkiaBrushColor.Resolve(AccentBrush, new SKColor(77, 163, 255, 255));
         SKBitmap? orig = OriginalBitmap is { Handle: not 0 } o ? o : null;
         SKBitmap? cut = CutoutBitmap is { Handle: not 0 } c ? c : null;
         SKRect destRect = ComputeDestRect(orig);
@@ -292,12 +292,21 @@ public sealed class MaskBrushCanvasControl : Control
         if (_dragAction == DragAction.Brush &&
             MaskSession is not null &&
             OriginalBitmap is not null &&
-            CutoutBitmap is not null &&
-            TryMapDipToImage(pos, ComputeDestRect(), out Point imgPt))
+            CutoutBitmap is not null)
         {
-            Point prev = _lastBrushImgPt ?? imgPt;
-            _lastBrushImgPt = imgPt;
-            ApplyBrushDab(prev, imgPt);
+            if (TryMapDipToImage(pos, ComputeDestRect(), out Point imgPt))
+            {
+                Point prev = _lastBrushImgPt ?? imgPt;
+                _lastBrushImgPt = imgPt;
+                ApplyBrushDab(prev, imgPt);
+            }
+            else
+            {
+                // Leaving the image mid-stroke pauses painting; returning starts a fresh dab
+                // instead of snapping the path along the image border.
+                _lastBrushImgPt = null;
+            }
+
             e.Handled = true;
             return;
         }
@@ -308,6 +317,18 @@ public sealed class MaskBrushCanvasControl : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        EndPointerGesture();
+        e.Pointer.Capture(null);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        EndPointerGesture();
+    }
+
+    private void EndPointerGesture()
+    {
         if (_dragAction == DragAction.Brush && MaskSession is not null && MaskSession.EndStroke())
         {
             MaskModified?.Invoke();
@@ -315,7 +336,6 @@ public sealed class MaskBrushCanvasControl : Control
 
         _dragAction = DragAction.None;
         _lastBrushImgPt = null;
-        e.Pointer.Capture(null);
         InvalidateVisual();
     }
 
@@ -386,15 +406,7 @@ public sealed class MaskBrushCanvasControl : Control
             return SKRect.Empty;
         }
 
-        float pad = 16f;
-        float availW = Math.Max(1f, (float)Bounds.Width - (pad * 2f));
-        float availH = Math.Max(1f, (float)Bounds.Height - (pad * 2f));
-        float fitScale = Math.Min(availW / bmp.Width, availH / bmp.Height) * (float)_zoom;
-        float drawW = bmp.Width * fitScale;
-        float drawH = bmp.Height * fitScale;
-        float left = ((float)Bounds.Width - drawW) * 0.5f + (float)_panX;
-        float top = ((float)Bounds.Height - drawH) * 0.5f + (float)_panY;
-        return SKRect.Create(left, top, drawW, drawH);
+        return FittedImageRect.Compute(Bounds.Width, Bounds.Height, bmp.Width, bmp.Height, _zoom, _panX, _panY);
     }
 
     private float ComputeDisplayBrushRadiusDip(SKRect destRect)
@@ -410,7 +422,13 @@ public sealed class MaskBrushCanvasControl : Control
 
     private bool TryMapDipToImage(Point dip, SKRect destRect, out Point imagePoint)
     {
-        if (OriginalBitmap is null || destRect.Width <= 0f || destRect.Height <= 0f)
+        if (OriginalBitmap is null ||
+            destRect.Width <= 0f ||
+            destRect.Height <= 0f ||
+            dip.X < destRect.Left ||
+            dip.X > destRect.Right ||
+            dip.Y < destRect.Top ||
+            dip.Y > destRect.Bottom)
         {
             imagePoint = default;
             return false;
@@ -422,17 +440,6 @@ public sealed class MaskBrushCanvasControl : Control
             Math.Clamp(x, 0.0, OriginalBitmap.Width - 1.0),
             Math.Clamp(y, 0.0, OriginalBitmap.Height - 1.0));
         return true;
-    }
-
-    private static SKColor ResolveColor(IBrush? brush, SKColor fallback)
-    {
-        if (brush is ISolidColorBrush solid)
-        {
-            Color c = solid.Color;
-            return new SKColor(c.R, c.G, c.B, c.A);
-        }
-
-        return fallback;
     }
 
     private enum DragAction
@@ -498,32 +505,39 @@ public sealed class MaskBrushCanvasControl : Control
 
             using ISkiaSharpApiLease lease = leaseFeature.Lease();
             SKCanvas canvas = lease.SkCanvas;
-
-            var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
-            using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = _pasteboardColor };
-            canvas.DrawRect(viewport, bgPaint);
-
-            if (_originalImage is not null && _cutoutImage is not null && !_destRect.IsEmpty)
+            int save = canvas.Save();
+            try
             {
-                AlphaMaskCompositor.RenderPreview(
-                    canvas,
-                    _destRect,
-                    _originalImage,
-                    _cutoutImage,
-                    _previewMode,
-                    _splitRatio);
-            }
+                var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
+                using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = _pasteboardColor };
+                canvas.DrawRect(viewport, bgPaint);
 
-            if (_cursorDip is { } c && _brushRadiusDip > 1f)
-            {
-                using var ringPaint = new SKPaint
+                if (_originalImage is not null && _cutoutImage is not null && !_destRect.IsEmpty)
                 {
-                    Style = SKPaintStyle.Stroke,
-                    Color = _accentColor,
-                    StrokeWidth = 1.5f,
-                    IsAntialias = true,
-                };
-                canvas.DrawCircle((float)c.X, (float)c.Y, _brushRadiusDip, ringPaint);
+                    AlphaMaskCompositor.RenderPreview(
+                        canvas,
+                        _destRect,
+                        _originalImage,
+                        _cutoutImage,
+                        _previewMode,
+                        _splitRatio);
+                }
+
+                if (_cursorDip is { } c && _brushRadiusDip > 1f)
+                {
+                    using var ringPaint = new SKPaint
+                    {
+                        Style = SKPaintStyle.Stroke,
+                        Color = _accentColor,
+                        StrokeWidth = 1.5f,
+                        IsAntialias = true,
+                    };
+                    canvas.DrawCircle((float)c.X, (float)c.Y, _brushRadiusDip, ringPaint);
+                }
+            }
+            finally
+            {
+                canvas.RestoreToCount(save);
             }
         }
     }

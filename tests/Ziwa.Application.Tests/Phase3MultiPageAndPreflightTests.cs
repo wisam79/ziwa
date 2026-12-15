@@ -177,6 +177,45 @@ public sealed class Phase3MultiPageAndPreflightTests
     }
 
     [Fact]
+    public void PreflightChecker_CollagePendingEmptySlotsAndFineRotationDpi_AreReported()
+    {
+        var rotatedAssetId = new AssetId("rot-asset");
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(100.0, 100.0, CollagePresets.Custom2x2Fit);
+        layout = layout with
+        {
+            Slots = [layout.Slots[0] with { AssignedAssetId = rotatedAssetId, OriginalAssetId = rotatedAssetId, RotationDeg = 30.0 }, .. layout.Slots.Skip(1)],
+            PendingAssets = [new AssetId("pending-1")],
+        };
+
+        var page = new PageModel(
+            Id: PageId.New(),
+            Name: "شيت كولاج",
+            WidthMm: 100.0,
+            HeightMm: 100.0,
+            BleedMm: 0.0,
+            SafeMarginMm: 3.0,
+            Background: new SolidBackground(ColorRgba.White),
+            Nodes: [],
+            CollageLayout: layout);
+
+        static AssetPixelDimensions? Resolve(AssetId id) =>
+            id.Value == "rot-asset" ? new AssetPixelDimensions(300, 300) : null;
+
+        ImmutableArray<PreflightIssue> issues = PreflightChecker.CheckPage(page, 0, 300.0, Resolve);
+
+        PreflightIssue dpiIssue = Assert.Single(issues, i => i.Kind == PreflightIssueKind.LowEffectiveImageDpi);
+        Assert.Equal(layout.Slots[0].Id, dpiIssue.SlotId);
+        Assert.True(dpiIssue.EffectiveDpi < 150.0);
+
+        PreflightIssue emptyIssue = Assert.Single(issues, i => i.Kind == PreflightIssueKind.EmptyCollageSlots);
+        Assert.Equal(PreflightSeverity.Info, emptyIssue.Severity);
+        Assert.Contains("3", emptyIssue.MessageAr);
+
+        PreflightIssue pendingIssue = Assert.Single(issues, i => i.Kind == PreflightIssueKind.CollagePendingNotDistributed);
+        Assert.Equal(PreflightSeverity.Warning, pendingIssue.Severity);
+    }
+
+    [Fact]
     public void PrintCalibrationPlanner_ComputesExactMillimeterCenteringOffsetCompensationAndMarginClip()
     {
         var caps = new HardwarePrintCapabilities(

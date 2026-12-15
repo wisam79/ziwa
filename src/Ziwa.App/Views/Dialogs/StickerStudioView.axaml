@@ -7,7 +7,7 @@
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
   <controls:StudioDialogShell Title="استوديو الملصقات البارامتري"
-                              Subtitle="قوالب متجهة عربية وألوان OKLCH متوازنة للطباعة"
+                              Subtitle="قوالب عربية وألوان OKLCH"
                               CloseCommand="{Binding CloseStickerStudioCommand}"
                               CloseToolTip="إغلاق استوديو الملصقات (Esc)"
                               CloseAccessibleName="إغلاق استوديو الملصقات"
@@ -69,7 +69,7 @@
                     ItemsSource="{Binding FilteredStickerTemplates}"
                     SelectedItem="{Binding SelectedStickerTemplate}"
                     HorizontalAlignment="Stretch"
-                    ToolTip.Tip="اختيار قالب الملصق أو الختم البارامتري"
+                    ToolTip.Tip="اختيار قالب الملصق"
                     AutomationProperties.Name="قالب الملصق">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="stk:StickerTemplateDefinition">
@@ -93,7 +93,7 @@
                   MinHeight="24"
                   Padding="7,2"
                   Command="{Binding ApplyBrandKitToStickerStudioCommand}"
-                  ToolTip.Tip="تطبيق اسم وشعار وألوان هويتي على الملصق"
+                  ToolTip.Tip="تطبيق هويتي على الملصق"
                   AutomationProperties.Name="تطبيق هويتي">
             <StackPanel Classes="workspaceActionLabel">
               <PathIcon Data="{StaticResource IconBrand}" Width="12" Height="12" IsHitTestVisible="False" />
@@ -177,7 +177,7 @@
         <controls:StudioCard.HeaderBadge>
           <Border Classes="statusPill"
                   FlowDirection="LeftToRight"
-                  ToolTip.Tip="نسبة تباين النصوص وفق معيار WCAG 2.1">
+                  ToolTip.Tip="تباين WCAG 2.1">
             <TextBlock x:Name="StickerContrastBadge"
                        Text="{Binding StickerContrastBadgeText}"
                        FontSize="10.5"
@@ -193,7 +193,7 @@
                       ItemsSource="{Binding AvailableStickerHarmonyOptions}"
                       SelectedItem="{Binding SelectedStickerHarmonyOption}"
                       HorizontalAlignment="Stretch"
-                      ToolTip.Tip="نمط التناغم اللوني المشتق في فضاء OKLCH"
+                      ToolTip.Tip="تناغم OKLCH"
                       AutomationProperties.Name="نمط تناغم الألوان">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:StickerHarmonyOption">
@@ -204,7 +204,7 @@
             <ColorPicker x:Name="StickerCustomPrimaryColorPicker"
                          Grid.Column="1"
                          Color="{Binding StickerCustomPrimaryColor}"
-                         ToolTip.Tip="تحديد اللون الأساسي لاشتقاق باقة ألوان متناغمة بتباين WCAG"
+                         ToolTip.Tip="لون أساسي متناغم WCAG"
                          AutomationProperties.Name="لون الملصق الأساسي" />
             <Button x:Name="InvertStickerPaletteButton"
                     Grid.Column="2"
@@ -212,7 +212,7 @@
                     Width="30"
                     Height="30"
                     Command="{Binding InvertStickerPaletteCommand}"
-                    ToolTip.Tip="عكس اللون الأساسي والخلفية مع حفظ التباين"
+                    ToolTip.Tip="عكس الأساسي والخلفية"
                     AutomationProperties.Name="عكس ألوان الملصق">
               <PathIcon Data="{StaticResource IconMoon}" Width="14" Height="14" IsHitTestVisible="False" />
             </Button>
@@ -278,7 +278,7 @@
                 AutomationProperties.Name="تعبئة الورقة بالملصق">
           <StackPanel Classes="workspaceActionLabel">
             <PathIcon Data="{StaticResource IconTemplates}" Width="14" Height="14" IsHitTestVisible="False" />
-            <TextBlock Text="تعبئة الورقة" />
+            <TextBlock Text="تعبئة" />
           </StackPanel>
         </Button>
         <Button x:Name="StudioApplyStickerButton"

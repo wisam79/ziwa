@@ -100,10 +100,22 @@ public sealed class SkiaViewportHost : Control
     private const double HandleHitRadiusDip = 7.5;
     private const double RotateHandleOffsetDip = 22.0;
 
+    private static readonly Cursor SizeAllCursor = new(StandardCursorType.SizeAll);
+    private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
+    private static readonly Cursor IbeamCursor = new(StandardCursorType.Ibeam);
+    private static readonly Cursor CrossCursor = new(StandardCursorType.Cross);
+    private static readonly Cursor SizeWestEastCursor = new(StandardCursorType.SizeWestEast);
+    private static readonly Cursor SizeNorthSouthCursor = new(StandardCursorType.SizeNorthSouth);
+    private static readonly Cursor TopLeftCornerCursor = new(StandardCursorType.TopLeftCorner);
+    private static readonly Cursor TopRightCornerCursor = new(StandardCursorType.TopRightCorner);
+
     private bool _hasInitialFit;
     private long _lastFittedGeneration = -1;
+    private DocumentSession? _attachedSession;
     private DragMode _dragMode;
     private Point _lastPointerDip;
+    private double? _lastReportedPointerXMm;
+    private double? _lastReportedPointerYMm;
     private (double XMm, double YMm) _dragStartMm;
     private (double XMm, double YMm) _marqueeCurrentMm;
     private TransformHandleKind _activeHandle;
@@ -113,6 +125,7 @@ public sealed class SkiaViewportHost : Control
     private bool _isPendingRightPan;
     private Point _rightPressOriginDip;
     private RectMm _initialMoveBounds;
+    private HashSet<NodeId>? _dragSelectedSet;
     private SlotId _sourceSlotId;
     private SlotId? _hoveredSlotId;
     private SlotId? _hoveredSwapTargetSlotId;
@@ -370,23 +383,94 @@ public sealed class SkiaViewportHost : Control
             if (!IsTypeToolActive) { EndTypeGesture(); }
             _hoveredNodeId = null;
             _hoveredHandle = TransformHandleKind.None;
-            Cursor = IsTypeToolActive ? new Cursor(StandardCursorType.Ibeam) : Cursor.Default;
+            SetCursorIfChanged(IsTypeToolActive ? IbeamCursor : Cursor.Default);
             InvalidateVisual();
         }
 
         if (change.Property == SessionProperty)
         {
-            if (change.OldValue is DocumentSession oldSession)
+            AttachSession(change.NewValue as DocumentSession);
+            _lastFittedGeneration = -1;
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        AttachSession(Session);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        AttachSession(null);
+    }
+
+    private void AttachSession(DocumentSession? next)
+    {
+        if (ReferenceEquals(_attachedSession, next))
+        {
+            return;
+        }
+
+        if (_attachedSession is not null)
+        {
+            _attachedSession.SessionChanged -= OnSessionChanged;
+            _attachedSession.TransientPreviewChanged -= OnTransientPreviewChanged;
+        }
+
+        _attachedSession = next;
+        if (_attachedSession is not null)
+        {
+            _attachedSession.SessionChanged += OnSessionChanged;
+            _attachedSession.TransientPreviewChanged += OnTransientPreviewChanged;
+        }
+    }
+
+    private void OnTransientPreviewChanged() => InvalidateVisual();
+
+    private void SetCursorIfChanged(Cursor cursor)
+    {
+        if (!ReferenceEquals(Cursor, cursor))
+        {
+            Cursor = cursor;
+        }
+    }
+
+    private void UpdatePointerReadoutMm(double? xMm, double? yMm)
+    {
+        if (xMm is null || yMm is null)
+        {
+            if (_lastReportedPointerXMm is not null || _lastReportedPointerYMm is not null)
             {
-                oldSession.SessionChanged -= OnSessionChanged;
+                _lastReportedPointerXMm = null;
+                _lastReportedPointerYMm = null;
+                SetCurrentValue(PointerPageXMmProperty, null);
+                SetCurrentValue(PointerPageYMmProperty, null);
             }
 
-            if (change.NewValue is DocumentSession newSession)
-            {
-                newSession.SessionChanged += OnSessionChanged;
-                _lastFittedGeneration = -1;
-            }
+            return;
         }
+
+        bool xChanged = _lastReportedPointerXMm is null || Math.Abs(_lastReportedPointerXMm.Value - xMm.Value) >= 0.05;
+        bool yChanged = _lastReportedPointerYMm is null || Math.Abs(_lastReportedPointerYMm.Value - yMm.Value) >= 0.05;
+        if (xChanged)
+        {
+            _lastReportedPointerXMm = xMm;
+            SetCurrentValue(PointerPageXMmProperty, xMm);
+        }
+
+        if (yChanged)
+        {
+            _lastReportedPointerYMm = yMm;
+            SetCurrentValue(PointerPageYMmProperty, yMm);
+        }
+    }
+
+    private static double ComputeWheelZoomFactor(double deltaY)
+    {
+        double clamped = Math.Clamp(deltaY, -3.0, 3.0);
+        return Math.Abs(clamped) < 0.0001 ? 1.0 : Math.Pow(1.12, clamped);
     }
 
     private void OnSessionChanged()
@@ -413,8 +497,8 @@ public sealed class SkiaViewportHost : Control
 
         double dpiScale = VisualRoot?.RenderScaling ?? 1.0;
         ViewportTransform effectiveViewport = Viewport with { DpiScale = dpiScale };
-        SKColor pasteboardColor = ResolveColor(PasteboardBrush, new SKColor(18, 20, 24, 255));
-        SKColor accentColor = ResolveColor(SelectionAccentBrush, new SKColor(88, 166, 255, 255));
+        SKColor pasteboardColor = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(18, 20, 24, 255));
+        SKColor accentColor = SkiaBrushColor.Resolve(SelectionAccentBrush, new SKColor(88, 166, 255, 255));
 
         PageModel? effectivePage = Session?.EffectiveDocument.ActivePage ?? Page;
         ImmutableArray<NodeId> selectedIds = Session?.SelectedNodeIds ?? [];
@@ -479,7 +563,7 @@ public sealed class SkiaViewportHost : Control
         if (Session is { ActiveCropNodeId: { } cropId } &&
             TryGetCropTarget(page, cropId, out _, out CropSpec currentCrop, out _, out _, out _))
         {
-            double cropFactor = e.Delta.Y > 0 ? 1.12 : 1.0 / 1.12;
+            double cropFactor = ComputeWheelZoomFactor(e.Delta.Y);
             CropSpec nextCrop = currentCrop with
             {
                 Zoom = Math.Clamp(currentCrop.Zoom * cropFactor, 1.0, 20.0),
@@ -492,7 +576,7 @@ public sealed class SkiaViewportHost : Control
         if (Session is { ActiveCropSlotId: { } activeSlotCropId } &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == activeSlotCropId) is { AssignedAssetId: not null } activeCropSlot)
         {
-            double slotFactor = e.Delta.Y > 0 ? 1.12 : 1.0 / 1.12;
+            double slotFactor = ComputeWheelZoomFactor(e.Delta.Y);
             CropSpec nextSlotCrop = activeCropSlot.EffectiveCrop with
             {
                 Zoom = Math.Clamp(activeCropSlot.EffectiveCrop.Zoom * slotFactor, 1.0, 20.0),
@@ -507,7 +591,7 @@ public sealed class SkiaViewportHost : Control
             Session is { SelectedCollageSlotId: { } slotId } &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == slotId) is { AssignedAssetId: not null } slot)
         {
-            double slotFactor = e.Delta.Y > 0 ? 1.12 : 1.0 / 1.12;
+            double slotFactor = ComputeWheelZoomFactor(e.Delta.Y);
             CropSpec nextSlotCrop = slot.EffectiveCrop with
             {
                 Zoom = Math.Clamp(slot.EffectiveCrop.Zoom * slotFactor, 1.0, 20.0),
@@ -532,9 +616,8 @@ public sealed class SkiaViewportHost : Control
 
         Point cursor = e.GetPosition(this);
         (double cxMm, double cyMm) = Viewport.DipToPageMm(cursor.X, cursor.Y);
-        SetCurrentValue(PointerPageXMmProperty, cxMm);
-        SetCurrentValue(PointerPageYMmProperty, cyMm);
-        double factor = e.Delta.Y > 0 ? 1.12 : 1.0 / 1.12;
+        UpdatePointerReadoutMm(cxMm, cyMm);
+        double factor = ComputeWheelZoomFactor(e.Delta.Y);
         ViewportTransform updated = Viewport.ZoomAroundCursor(cursor.X, cursor.Y, Viewport.Zoom * factor);
         SetCurrentValue(ViewportProperty, updated);
         e.Handled = true;
@@ -557,7 +640,7 @@ public sealed class SkiaViewportHost : Control
         if (point.Properties.IsMiddleButtonPressed)
         {
             _dragMode = DragMode.ViewportPan;
-            Cursor = new Cursor(StandardCursorType.SizeAll);
+            SetCursorIfChanged(SizeAllCursor);
             e.Pointer.Capture(this);
             e.Handled = true;
             return;
@@ -580,7 +663,7 @@ public sealed class SkiaViewportHost : Control
         if (_isSpacePressed)
         {
             _dragMode = DragMode.ViewportPan;
-            Cursor = new Cursor(StandardCursorType.SizeAll);
+            SetCursorIfChanged(SizeAllCursor);
             e.Pointer.Capture(this);
             e.Handled = true;
             return;
@@ -692,7 +775,7 @@ public sealed class SkiaViewportHost : Control
             {
                 _sourceSlotId = activeCropSlotId;
                 _dragMode = DragMode.SlotCropPan;
-                Cursor = new Cursor(StandardCursorType.SizeAll);
+                SetCursorIfChanged(SizeAllCursor);
                 e.Pointer.Capture(this);
                 e.Handled = true;
                 return;
@@ -729,6 +812,7 @@ public sealed class SkiaViewportHost : Control
             {
                 _dragMode = DragMode.ResizeSelection;
                 _activeHandle = handle;
+                _dragSelectedSet = Session.SelectedNodeIds.ToHashSet();
                 Session.BeginInteraction("تحجيم التحديد");
                 e.Pointer.Capture(this);
                 e.Handled = true;
@@ -757,6 +841,7 @@ public sealed class SkiaViewportHost : Control
             if (moveBounds.HasSelection)
             {
                 _initialMoveBounds = moveBounds.BoundsMm;
+                _dragSelectedSet = Session.SelectedNodeIds.ToHashSet();
                 _dragMode = DragMode.MoveSelection;
                 Session.BeginInteraction("تحريك التحديد");
                 e.Pointer.Capture(this);
@@ -775,12 +860,12 @@ public sealed class SkiaViewportHost : Control
             {
                 Session.BeginInteraction("تحريك قص الخانة");
                 _dragMode = DragMode.SlotCropPan;
-                Cursor = new Cursor(StandardCursorType.SizeAll);
+                SetCursorIfChanged(SizeAllCursor);
             }
             else
             {
                 _dragMode = DragMode.CollageSlotSwap;
-                Cursor = new Cursor(StandardCursorType.Hand);
+                SetCursorIfChanged(HandCursor);
             }
 
             e.Pointer.Capture(this);
@@ -797,7 +882,7 @@ public sealed class SkiaViewportHost : Control
         _dragMode = DragMode.Marquee;
         _marqueeCurrentMm = (xMm, yMm);
         _activeMarqueeMm = new RectMm(xMm, yMm, 0.0, 0.0);
-        Cursor = new Cursor(StandardCursorType.Cross);
+        SetCursorIfChanged(CrossCursor);
         e.Pointer.Capture(this);
         InvalidateVisual();
         e.Handled = true;
@@ -807,15 +892,14 @@ public sealed class SkiaViewportHost : Control
     {
         base.OnPointerExited(e);
 
-        SetCurrentValue(PointerPageXMmProperty, null);
-        SetCurrentValue(PointerPageYMmProperty, null);
+        UpdatePointerReadoutMm(null, null);
 
         if (_dragMode == DragMode.None && (_hoveredNodeId is not null || _hoveredSlotId is not null || _hoveredHandle != TransformHandleKind.None))
         {
             _hoveredNodeId = null;
             _hoveredSlotId = null;
             _hoveredHandle = TransformHandleKind.None;
-            Cursor = _isSpacePressed ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+            SetCursorIfChanged(_isSpacePressed ? HandCursor : Cursor.Default);
             InvalidateVisual();
         }
     }
@@ -826,8 +910,7 @@ public sealed class SkiaViewportHost : Control
 
         Point currentDip = e.GetPosition(this);
         (double curXMm, double curYMm) = Viewport.DipToPageMm(currentDip.X, currentDip.Y);
-        SetCurrentValue(PointerPageXMmProperty, curXMm);
-        SetCurrentValue(PointerPageYMmProperty, curYMm);
+        UpdatePointerReadoutMm(curXMm, curYMm);
 
         if (_typePointer is not null)
         {
@@ -848,7 +931,7 @@ public sealed class SkiaViewportHost : Control
             {
                 _isPendingRightPan = false;
                 _dragMode = DragMode.ViewportPan;
-                Cursor = new Cursor(StandardCursorType.SizeAll);
+                SetCursorIfChanged(SizeAllCursor);
             }
             else
             {
@@ -898,7 +981,7 @@ public sealed class SkiaViewportHost : Control
                     };
 
                     PageModel committedPage = Session.CommittedDocument.ActivePage;
-                    HashSet<NodeId> selectedSet = Session.SelectedNodeIds.ToHashSet();
+                    HashSet<NodeId> selectedSet = _dragSelectedSet ?? Session.SelectedNodeIds.ToHashSet();
                     double snapTolMm = 6.0 / Math.Max(0.1, Viewport.DipPerMm);
                     SnapResult snap = SnapEngine.ComputeMoveSnap(candidate, committedPage, selectedSet, snapTolMm, bypassSnap: altHeld);
 
@@ -950,7 +1033,7 @@ public sealed class SkiaViewportHost : Control
                                 resizedBounds.BoundsMm,
                                 _activeHandle,
                                 committedPage,
-                                selected.ToHashSet(),
+                                _dragSelectedSet ?? selected.ToHashSet(),
                                 snapTolMm,
                                 bypassSnap: false);
                             _activeSnapGuides = snap.Guides;
@@ -1130,6 +1213,7 @@ public sealed class SkiaViewportHost : Control
         {
             _dragMode = DragMode.None;
             _activeHandle = TransformHandleKind.None;
+            _dragSelectedSet = null;
             _activeSnapGuides = [];
             _activeMarqueeMm = null;
             _hoveredSwapTargetSlotId = null;
@@ -1145,7 +1229,7 @@ public sealed class SkiaViewportHost : Control
 
         if (changed)
         {
-            Cursor = _isSpacePressed ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
+            SetCursorIfChanged(_isSpacePressed ? HandCursor : Cursor.Default);
             InvalidateVisual();
         }
     }
@@ -1207,6 +1291,7 @@ public sealed class SkiaViewportHost : Control
         DragMode finishedMode = _dragMode;
         _dragMode = DragMode.None;
         _activeHandle = TransformHandleKind.None;
+        _dragSelectedSet = null;
         _activeSnapGuides = [];
         _hoveredSwapTargetSlotId = null;
 
@@ -1296,7 +1381,7 @@ public sealed class SkiaViewportHost : Control
             _isSpacePressed = true;
             if (_dragMode == DragMode.None)
             {
-                Cursor = new Cursor(StandardCursorType.Hand);
+                SetCursorIfChanged(HandCursor);
             }
 
             e.Handled = true;
@@ -1493,7 +1578,7 @@ public sealed class SkiaViewportHost : Control
     {
         if (_isSpacePressed)
         {
-            Cursor = new Cursor(StandardCursorType.Hand);
+            SetCursorIfChanged(HandCursor);
             return;
         }
 
@@ -1506,7 +1591,7 @@ public sealed class SkiaViewportHost : Control
 
         if (IsTypeToolActive)
         {
-            Cursor = new Cursor(StandardCursorType.Ibeam);
+            SetCursorIfChanged(IbeamCursor);
             NodeId? hoverTextId = !shiftHeld && HitTestEngine.HitTestTopmostNode(page, curXMm, curYMm) is TextNode { IsLocked: false } txt
                 ? txt.Id
                 : null;
@@ -1524,14 +1609,14 @@ public sealed class SkiaViewportHost : Control
         if (Session.ActiveCropNodeId is { } cropId)
         {
             SceneNode? overCrop = HitTestEngine.HitTestTopmostNode(page, curXMm, curYMm);
-            Cursor = overCrop?.Id == cropId ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+            SetCursorIfChanged(overCrop?.Id == cropId ? SizeAllCursor : Cursor.Default);
             return;
         }
 
         if (Session.ActiveCropSlotId is { } activeSlotCropId)
         {
             CollageSlot? overSlot = HitTestCollageSlot(page, curXMm, curYMm);
-            Cursor = overSlot?.Id == activeSlotCropId ? new Cursor(StandardCursorType.SizeAll) : Cursor.Default;
+            SetCursorIfChanged(overSlot?.Id == activeSlotCropId ? SizeAllCursor : Cursor.Default);
             return;
         }
 
@@ -1557,7 +1642,7 @@ public sealed class SkiaViewportHost : Control
 
         if (nextHoveredHandle != TransformHandleKind.None)
         {
-            Cursor = ResolveHandleCursor(nextHoveredHandle, selInfo.RotationDeg);
+            SetCursorIfChanged(ResolveHandleCursor(nextHoveredHandle, selInfo.RotationDeg));
         }
         else
         {
@@ -1565,20 +1650,16 @@ public sealed class SkiaViewportHost : Control
             if (hit is not null)
             {
                 nextHoveredNode = hit.Id;
-                Cursor = Session.SelectedNodeIds.Contains(hit.Id)
-                    ? new Cursor(StandardCursorType.SizeAll)
-                    : new Cursor(StandardCursorType.Hand);
+                SetCursorIfChanged(Session.SelectedNodeIds.Contains(hit.Id) ? SizeAllCursor : HandCursor);
             }
             else if (HitTestCollageSlot(page, curXMm, curYMm) is { } slot)
             {
                 nextHoveredSlot = slot.Id;
-                Cursor = altHeld && slot.AssignedAssetId is not null
-                    ? new Cursor(StandardCursorType.SizeAll)
-                    : new Cursor(StandardCursorType.Hand);
+                SetCursorIfChanged(altHeld && slot.AssignedAssetId is not null ? SizeAllCursor : HandCursor);
             }
             else
             {
-                Cursor = Cursor.Default;
+                SetCursorIfChanged(Cursor.Default);
             }
         }
 
@@ -1595,7 +1676,7 @@ public sealed class SkiaViewportHost : Control
     {
         if (handle == TransformHandleKind.Rotate)
         {
-            return new Cursor(StandardCursorType.Hand);
+            return HandCursor;
         }
 
         double baseAngle = handle switch
@@ -1608,14 +1689,13 @@ public sealed class SkiaViewportHost : Control
         };
 
         double effective = ((baseAngle + rotationDeg) % 180.0 + 180.0) % 180.0;
-        StandardCursorType type = effective switch
+        return effective switch
         {
-            < 22.5 or >= 157.5 => StandardCursorType.SizeWestEast,
-            < 67.5 => StandardCursorType.TopLeftCorner,
-            < 112.5 => StandardCursorType.SizeNorthSouth,
-            _ => StandardCursorType.TopRightCorner,
+            < 22.5 or >= 157.5 => SizeWestEastCursor,
+            < 67.5 => TopLeftCornerCursor,
+            < 112.5 => SizeNorthSouthCursor,
+            _ => TopRightCornerCursor,
         };
-        return new Cursor(type);
     }
 
     private string? BuildDragHudText(
@@ -1750,17 +1830,6 @@ public sealed class SkiaViewportHost : Control
         return null;
     }
 
-    private static SKColor ResolveColor(IBrush? brush, SKColor fallback)
-    {
-        if (brush is ISolidColorBrush solid)
-        {
-            Color c = solid.Color;
-            return new SKColor(c.R, c.G, c.B, c.A);
-        }
-
-        return fallback;
-    }
-
     private enum DragMode
     {
         None,
@@ -1877,6 +1946,7 @@ public sealed class SkiaViewportHost : Control
 
                 if (_page is null || _renderer is null)
                 {
+                    DrawPasteboardDotGrid(canvas, viewportRect, _pasteboardColor, _viewport);
                     return;
                 }
 
@@ -1885,32 +1955,43 @@ public sealed class SkiaViewportHost : Control
                 float paperH = (float)_page.HeightMm * scale;
                 var paperRectDip = SKRect.Create((float)_viewport.PanXDip, (float)_viewport.PanYDip, paperW, paperH);
 
-                using (SKImageFilter? ambientBlur = SKImageFilter.CreateBlur(10f, 10f))
-                using (var ambientPaint = new SKPaint
-                {
-                    Style = SKPaintStyle.Fill,
-                    Color = new SKColor(0, 0, 0, 44),
-                    ImageFilter = ambientBlur,
-                    IsAntialias = true,
-                })
-                {
-                    var ambientRect = paperRectDip;
-                    ambientRect.Offset(0f, 5f);
-                    canvas.DrawRect(ambientRect, ambientPaint);
-                }
+                bool isDarkPasteboard = (_pasteboardColor.Red * 0.299f) + (_pasteboardColor.Green * 0.587f) + (_pasteboardColor.Blue * 0.114f) < 128f;
+                bool paperCoversViewport = paperRectDip.Left <= viewportRect.Left &&
+                                           paperRectDip.Top <= viewportRect.Top &&
+                                           paperRectDip.Right >= viewportRect.Right &&
+                                           paperRectDip.Bottom >= viewportRect.Bottom;
 
-                using (SKImageFilter? contactBlur = SKImageFilter.CreateBlur(3f, 3f))
-                using (var contactPaint = new SKPaint
+                if (!paperCoversViewport)
                 {
-                    Style = SKPaintStyle.Fill,
-                    Color = new SKColor(0, 0, 0, 56),
-                    ImageFilter = contactBlur,
-                    IsAntialias = true,
-                })
-                {
-                    var contactRect = paperRectDip;
-                    contactRect.Offset(0f, 1.5f);
-                    canvas.DrawRect(contactRect, contactPaint);
+                    DrawPasteboardDotGrid(canvas, viewportRect, _pasteboardColor, _viewport);
+                    byte ambientAlpha = isDarkPasteboard ? (byte)92 : (byte)36;
+                    byte contactAlpha = isDarkPasteboard ? (byte)118 : (byte)48;
+
+                    using (var ambientPaint = new SKPaint
+                    {
+                        Style = SKPaintStyle.Fill,
+                        Color = new SKColor(0, 0, 0, ambientAlpha),
+                        MaskFilter = AmbientShadowMaskFilter,
+                        IsAntialias = true,
+                    })
+                    {
+                        var ambientRect = paperRectDip;
+                        ambientRect.Offset(0f, 6f);
+                        canvas.DrawRect(ambientRect, ambientPaint);
+                    }
+
+                    using (var contactPaint = new SKPaint
+                    {
+                        Style = SKPaintStyle.Fill,
+                        Color = new SKColor(0, 0, 0, contactAlpha),
+                        MaskFilter = ContactShadowMaskFilter,
+                        IsAntialias = true,
+                    })
+                    {
+                        var contactRect = paperRectDip;
+                        contactRect.Offset(0f, 1.5f);
+                        canvas.DrawRect(contactRect, contactPaint);
+                    }
                 }
 
                 int pageSave = canvas.Save();
@@ -1937,7 +2018,9 @@ public sealed class SkiaViewportHost : Control
                 using var framePaint = new SKPaint
                 {
                     Style = SKPaintStyle.Stroke,
-                    Color = new SKColor(148, 163, 184, 140),
+                    Color = isDarkPasteboard
+                        ? new SKColor(255, 255, 255, 42)
+                        : new SKColor(15, 23, 42, 46),
                     StrokeWidth = 1f,
                     IsAntialias = false,
                 };
@@ -1949,6 +2032,59 @@ public sealed class SkiaViewportHost : Control
             {
                 canvas.RestoreToCount(rootSave);
             }
+        }
+
+        private static readonly SKMaskFilter AmbientShadowMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14f);
+        private static readonly SKMaskFilter ContactShadowMaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3.5f);
+        private static readonly SKBitmap DarkDotTile = BuildDotTile(new SKColor(255, 255, 255, 20));
+        private static readonly SKBitmap LightDotTile = BuildDotTile(new SKColor(30, 41, 59, 24));
+
+        private static SKBitmap BuildDotTile(SKColor dotColor)
+        {
+            const int tileSize = 20;
+            var bmp = new SKBitmap(new SKImageInfo(tileSize, tileSize, SKColorType.Rgba8888, SKAlphaType.Premul));
+            using var tileCanvas = new SKCanvas(bmp);
+            tileCanvas.Clear(SKColors.Transparent);
+            using var paint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = dotColor,
+                IsAntialias = true,
+            };
+            tileCanvas.DrawCircle(1.0f, 1.0f, 0.9f, paint);
+            return bmp;
+        }
+
+        private static void DrawPasteboardDotGrid(SKCanvas canvas, SKRect viewportRect, SKColor pasteboardColor, ViewportTransform viewport)
+        {
+            const float step = 20f;
+            bool isDark = (pasteboardColor.Red * 0.299f) + (pasteboardColor.Green * 0.587f) + (pasteboardColor.Blue * 0.114f) < 128f;
+            SKBitmap tile = isDark ? DarkDotTile : LightDotTile;
+
+            float offsetX = (float)(viewport.PanXDip % step);
+            if (offsetX < 0f)
+            {
+                offsetX += step;
+            }
+
+            float offsetY = (float)(viewport.PanYDip % step);
+            if (offsetY < 0f)
+            {
+                offsetY += step;
+            }
+
+            using SKShader shader = SKShader.CreateBitmap(
+                tile,
+                SKShaderTileMode.Repeat,
+                SKShaderTileMode.Repeat,
+                SKMatrix.CreateTranslation(offsetX - 1f, offsetY - 1f));
+            using var dotPaint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Shader = shader,
+                IsAntialias = false,
+            };
+            canvas.DrawRect(viewportRect, dotPaint);
         }
 
         private void DrawOverlays(SKCanvas canvas, float scale)

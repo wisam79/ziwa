@@ -232,6 +232,11 @@ public sealed class Joint4CollageEngineHeadlessTests
                 frameCard.BringIntoView();
                 InspectorUi.Layout(window);
 
+                StudioSliderRow rotationSlider = InspectorUi.Visible<StudioSliderRow>(props, "CollageSlotRotationSlider");
+                StudioSliderRow opacitySlider = InspectorUi.Visible<StudioSliderRow>(props, "CollageSlotOpacitySlider");
+                Assert.NotNull(rotationSlider);
+                Assert.NotNull(opacitySlider);
+
                 CollageSlot styledSlot0 = vm.ActivePage.CollageLayout!.Slots[0];
                 Assert.Equal(CollageFitMode.Contain, styledSlot0.FitMode);
                 Assert.NotNull(styledSlot0.BackgroundColor);
@@ -285,6 +290,51 @@ public sealed class Joint4CollageEngineHeadlessTests
                 app.RequestedThemeVariant = previousTheme;
                 window.Close();
             }
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot))
+            {
+                Directory.Delete(tempRoot, recursive: true);
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task CollageSlotFineRotationOpacityHeroSideAndSpecAllPages_WorkWithUndo()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "ziwa-joint4-fine-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
+                storageOptions: new ProjectStorageOptions(tempRoot));
+            MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+
+            await vm.StartIdPhotoSheetCommand.ExecuteAsync(null);
+            SlotId slot0Id = vm.ActivePage.CollageLayout!.Slots[0].Id;
+            var photo = new AssetId("joint4-fine-photo");
+            vm.Session.ApplyCommand("تعيين صورة", d => CollageOperations.AssignAssetToSlot(d, slot0Id, photo));
+            vm.Session.SelectCollageSlot(slot0Id);
+
+            vm.CollageSlotRotationDeg = 12.5;
+            Assert.Equal(12.5, vm.ActivePage.CollageLayout.Slots[0].RotationDeg, precision: 4);
+
+            vm.CollageSlotOpacityPercent = 55.0;
+            Assert.Equal(0.55, vm.ActivePage.CollageLayout.Slots[0].EffectiveOpacity, precision: 4);
+
+            await vm.UndoCommand.ExecuteAsync(null);
+            Assert.Equal(1.0, vm.ActivePage.CollageLayout.Slots[0].EffectiveOpacity, precision: 4);
+            Assert.Equal(12.5, vm.ActivePage.CollageLayout.Slots[0].RotationDeg, precision: 4);
+
+            CollagePresetOption heroSide = vm.AvailableCollagePresetOptions.First(p => p.PresetId == "hero-side-1-2");
+            vm.SelectedCollagePresetOption = heroSide;
+            Assert.Equal(3, vm.ActivePage.CollageLayout!.Slots.Length);
+            Assert.Equal(MixedBandsOrientation.VerticalColumns, vm.ActivePage.CollageLayout.Spec.MixedOrientation);
+
+            vm.ApplyCollageSpecToAllPagesCommand.Execute(null);
+            Assert.All(vm.Document.Pages, p => Assert.NotNull(p.CollageLayout));
+            Assert.True(SchemaValidator.ValidateDocument(vm.Document).IsValid);
         }
         finally
         {

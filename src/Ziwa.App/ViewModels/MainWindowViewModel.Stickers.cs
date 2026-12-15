@@ -167,7 +167,7 @@ public sealed partial class MainWindowViewModel
         StickerOperations.ComputeSheetTileCount(ActivePage, StickerWidthMm, StickerHeightMm);
 
     public string StickerSheetFillToolTip =>
-        $"تعبئة الورقة النشطة بـ {StickerSheetTileCount} نسخ موزّعة بالمليمتر";
+        $"تعبئة بـ {StickerSheetTileCount} نسخ";
 
     public string StickerStudioApplyButtonText =>
         _editingStickerTargetId.HasValue ? "تحديث الملصق" : "إدراج الملصق";
@@ -657,7 +657,7 @@ public sealed partial class MainWindowViewModel
         }
 
         RefreshStickerPreview();
-        StatusMessage = "تم تطبيق ألوان وعناصر هويتي على الملصق";
+        StatusMessage = "طُبّقت الهوية على الملصق";
     }
 
     [RelayCommand]
@@ -694,7 +694,7 @@ public sealed partial class MainWindowViewModel
         if (!createdIds.IsDefaultOrEmpty)
         {
             _session.SetSelection(createdIds);
-            StatusMessage = $"تمت تعبئة الورقة بـ {createdIds.Length} ملصقات موزّعة بالمليمتر";
+            StatusMessage = $"عُبّئت الورقة: {createdIds.Length} ملصقات";
         }
 
         _editingStickerTargetId = null;
@@ -714,7 +714,7 @@ public sealed partial class MainWindowViewModel
             if (!createdIds.IsDefaultOrEmpty)
             {
                 _session.SetSelection(createdIds);
-                StatusMessage = $"تمت تعبئة الورقة بـ {createdIds.Length} ملصقات موزّعة بالمليمتر";
+                StatusMessage = $"عُبّئت الورقة: {createdIds.Length} ملصقات";
             }
         }
     }

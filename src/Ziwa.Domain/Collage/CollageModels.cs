@@ -29,6 +29,13 @@ public enum CollageSizingMode
     FitGridToPaper,
 }
 
+/// <summary>اتجاه تكديس النطاقات المختلطة: صفوف أفقية (افتراضي) أو أعمدة عمودية (Hero جانبي).</summary>
+public enum MixedBandsOrientation
+{
+    HorizontalRows = 0,
+    VerticalColumns = 1,
+}
+
 public sealed record MixedRowBandSpec(
     int Columns,
     double CellWidthMm,
@@ -47,7 +54,8 @@ public sealed record CollageGridSpec(
     double MarginMm,
     GridAlignment9 Alignment = GridAlignment9.MiddleCenter,
     ImmutableArray<MixedRowBandSpec> MixedBands = default,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ShowPrintCutGuides = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ShowPrintCutGuides = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MixedBandsOrientation MixedOrientation = MixedBandsOrientation.HorizontalRows);
 
 public sealed record CollageSlot(
     SlotId Id,
@@ -65,10 +73,14 @@ public sealed record CollageSlot(
     StrokeSpec? Border = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] CollageFitMode FitMode = CollageFitMode.Cover,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ColorRgba? BackgroundColor = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ShadowSpec? Shadow = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ShadowSpec? Shadow = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double RotationDeg = 0.0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double? Opacity = null)
 {
     public CropSpec EffectiveCrop => Crop ?? CropSpec.Identity;
     public ImageFilterSpec EffectiveFilters => Filters ?? ImageFilterSpec.None;
+    public double EffectiveOpacity => Opacity is { } o && double.IsFinite(o) ? System.Math.Clamp(o, 0.0, 1.0) : 1.0;
+    public double TotalRotationDeg => (QuarterTurns * 90.0) + (double.IsFinite(RotationDeg) ? RotationDeg : 0.0);
 }
 
 public sealed record CollageLayoutModel(

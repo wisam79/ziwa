@@ -6,207 +6,403 @@
              x:Class="Ziwa.App.Views.Dialogs.PrintExportDialogView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <controls:StudioDialogShell Title="الطباعة والتجهيز المطبعي والتصدير (1:1 مم)"
-                              Subtitle="معايرة مليمترية مباشرة لطابعات ويندوز وتصدير Vector PDF وCMYK TIFF"
+  <controls:StudioDialogShell Title="الطباعة والتصدير"
+                              Subtitle="معاينة ومعايرة وتصدير"
                               CloseCommand="{Binding ClosePrintDialogCommand}"
+                              IsCloseEnabled="{Binding CanExecutePrintOrExport}"
                               CloseToolTip="إغلاق نافذة الطباعة (Esc)"
                               CloseAccessibleName="إغلاق نافذة الطباعة"
-                              DialogWidth="540"
-                              DialogMaxHeight="720">
-    <StackPanel Spacing="10">
-      <controls:StudioCard Header="الطابعة والورق">
-        <StackPanel Spacing="8">
-          <StackPanel Spacing="4">
-            <TextBlock Text="الطابعة المستهدفة"
-                       FontSize="11.5"
-                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                              DialogWidth="860"
+                              DialogMaxHeight="740"
+                              ScrollableBody="False">
+    <Grid ColumnDefinitions="390,*" ColumnSpacing="14">
+      <!-- عمود الإعدادات -->
+      <ScrollViewer Grid.Column="0"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    Padding="0,0,6,0">
+        <StackPanel Spacing="14">
+          <controls:StudioCard x:Name="PrintExportWaitPanel"
+                               Header="جاري التنفيذ"
+                               AccentKind="Info"
+                               IsVisible="{Binding IsPrintExportBusy}">
+            <StackPanel Spacing="6">
+              <ProgressBar IsIndeterminate="True" Minimum="0" Maximum="100" />
+              <TextBlock Text="{Binding PrintExportBusyStatusText}"
+                         FontSize="11.5"
+                         TextWrapping="Wrap"
+                         Foreground="{DynamicResource ZiwaInfoBrush}" />
+              <Button x:Name="CancelActivePrintExportButton"
+                      Classes="studioDestructive"
+                      HorizontalAlignment="Left"
+                      Command="{Binding CancelActivePrintExportOperationCommand}"
+                      ToolTip.Tip="إلغاء العملية الجارية"
+                      AutomationProperties.Name="إلغاء العملية الجارية"
+                      Content="إلغاء" />
+            </StackPanel>
+          </controls:StudioCard>
+
+          <controls:StudioCard x:Name="PrintPreflightBanner"
+                               IsVisible="{Binding HasPreflightWarnings}"
+                               AccentKind="Warning">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-              <ComboBox x:Name="PrinterDeviceComboBox"
-                        Grid.Column="0"
-                        ItemsSource="{Binding AvailablePrinters}"
-                        SelectedItem="{Binding SelectedPrinter}"
-                        HorizontalAlignment="Stretch"
-                        ToolTip.Tip="اختيار الطابعة المتصلة أو طابعة المعاينة"
-                        AutomationProperties.Name="الطابعة المستهدفة">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="prt:PrinterDeviceInfo">
-                    <TextBlock Text="{Binding PrinterName}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
-              <Button x:Name="SelectVirtualPrinterButton"
+              <TextBlock Grid.Column="0"
+                         Text="{Binding PreflightSummaryText}"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource ZiwaWarningBrush}" />
+              <Button x:Name="ReviewPreflightButton"
                       Grid.Column="1"
                       Classes="studioSubtle"
-                      Command="{Binding SelectVirtualPreviewPrinterCommand}"
-                      ToolTip.Tip="اختيار طابعة المعاينة الافتراضية 300 DPI"
-                      AutomationProperties.Name="اختيار طابعة المعاينة"
-                      Content="افتراضية" />
+                      Command="{Binding ReviewPreflightWarningsCommand}"
+                      ToolTip.Tip="مراجعة تنبيهات الطباعة"
+                      AutomationProperties.Name="مراجعة تنبيهات ما قبل الطباعة"
+                      Content="مراجعة" />
             </Grid>
-          </StackPanel>
+          </controls:StudioCard>
 
-          <Grid ColumnDefinitions="*,96" ColumnSpacing="10">
-            <StackPanel Grid.Column="0" Spacing="4">
-              <TextBlock Text="اتجاه الطباعة"
-                         FontSize="11.5"
-                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <ComboBox x:Name="PrintOrientationComboBox"
-                        ItemsSource="{Binding AvailableOrientationOptions}"
-                        SelectedItem="{Binding SelectedPrintOrientationOption}"
-                        HorizontalAlignment="Stretch"
-                        ToolTip.Tip="تحديد الاتجاه العمودي أو الأفقي للطباعة"
-                        AutomationProperties.Name="اتجاه الطباعة">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="vm:PrintOrientationOption">
-                    <TextBlock Text="{Binding TitleAr}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+          <controls:StudioCard Header="الطابعة والورق">
+            <StackPanel Spacing="8">
+              <StackPanel Spacing="4">
+                <TextBlock Text="الطابعة المستهدفة"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <ComboBox x:Name="PrinterDeviceComboBox"
+                            Grid.Column="0"
+                            ItemsSource="{Binding AvailablePrinters}"
+                            SelectedItem="{Binding SelectedPrinter}"
+                            HorizontalAlignment="Stretch"
+                            ToolTip.Tip="اختيار الطابعة"
+                            AutomationProperties.Name="الطابعة المستهدفة">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="prt:PrinterDeviceInfo">
+                        <TextBlock Text="{Binding PrinterName}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <Button x:Name="SelectVirtualPrinterButton"
+                          Grid.Column="1"
+                          Classes="studioSubtle"
+                          Command="{Binding SelectVirtualPreviewPrinterCommand}"
+                          ToolTip.Tip="معاينة افتراضية 300 DPI"
+                          AutomationProperties.Name="اختيار طابعة المعاينة"
+                          Content="افتراضية" />
+                </Grid>
+              </StackPanel>
+
+              <Grid ColumnDefinitions="*,90" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Spacing="4">
+                  <TextBlock Text="اتجاه الطباعة"
+                             FontSize="11.5"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <ComboBox x:Name="PrintOrientationComboBox"
+                            ItemsSource="{Binding AvailableOrientationOptions}"
+                            SelectedItem="{Binding SelectedPrintOrientationOption}"
+                            HorizontalAlignment="Stretch"
+                            ToolTip.Tip="اتجاه عمودي أو أفقي"
+                            AutomationProperties.Name="اتجاه الطباعة">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:PrintOrientationOption">
+                        <TextBlock Text="{Binding TitleAr}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <controls:StudioNumberField x:Name="PrintCopiesNumeric"
+                                            Grid.Column="1"
+                                            Label="النسخ"
+                                            Minimum="1"
+                                            Maximum="99"
+                                            Increment="1"
+                                            FormatString="0"
+                                            Value="{Binding PrintCopies}"
+                                            ToolTip.Tip="عدد النسخ المراد طباعتها"
+                                            AccessibleName="عدد النسخ" />
+              </Grid>
+
+              <StackPanel Spacing="4">
+                <TextBlock Text="مقياس الطباعة"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <ComboBox x:Name="PrintScaleModeComboBox"
+                          ItemsSource="{Binding AvailablePrintScaleModeOptions}"
+                          SelectedItem="{Binding SelectedPrintScaleModeOption}"
+                          HorizontalAlignment="Stretch"
+                          ToolTip.Tip="حجم فعلي أو ملاءمة"
+                          AutomationProperties.Name="مقياس الطباعة">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PrintScaleModeOption">
+                      <TextBlock Text="{Binding TitleAr}" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
             </StackPanel>
-            <controls:StudioNumberField x:Name="PrintCopiesNumeric"
-                                        Grid.Column="1"
-                                        Label="النسخ"
-                                        Minimum="1"
-                                        Maximum="99"
-                                        Increment="1"
-                                        FormatString="0"
-                                        Value="{Binding PrintCopies}"
-                                        ToolTip.Tip="عدد النسخ المراد طباعتها"
-                                        AccessibleName="عدد النسخ" />
+          </controls:StudioCard>
+
+          <controls:StudioCard Header="معايرة الإزاحة (مم)">
+            <controls:StudioCard.HeaderBadge>
+              <Button x:Name="ResetPrintOffsetsButton"
+                      Classes="workspaceAction statusAction"
+                      MinHeight="24"
+                      Padding="8,2"
+                      Command="{Binding ResetPrintOffsetsCommand}"
+                      IsEnabled="{Binding HasNonZeroPrintOffset}"
+                      ToolTip.Tip="تصفير الإزاحة"
+                      AutomationProperties.Name="تصفير الإزاحة"
+                      Content="تصفير" />
+            </controls:StudioCard.HeaderBadge>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <controls:StudioNumberField x:Name="PrintOffsetXField"
+                                          Grid.Column="0"
+                                          Label="إزاحة X"
+                                          Unit="مم"
+                                          Minimum="-10"
+                                          Maximum="10"
+                                          Increment="0.5"
+                                          FormatString="0.#"
+                                          Value="{Binding PrintOffsetXMm}"
+                                          ToolTip.Tip="إزاحة أفقية بالمليمتر"
+                                          AccessibleName="إزاحة أفقية بالمليمتر" />
+              <controls:StudioNumberField x:Name="PrintOffsetYField"
+                                          Grid.Column="1"
+                                          Label="إزاحة Y"
+                                          Unit="مم"
+                                          Minimum="-10"
+                                          Maximum="10"
+                                          Increment="0.5"
+                                          FormatString="0.#"
+                                          Value="{Binding PrintOffsetYMm}"
+                                          ToolTip.Tip="إزاحة رأسية بالمليمتر"
+                                          AccessibleName="إزاحة رأسية بالمليمتر" />
+            </Grid>
+          </controls:StudioCard>
+
+          <controls:StudioCard Header="جودة التصيير والألوان">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <StackPanel Grid.Column="0" Spacing="4">
+                  <TextBlock Text="دقة التصدير (DPI)"
+                             FontSize="11.5"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <ComboBox x:Name="ExportDpiComboBox"
+                            ItemsSource="{Binding AvailableExportDpiOptions}"
+                            SelectedItem="{Binding SelectedExportDpiOption}"
+                            HorizontalAlignment="Stretch"
+                            ToolTip.Tip="اختيار دقة التصدير"
+                            AutomationProperties.Name="دقة التصدير">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ExportDpiOption">
+                        <TextBlock Text="{Binding TitleAr}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Text="ملف CMYK"
+                             FontSize="11.5"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <ComboBox x:Name="CmykProfileComboBox"
+                            ItemsSource="{Binding AvailableCmykProfileOptions}"
+                            SelectedItem="{Binding SelectedCmykProfileOption}"
+                            HorizontalAlignment="Stretch"
+                            ToolTip.Tip="ملف تعريف ICC"
+                            AutomationProperties.Name="ملف تعريف CMYK">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CmykProfileOption">
+                        <TextBlock Text="{Binding TitleAr}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </StackPanel>
+              </Grid>
+
+              <Grid x:Name="CustomIccPickerPanel"
+                    ColumnDefinitions="*,Auto,Auto"
+                    ColumnSpacing="6"
+                    IsVisible="{Binding IsCustomCmykProfileSelected}">
+                <Border Grid.Column="0"
+                        Background="{DynamicResource ZiwaCardBrush}"
+                        BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
+                        BorderThickness="{StaticResource HairlineBorderThickness}"
+                        CornerRadius="{StaticResource ControlCornerRadius}"
+                        Padding="8,5">
+                  <TextBlock x:Name="CustomIccFileNameText"
+                             Text="{Binding CustomIccFileDisplayName}"
+                             FontSize="11.5"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </Border>
+                <Button x:Name="PickCustomIccButton"
+                        Grid.Column="1"
+                        Classes="studioSubtle"
+                        Command="{Binding PickCustomIccProfileCommand}"
+                        ToolTip.Tip="اختيار ملف ICC"
+                        AutomationProperties.Name="اختيار ملف ICC"
+                        Content="اختيار" />
+                <Button x:Name="ClearCustomIccButton"
+                        Grid.Column="2"
+                        Classes="workspaceAction iconOnly"
+                        IsVisible="{Binding HasCustomIccFile}"
+                        Command="{Binding ClearCustomIccProfileCommand}"
+                        ToolTip.Tip="مسح ملف ICC المختار"
+                        AutomationProperties.Name="مسح ملف ICC">
+                  <PathIcon Data="{StaticResource IconWindowClose}" Width="11" Height="11" IsHitTestVisible="False" />
+                </Button>
+              </Grid>
+            </StackPanel>
+          </controls:StudioCard>
+
+          <controls:StudioCard Header="خيارات الطباعة">
+            <UniformGrid Columns="2" RowSpacing="6" ColumnSpacing="10">
+              <CheckBox x:Name="PrintAllPagesCheckBox"
+                        IsChecked="{Binding PrintAllPages}"
+                        ToolTip.Tip="كل الصفحات"
+                        AutomationProperties.Name="كل الصفحات"
+                        Content="كل الصفحات" />
+              <CheckBox x:Name="PrintBorderlessCheckBox"
+                        IsChecked="{Binding PrintBorderless}"
+                        ToolTip.Tip="طباعة حتى الحواف"
+                        AutomationProperties.Name="طباعة بلا حواف"
+                        Content="بلا حواف" />
+              <CheckBox x:Name="PrintIncludeBleedCheckBox"
+                        IsChecked="{Binding PrintIncludeBleed}"
+                        ToolTip.Tip="تضمين منطقة النزيف المطبعي"
+                        AutomationProperties.Name="تضمين النزيف"
+                        Content="تضمين النزيف" />
+              <CheckBox x:Name="PrintIncludeCropMarksCheckBox"
+                        IsChecked="{Binding PrintIncludeCropMarks}"
+                        ToolTip.Tip="إظهار علامات القص عند الزوايا"
+                        AutomationProperties.Name="علامات القص"
+                        Content="علامات القص" />
+              <CheckBox x:Name="PrintIncludeRegistrationMarksCheckBox"
+                        IsChecked="{Binding PrintIncludeRegistrationMarks}"
+                        ToolTip.Tip="إظهار علامات التسجيل والمطابقة اللونية"
+                        AutomationProperties.Name="علامات التسجيل"
+                        Content="علامات التسجيل" />
+              <CheckBox x:Name="PrintIncludeCutContourCheckBox"
+                        IsChecked="{Binding PrintIncludeCutContour}"
+                        ToolTip.Tip="تضمين مسار القطع CutContour"
+                        AutomationProperties.Name="مسار القطع"
+                        Content="مسار القطع CutContour" />
+            </UniformGrid>
+          </controls:StudioCard>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- عمود المعاينة الحية لورقة الطابعة -->
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto" RowSpacing="8">
+        <Border Grid.Row="0"
+                MinHeight="300"
+                Background="{DynamicResource ZiwaCanvasBackgroundBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                BorderThickness="{StaticResource HairlineBorderThickness}"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
+                ClipToBounds="True">
+          <controls:SkiaBitmapPreviewControl x:Name="PrintSheetPreviewControl"
+                                             PreviewBitmap="{Binding PrintSheetPreviewBitmap}"
+                                             PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}" />
+        </Border>
+
+        <Border Grid.Row="1"
+                Background="{DynamicResource ZiwaSurfaceBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                BorderThickness="{StaticResource HairlineBorderThickness}"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
+                Padding="10,7">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <Border Grid.Column="0"
+                    Classes="statusPill"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    FlowDirection="LeftToRight"
+                    ToolTip.Tip="أبعاد المخرج بالبكسل والمليمتر">
+              <TextBlock x:Name="ExportOutputDimensionsBadge"
+                         Text="{Binding ExportOutputDimensionsBadgeText}"
+                         FontSize="11"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Border>
+
+            <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+              <Button x:Name="PrintPreviewPreviousPageButton"
+                      Grid.Column="0"
+                      Classes="workspaceAction iconOnly"
+                      Command="{Binding SelectPreviousPageCommand}"
+                      IsEnabled="{Binding CanMovePageEarlier}"
+                      ToolTip.Tip="الصفحة السابقة"
+                      AutomationProperties.Name="الصفحة السابقة">
+                <PathIcon Data="{StaticResource IconPageEarlier}" Width="12" Height="12" IsHitTestVisible="False" />
+              </Button>
+              <TextBlock x:Name="PrintPreviewPageIndicator"
+                         Grid.Column="1"
+                         Text="{Binding PrintPreviewPageIndicatorText}"
+                         FontSize="11.5"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center"
+                         Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+              <Button x:Name="PrintPreviewNextPageButton"
+                      Grid.Column="2"
+                      Classes="workspaceAction iconOnly"
+                      Command="{Binding SelectNextPageCommand}"
+                      IsEnabled="{Binding CanMovePageLater}"
+                      ToolTip.Tip="الصفحة التالية"
+                      AutomationProperties.Name="الصفحة التالية">
+                <PathIcon Data="{StaticResource IconPageLater}" Width="12" Height="12" IsHitTestVisible="False" />
+              </Button>
+            </Grid>
           </Grid>
-        </StackPanel>
-      </controls:StudioCard>
+        </Border>
 
-      <controls:StudioCard Header="جودة التصيير والألوان">
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-          <StackPanel Grid.Column="0" Spacing="4">
-            <TextBlock Text="دقة التصدير (DPI)"
-                       FontSize="11.5"
+        <StackPanel Grid.Row="2" Spacing="4">
+            <TextBlock Text="معايرة المليمتر الفيزيائية" FontSize="11" FontWeight="SemiBold"
                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <ComboBox x:Name="ExportDpiComboBox"
-                      ItemsSource="{Binding AvailableExportDpiOptions}"
-                      SelectedItem="{Binding SelectedExportDpiOption}"
-                      HorizontalAlignment="Stretch"
-                      ToolTip.Tip="اختيار دقة التصيير والتصدير المطبعي"
-                      AutomationProperties.Name="دقة التصدير">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:ExportDpiOption">
-                  <TextBlock Text="{Binding TitleAr}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="4">
-            <TextBlock Text="ملف تعريف CMYK TIFF"
+            <TextBlock Text="{Binding PrintCalibrationSummaryText}"
                        FontSize="11.5"
+                       TextWrapping="Wrap"
                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <ComboBox x:Name="CmykProfileComboBox"
-                      ItemsSource="{Binding AvailableCmykProfileOptions}"
-                      SelectedItem="{Binding SelectedCmykProfileOption}"
-                      HorizontalAlignment="Stretch"
-                      ToolTip.Tip="اختيار ملف تعريف ألوان ICC للطباعة التجارية"
-                      AutomationProperties.Name="ملف تعريف CMYK">
-              <ComboBox.ItemTemplate>
-                <DataTemplate x:DataType="vm:CmykProfileOption">
-                  <TextBlock Text="{Binding TitleAr}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-        </Grid>
-      </controls:StudioCard>
-
-      <controls:StudioCard Header="خيارات وعلامات التجهيز المطبعي">
-        <UniformGrid Columns="2" RowSpacing="6" ColumnSpacing="10">
-          <CheckBox IsChecked="{Binding PrintAllPages}"
-                    ToolTip.Tip="تضمين كافة صفحات المستند في الطباعة أو التصدير"
-                    AutomationProperties.Name="كل الصفحات"
-                    Content="كل الصفحات" />
-          <CheckBox IsChecked="{Binding PrintBorderless}"
-                    ToolTip.Tip="طباعة ممتدة حتى حواف الورقة بدون هوامش"
-                    AutomationProperties.Name="طباعة بلا حواف"
-                    Content="بلا حواف" />
-          <CheckBox IsChecked="{Binding PrintIncludeBleed}"
-                    ToolTip.Tip="تضمين منطقة النزيف المطبعي"
-                    AutomationProperties.Name="تضمين النزيف"
-                    Content="تضمين النزيف" />
-          <CheckBox IsChecked="{Binding PrintIncludeCropMarks}"
-                    ToolTip.Tip="إظهار علامات القص عند الزوايا"
-                    AutomationProperties.Name="علامات القص"
-                    Content="علامات القص" />
-          <CheckBox IsChecked="{Binding PrintIncludeRegistrationMarks}"
-                    ToolTip.Tip="إظهار علامات التسجيل والمطابقة اللونية"
-                    AutomationProperties.Name="علامات التسجيل"
-                    Content="علامات التسجيل" />
-          <CheckBox IsChecked="{Binding PrintIncludeCutContour}"
-                    ToolTip.Tip="تضمين مسار القطع CutContour"
-                    AutomationProperties.Name="مسار القطع"
-                    Content="مسار القطع CutContour" />
-        </UniformGrid>
-      </controls:StudioCard>
-
-      <controls:StudioCard x:Name="PrintPreflightBanner"
-                           IsVisible="{Binding HasPreflightWarnings}"
-                           AccentKind="Warning">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBlock Grid.Column="0"
-                     Text="{Binding PreflightSummaryText}"
-                     FontSize="12"
-                     FontWeight="SemiBold"
-                     VerticalAlignment="Center"
-                     Foreground="{DynamicResource ZiwaWarningBrush}" />
-          <Button x:Name="ReviewPreflightButton"
-                  Grid.Column="1"
-                  Classes="studioSubtle"
-                  Command="{Binding ReviewPreflightWarningsCommand}"
-                  ToolTip.Tip="الانتقال إلى قائمة تنبيهات ما قبل الطباعة وتحديد العنصر"
-                  AutomationProperties.Name="مراجعة تنبيهات ما قبل الطباعة"
-                  Content="مراجعة التنبيهات" />
-        </Grid>
-      </controls:StudioCard>
-
-      <controls:StudioCard Header="معايرة المليمتر الفيزيائية">
-        <StackPanel Spacing="4">
-          <TextBlock Text="{Binding PrintCalibrationSummaryText}"
-                     FontSize="11.5"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <TextBlock IsVisible="{Binding HasHardwareMarginClipWarning}"
-                     Text="تنبيه: أبعاد التصميم تتجاوز المنطقة القابلة للطباعة لهذه الطابعة."
-                     FontSize="11.5"
-                     TextWrapping="Wrap"
-                     Foreground="{DynamicResource ZiwaWarningBrush}" />
+            <TextBlock x:Name="HardwareMarginClipWarningText"
+                       IsVisible="{Binding HasHardwareMarginClipWarning}"
+                       Text="تنبيه: التصميم خارج منطقة الطباعة"
+                       FontSize="11.5"
+                       FontWeight="SemiBold"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource ZiwaWarningBrush}" />
         </StackPanel>
-      </controls:StudioCard>
-    </StackPanel>
+      </Grid>
+    </Grid>
 
     <controls:StudioDialogShell.FooterContent>
-      <StackPanel Spacing="8">
-        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-          <Button x:Name="ExecuteDirectPrintButton"
-                  Grid.Column="0"
-                  Classes="studioPrimary"
-                  Command="{Binding ExecuteDirectPrintCommand}"
-                  ToolTip.Tip="تنفيذ الطباعة المباشرة عبر طابور النظام أو المعاينة"
-                  AutomationProperties.Name="طباعة مباشرة">
-            <StackPanel Classes="workspaceActionLabel">
-              <PathIcon Data="{StaticResource IconPrinter}" Width="14" Height="14" IsHitTestVisible="False" />
-              <TextBlock Text="طباعة مباشرة" />
-            </StackPanel>
-          </Button>
-          <Button x:Name="CancelLastPrintJobButton"
-                  Grid.Column="1"
-                  Classes="studioDestructive"
-                  Command="{Binding CancelLastPrintJobCommand}"
-                  IsEnabled="{Binding CanCancelLastPrintJob}"
-                  ToolTip.Tip="إلغاء آخر مهمة طباعة مرسلة"
-                  AutomationProperties.Name="إلغاء مهمة الطباعة"
-                  Content="إلغاء المهمة" />
-        </Grid>
-        <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="8">
+        <Button x:Name="ExecuteDirectPrintButton"
+                Grid.Column="0"
+                Classes="studioPrimary"
+                Command="{Binding ExecuteDirectPrintCommand}"
+                IsEnabled="{Binding CanExecutePrintOrExport}"
+                ToolTip.Tip="طباعة مباشرة عبر النظام"
+                AutomationProperties.Name="طباعة مباشرة">
+          <StackPanel Classes="workspaceActionLabel">
+            <PathIcon Data="{StaticResource IconPrinter}" Width="14" Height="14" IsHitTestVisible="False" />
+            <TextBlock Text="طباعة" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="CancelLastPrintJobButton"
+                Grid.Column="1"
+                Classes="studioSubtle"
+                Command="{Binding CancelLastPrintJobCommand}"
+                IsEnabled="{Binding CanCancelLastPrintJob}"
+                ToolTip.Tip="إلغاء آخر مهمة طباعة مرسلة"
+                AutomationProperties.Name="إلغاء مهمة الطباعة"
+                Content="إلغاء" />
+        <WrapPanel Grid.Column="3" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
           <Button x:Name="ExportVectorPdfButton"
                   Classes="studioSubtle"
                   Command="{Binding ExportVectorPdfCommand}"
-                  ToolTip.Tip="تصدير ملف Vector PDF متجه متعدد الصفحات"
+                  IsEnabled="{Binding CanExecutePrintOrExport}"
+                  ToolTip.Tip="تصدير Vector PDF"
                   AutomationProperties.Name="تصدير Vector PDF">
             <StackPanel Classes="workspaceActionLabel">
               <PathIcon Data="{StaticResource IconExport}" Width="13" Height="13" IsHitTestVisible="False" />
@@ -216,23 +412,26 @@
           <Button x:Name="ExportCmykTiffButton"
                   Classes="studioSubtle"
                   Command="{Binding ExportCmykTiffCommand}"
-                  ToolTip.Tip="تصدير CMYK TIFF مضغوط LZW بملف ICC"
+                  IsEnabled="{Binding CanExecutePrintOrExport}"
+                  ToolTip.Tip="تصدير CMYK TIFF مضغوط"
                   AutomationProperties.Name="تصدير CMYK TIFF"
                   Content="تصدير CMYK TIFF" />
           <Button x:Name="ExportRasterPngButton"
                   Classes="studioSubtle"
                   Command="{Binding ExportPngCommand}"
-                  ToolTip.Tip="تصدير صورة PNG بالدقة المحددة (150-600 DPI)"
+                  IsEnabled="{Binding CanExecutePrintOrExport}"
+                  ToolTip.Tip="تصدير PNG بالدقة المحددة"
                   AutomationProperties.Name="تصدير PNG"
                   Content="تصدير PNG" />
           <Button x:Name="ExportRasterJpegButton"
                   Classes="studioSubtle"
                   Command="{Binding ExportJpegCommand}"
-                  ToolTip.Tip="تصدير صورة JPEG بالدقة المحددة (150-600 DPI)"
+                  IsEnabled="{Binding CanExecutePrintOrExport}"
+                  ToolTip.Tip="تصدير JPEG بالدقة المحددة"
                   AutomationProperties.Name="تصدير JPEG"
                   Content="تصدير JPEG" />
         </WrapPanel>
-      </StackPanel>
+      </Grid>
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>
 </UserControl>

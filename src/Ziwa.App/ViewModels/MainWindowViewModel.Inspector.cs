@@ -94,8 +94,8 @@ public sealed record SceneLayerItemViewModel(
     public string VisibilityAccessibleName => $"{VisibilityLabel} الطبقة {Name}";
     public string LockAccessibleName => $"{LockLabel} الطبقة {Name}";
     public string LayerTip => IsLocked
-        ? "طبقة مقفلة — افتح القفل لتحديدها وتحريرها"
-        : (IsVisible ? "انقر لتحديد هذا العنصر على اللوحة" : "طبقة مخفية — أظهرها أولاً");
+        ? "طبقة مقفلة"
+        : (IsVisible ? "انقر للتحديد" : "طبقة مخفية");
 }
 
 public sealed partial class MainWindowViewModel
@@ -321,7 +321,7 @@ public sealed partial class MainWindowViewModel
                 bool swapsAxes = slot.QuarterTurns is 1 or 3;
                 double wMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
                 double hMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
-                return FormatPhotoResolutionText(slotAsset, wMm, hMm, slot.EffectiveCrop);
+                return FormatPhotoResolutionText(slotAsset, wMm, hMm, slot.EffectiveCrop, ComputeSlotRotationZoomFactor(slot.RotationDeg));
             }
 
             return string.Empty;
@@ -337,14 +337,14 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    private string FormatPhotoResolutionText(AssetId assetId, double widthMm, double heightMm, CropSpec crop)
+    private string FormatPhotoResolutionText(AssetId assetId, double widthMm, double heightMm, CropSpec crop, double zoomMultiplier = 1.0)
     {
         if (_assetRegistrar?.TryGetAssetDimensions(assetId) is not { WidthPx: > 0, HeightPx: > 0 } dims)
         {
             return "أبعاد الصورة: قيد التحديث";
         }
 
-        double effDpi = ComputeEffectiveDpi(dims, widthMm, heightMm, crop);
+        double effDpi = ComputeEffectiveDpi(dims, widthMm, heightMm, crop, zoomMultiplier);
         string status = effDpi < Ziwa.Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi
             ? "منخفضة للطباعة"
             : "مناسبة للطباعة";
@@ -357,6 +357,7 @@ public sealed partial class MainWindowViewModel
         double widthMm = 0;
         double heightMm = 0;
         CropSpec crop = CropSpec.Identity;
+        double zoomMultiplier = 1.0;
 
         if (SelectedNodes.Count == 1)
         {
@@ -382,6 +383,7 @@ public sealed partial class MainWindowViewModel
             widthMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
             heightMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
             crop = slot.EffectiveCrop;
+            zoomMultiplier = ComputeSlotRotationZoomFactor(slot.RotationDeg);
         }
 
         if (assetId.IsEmpty || widthMm <= 0 || heightMm <= 0 ||
@@ -390,12 +392,25 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        return ComputeEffectiveDpi(dims, widthMm, heightMm, crop);
+        return ComputeEffectiveDpi(dims, widthMm, heightMm, crop, zoomMultiplier);
     }
 
-    private static double ComputeEffectiveDpi(Ziwa.Domain.PrePress.AssetPixelDimensions dims, double widthMm, double heightMm, CropSpec crop)
+    private static double ComputeSlotRotationZoomFactor(double rotationDeg)
     {
-        double zoom = Math.Max(1.0, double.IsFinite(crop.Zoom) ? crop.Zoom : 1.0);
+        if (!double.IsFinite(rotationDeg) || Math.Abs(rotationDeg) < 0.0001)
+        {
+            return 1.0;
+        }
+
+        double rad = rotationDeg * Math.PI / 180.0;
+        return Math.Abs(Math.Cos(rad)) + Math.Abs(Math.Sin(rad));
+    }
+
+    private static double ComputeEffectiveDpi(Ziwa.Domain.PrePress.AssetPixelDimensions dims, double widthMm, double heightMm, CropSpec crop, double zoomMultiplier = 1.0)
+    {
+        double cropZoom = Math.Max(1.0, double.IsFinite(crop.Zoom) ? crop.Zoom : 1.0);
+        double extraZoom = double.IsFinite(zoomMultiplier) && zoomMultiplier > 1.0 ? zoomMultiplier : 1.0;
+        double zoom = cropZoom * extraZoom;
         double dpiX = (dims.WidthPx / zoom) / (widthMm / Ziwa.Domain.Math.DomainMath.MmPerInch);
         double dpiY = (dims.HeightPx / zoom) / (heightMm / Ziwa.Domain.Math.DomainMath.MmPerInch);
         return Math.Min(dpiX, dpiY);
@@ -430,6 +445,53 @@ public sealed partial class MainWindowViewModel
     public bool HasNoFreeformLayers => ActivePage.Nodes.IsEmpty;
     public bool HasNoLayerMatches => !HasNoFreeformLayers && LayerItems.Count == 0;
     public string LayerCountBadgeText => FormattableString.Invariant($"{LayerItems.Count} / {ActivePage.Nodes.Length}");
+
+    private void SyncLiveTransformFieldsOnly()
+    {
+        if (_session.SelectedNodeIds.Length != 1)
+        {
+            return;
+        }
+
+        NodeId id = _session.SelectedNodeIds[0];
+        SceneNode? single = ActivePage.Nodes.FirstOrDefault(n => n.Id == id);
+        if (single is null)
+        {
+            return;
+        }
+
+        bool prev = _isSyncingInspectorFields;
+        _isSyncingInspectorFields = true;
+        try
+        {
+            if (_syncedTransformNodeId != single.Id ||
+                !Equals(_syncedTransformBounds, single.BoundsMm) ||
+                Math.Abs(_syncedTransformRotation - single.RotationDeg) > 0.0001)
+            {
+                _syncedTransformNodeId = single.Id;
+                _syncedTransformBounds = single.BoundsMm;
+                _syncedTransformRotation = single.RotationDeg;
+                SelectedNodeXMm = Math.Round(single.BoundsMm.X, 1);
+                SelectedNodeYMm = Math.Round(single.BoundsMm.Y, 1);
+                SelectedNodeWidthMm = Math.Round(single.BoundsMm.Width, 1);
+                SelectedNodeHeightMm = Math.Round(single.BoundsMm.Height, 1);
+                SelectedNodeRotationDeg = Math.Round(((single.RotationDeg % 360.0) + 360.0) % 360.0, 1);
+            }
+
+            if (single is TextNode textNode)
+            {
+                double roundedPt = Math.Round(textNode.FontSizePt, 2);
+                if (Math.Abs(SelectedTextFontSizePt - roundedPt) > 0.001)
+                {
+                    SelectedTextFontSizePt = roundedPt;
+                }
+            }
+        }
+        finally
+        {
+            _isSyncingInspectorFields = prev;
+        }
+    }
 
     private void SyncExtendedInspectorFields()
     {
@@ -721,7 +783,7 @@ public sealed partial class MainWindowViewModel
         _session.ApplyCommand(
             "ضبط الأبعاد والموقع",
             doc => FreeformSceneOperations.SetNodeTransform(doc, single.Id, nextRect, SelectedNodeRotationDeg, opacity));
-        StatusMessage = "تم تحديث موقع وأبعاد العنصر بالمليمتر";
+        StatusMessage = "حُدّث الموضع والأبعاد";
     }
 
     [RelayCommand]
@@ -856,7 +918,7 @@ public sealed partial class MainWindowViewModel
                 metrics.TightHeightMm,
                 metrics.VisualLines)))
         {
-            StatusMessage = toParagraph ? "تم التحويل إلى نص فقرة داخل إطار" : "تم التحويل إلى نص نقطي حر";
+            StatusMessage = toParagraph ? "نص فقرة" : "نص نقطي";
         }
     }
 
@@ -877,7 +939,7 @@ public sealed partial class MainWindowViewModel
                 metrics.TightWidthMm,
                 metrics.TightHeightMm)))
         {
-            StatusMessage = "تم ضبط إطار النص على مقاس المحتوى";
+            StatusMessage = "ضُبط إطار النص";
         }
     }
 
@@ -907,7 +969,7 @@ public sealed partial class MainWindowViewModel
     private void TransformTextLowerCase() => ApplyTextCase(TextCaseTransformKind.Lower, "تحويل الأحرف اللاتينية لصغيرة");
 
     [RelayCommand]
-    private void TransformTextTitleCase() => ApplyTextCase(TextCaseTransformKind.Title, "تحويل أوائل الكلمات لأحرف كبيرة");
+    private void TransformTextTitleCase() => ApplyTextCase(TextCaseTransformKind.Title, "تحويل لأحرف كبيرة");
 
     private void ApplyTextCase(TextCaseTransformKind kind, string descriptionAr)
     {

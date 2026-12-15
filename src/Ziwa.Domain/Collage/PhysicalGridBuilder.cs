@@ -137,6 +137,45 @@ public static class CollagePresets
         GapYMm: 4.0,
         MarginMm: 6.0);
 
+    public static readonly CollageGridSpec CreativeHeroSide1x2 = new(
+        PresetId: "hero-side-1-2",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 2,
+        Columns: 2,
+        CellWidthMm: 95.0,
+        CellHeightMm: 75.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0,
+        MixedBands:
+        [
+            new MixedRowBandSpec(Columns: 1, CellWidthMm: 95.0, CellHeightMm: 150.0, Rows: 1),
+            new MixedRowBandSpec(Columns: 1, CellWidthMm: 95.0, CellHeightMm: 73.0, Rows: 2),
+        ],
+        MixedOrientation: MixedBandsOrientation.VerticalColumns);
+
+    public static readonly CollageGridSpec CreativeStoryStack2x1 = new(
+        PresetId: "story-2x1-fit",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 2,
+        Columns: 1,
+        CellWidthMm: 90.0,
+        CellHeightMm: 160.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0);
+
+    public static readonly CollageGridSpec CreativeFilmStrip1x4 = new(
+        PresetId: "film-1x4-fit",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 1,
+        Columns: 4,
+        CellWidthMm: 45.0,
+        CellHeightMm: 90.0,
+        GapXMm: 3.0,
+        GapYMm: 3.0,
+        MarginMm: 6.0);
+
     public static ImmutableArray<CollageGridSpec> All { get; } =
     [
         IdPassport35x45,
@@ -150,6 +189,9 @@ public static class CollagePresets
         Custom3x3Fit,
         CreativeHeroTop1x2,
         CreativeTriptych3x1,
+        CreativeHeroSide1x2,
+        CreativeStoryStack2x1,
+        CreativeFilmStrip1x4,
     ];
 }
 
@@ -174,7 +216,9 @@ public static class PhysicalGridBuilder
 
         if (!spec.MixedBands.IsDefaultOrEmpty)
         {
-            return BuildMixedBandSlotRects(pageWidthMm, pageHeightMm, spec);
+            return spec.MixedOrientation == MixedBandsOrientation.VerticalColumns
+                ? BuildVerticalMixedBandSlotRects(pageWidthMm, pageHeightMm, spec)
+                : BuildMixedBandSlotRects(pageWidthMm, pageHeightMm, spec);
         }
 
         int maxCols = System.Math.Max(1, (int)System.Math.Floor(pageWidthMm / MinCellSizeMm));
@@ -311,6 +355,49 @@ public static class PhysicalGridBuilder
             spilledAssets.Distinct().ToImmutableArray(),
             previous?.AutoRepeatMode ?? false);
     }
+
+    private static ImmutableArray<RectMm> BuildVerticalMixedBandSlotRects(double pageWidthMm, double pageHeightMm, CollageGridSpec spec)
+    {
+        // Transpose trick: column bands become row bands on a swapped page, reuse the row-band solver, map rects back.
+        var transposedBands = ImmutableArray.CreateBuilder<MixedRowBandSpec>(spec.MixedBands.Length);
+        foreach (MixedRowBandSpec band in spec.MixedBands)
+        {
+            transposedBands.Add(new MixedRowBandSpec(
+                Columns: band.Rows,
+                CellWidthMm: band.CellHeightMm,
+                CellHeightMm: band.CellWidthMm,
+                Rows: band.Columns));
+        }
+
+        CollageGridSpec transposedSpec = spec with
+        {
+            GapXMm = spec.GapYMm,
+            GapYMm = spec.GapXMm,
+            Alignment = TransposeAlignment(spec.Alignment),
+            MixedBands = transposedBands.ToImmutable(),
+            MixedOrientation = MixedBandsOrientation.HorizontalRows,
+        };
+
+        ImmutableArray<RectMm> transposedRects = BuildMixedBandSlotRects(pageHeightMm, pageWidthMm, transposedSpec);
+        var rects = ImmutableArray.CreateBuilder<RectMm>(transposedRects.Length);
+        foreach (RectMm r in transposedRects)
+        {
+            rects.Add(new RectMm(r.Y, r.X, r.Height, r.Width));
+        }
+
+        return rects.ToImmutable();
+    }
+
+    private static GridAlignment9 TransposeAlignment(GridAlignment9 alignment) => alignment switch
+    {
+        GridAlignment9.TopCenter => GridAlignment9.MiddleLeft,
+        GridAlignment9.TopRight => GridAlignment9.BottomLeft,
+        GridAlignment9.MiddleLeft => GridAlignment9.TopCenter,
+        GridAlignment9.MiddleRight => GridAlignment9.BottomCenter,
+        GridAlignment9.BottomLeft => GridAlignment9.TopRight,
+        GridAlignment9.BottomCenter => GridAlignment9.MiddleRight,
+        _ => alignment,
+    };
 
     private static ImmutableArray<RectMm> BuildMixedBandSlotRects(double pageWidthMm, double pageHeightMm, CollageGridSpec spec)
     {

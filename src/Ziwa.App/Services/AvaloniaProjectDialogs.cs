@@ -14,6 +14,7 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
     private static readonly FilePickerFileType BackupType = new("نسخة مكتبة Ziwa") { Patterns = ["*.ziwabackup"] };
     private static readonly FilePickerFileType ImageType = new("صور نقطية") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"] };
     private static readonly FilePickerFileType SupportZipType = new("أرشيف سجلات الدعم") { Patterns = ["*.zip"] };
+    private static readonly FilePickerFileType IccProfileType = new("ملف تعريف ألوان ICC") { Patterns = ["*.icc", "*.icm"] };
     public Window? Owner { get; set; }
 
     public bool CanPickExportSavePath => Owner?.StorageProvider is { CanSave: true };
@@ -26,6 +27,9 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
             extension,
             new FilePickerFileType(fileTypeLabel) { Patterns = [$"*.{extension}"] },
             cancellationToken);
+
+    public Task<string?> PickOpenIccProfileAsync(CancellationToken cancellationToken = default) =>
+        PickOpenAsync("اختيار ملف تعريف ألوان ICC", IccProfileType, cancellationToken);
 
     public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) =>
         PickOpenAsync("فتح مشروع", ProjectType, cancellationToken);

@@ -7,8 +7,7 @@
              x:Class="Ziwa.App.Views.Dialogs.CommandPaletteView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <controls:StudioDialogShell Title="لوحة الأوامر السريعة (Ctrl+K)"
-                              Subtitle="ابحث بالاسم أو التصنيف أو الاختصار، وتنقّل بالسهمين ↑ و↓ ثم اضغط Enter لتنفيذ الأمر المحدد"
+  <controls:StudioDialogShell Title="لوحة الأوامر"
                               CloseCommand="{Binding ToggleCommandPaletteCommand}"
                               CloseToolTip="إغلاق لوحة الأوامر (Esc)"
                               CloseAccessibleName="إغلاق لوحة الأوامر"
@@ -17,27 +16,24 @@
                               DialogVerticalAlignment="Top"
                               ScrollableBody="False">
     <Grid RowDefinitions="Auto,*" RowSpacing="10">
-      <Border Grid.Row="0"
-              Background="{DynamicResource ZiwaSurfaceBrush}"
-              BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
-              BorderThickness="{StaticResource HairlineBorderThickness}"
-              CornerRadius="{StaticResource ControlCornerRadius}"
-              Padding="10,2">
+      <Border Grid.Row="0" Classes="searchWell">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
           <PathIcon Grid.Column="0"
                     Data="{StaticResource IconSearch}"
                     Width="15"
                     Height="15"
                     VerticalAlignment="Center"
-                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                    Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
                     IsHitTestVisible="False" />
           <TextBox x:Name="CommandSearchTextBox"
                    Grid.Column="1"
+                   Classes="chromeless"
                    Background="{DynamicResource ZiwaTransparentBrush}"
                    BorderThickness="0"
-                   Padding="2,6"
+                   FontSize="13.5"
+                   Padding="2,7"
                    Text="{Binding CommandSearchQuery}"
-                   Watermark="ابحث عن أمر أو اختصار..."
+                   Watermark="ابحث..."
                    AutomationProperties.Name="حقل البحث في لوحة الأوامر" />
         </Grid>
       </Border>
@@ -62,10 +58,11 @@
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="cmd:CommandDefinition">
               <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
-                <Border Grid.Column="0" Classes="statusPill" VerticalAlignment="Center">
+                <Border Grid.Column="0" Classes="statusPill accent" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Category}"
                              FontSize="10.5"
-                             Foreground="{DynamicResource ZiwaInfoBrush}" />
+                             FontWeight="Medium"
+                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
                 </Border>
                 <TextBlock Grid.Column="1"
                            Text="{Binding TitleAr}"
@@ -88,7 +85,7 @@
           </ListBox.ItemTemplate>
         </ListBox>
         <TextBlock IsVisible="{Binding HasNoFilteredCommands}"
-                   Text="لا توجد أوامر مطابقة للبحث"
+                   Text="لا نتائج"
                    FontSize="12"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"

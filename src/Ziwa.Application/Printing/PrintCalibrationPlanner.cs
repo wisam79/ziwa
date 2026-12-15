@@ -3,15 +3,26 @@ using System.Collections.Immutable;
 using Ziwa.Application.Pages;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
+using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Validation;
 
 namespace Ziwa.Application.Printing;
 
 public static class PrintCalibrationPlanner
 {
-    public const string VirtualPrinterName = "طابعة زِيوا الافتراضية للمعاينة (300 DPI)";
-    public const string VirtualPrinterReadyStatusAr = "جاهزة للمعاينة والاختبار";
-    public const double CropMarksMarginMm = 8.0;
+    public const string VirtualPrinterName = "طابعة زِيوا الافتراضية";
+    public const string VirtualPrinterReadyStatusAr = "جاهزة للمعاينة";
+    public const double CropMarksMarginMm = PrePressMediaMath.DefaultMarksMarginMm;
+    public const double MinOffsetMm = -10.0;
+    public const double MaxOffsetMm = 10.0;
+
+    public static ExportOutputDimensions ComputeOutputDimensions(
+        PageModel page,
+        double dpi,
+        bool includeBleed = false,
+        bool includeCropMarks = false,
+        bool includeRegistrationMarks = false) =>
+        PrePressMediaMath.ComputeOutputDimensions(page, dpi, includeBleed, includeCropMarks, includeRegistrationMarks);
 
     public static HardwarePrintCapabilities CreateVirtualA4Capabilities(
         string printerName,
@@ -47,6 +58,89 @@ public static class PrintCalibrationPlanner
         HardwarePrintCapabilities capabilities,
         DirectPrintJobTicket ticket)
     {
+        ValidateCalibrationInputs(page, capabilities, ticket);
+
+        double offsetXMm = Math.Clamp(ticket.OffsetXMm, MinOffsetMm, MaxOffsetMm);
+        double offsetYMm = Math.Clamp(ticket.OffsetYMm, MinOffsetMm, MaxOffsetMm);
+
+        ExportOutputDimensions natural = PrePressMediaMath.ComputeOutputDimensions(
+            page,
+            Math.Max(capabilities.DpiX, capabilities.DpiY),
+            ticket.IncludeBleed,
+            ticket.IncludeCropMarks,
+            ticket.IncludeRegistrationMarks);
+
+        double printableLeftMm = ticket.Borderless ? 0.0 : capabilities.UnprintableLeftMm;
+        double printableTopMm = ticket.Borderless ? 0.0 : capabilities.UnprintableTopMm;
+        double printableWidthMm = ticket.Borderless ? capabilities.PhysicalWidthMm : capabilities.PrintableWidthMm;
+        double printableHeightMm = ticket.Borderless ? capabilities.PhysicalHeightMm : capabilities.PrintableHeightMm;
+
+        double scaleFactor;
+        double contentWidthMm;
+        double contentHeightMm;
+        double baseLeftMm;
+        double baseTopMm;
+
+        if (ticket.ScaleMode == PrintScaleMode.FitToPrintableArea)
+        {
+            scaleFactor = Math.Min(
+                printableWidthMm / natural.TotalWidthMm,
+                printableHeightMm / natural.TotalHeightMm);
+            contentWidthMm = natural.TotalWidthMm * scaleFactor;
+            contentHeightMm = natural.TotalHeightMm * scaleFactor;
+            baseLeftMm = printableLeftMm + ((printableWidthMm - contentWidthMm) * 0.5);
+            baseTopMm = printableTopMm + ((printableHeightMm - contentHeightMm) * 0.5);
+        }
+        else
+        {
+            scaleFactor = 1.0;
+            contentWidthMm = natural.TotalWidthMm;
+            contentHeightMm = natural.TotalHeightMm;
+            baseLeftMm = (capabilities.PhysicalWidthMm - contentWidthMm) * 0.5;
+            baseTopMm = (capabilities.PhysicalHeightMm - contentHeightMm) * 0.5;
+        }
+
+        double leftMm = baseLeftMm + offsetXMm;
+        double topMm = baseTopMm + offsetYMm;
+
+        int effOffsetX = ticket.Borderless ? 0 : capabilities.PhysicalOffsetXPx;
+        int effOffsetY = ticket.Borderless ? 0 : capabilities.PhysicalOffsetYPx;
+
+        int destDcLeftPx = (int)Math.Round(DomainMath.MmToPx(leftMm, capabilities.DpiX), MidpointRounding.AwayFromZero) - effOffsetX;
+        int destDcTopPx = (int)Math.Round(DomainMath.MmToPx(topMm, capabilities.DpiY), MidpointRounding.AwayFromZero) - effOffsetY;
+        int destDcWidthPx = DomainMath.MmToPixelsRounded(contentWidthMm, capabilities.DpiX);
+        int destDcHeightPx = DomainMath.MmToPixelsRounded(contentHeightMm, capabilities.DpiY);
+
+        bool clips = !ticket.Borderless &&
+            (leftMm < printableLeftMm - 0.05 ||
+             topMm < printableTopMm - 0.05 ||
+             (leftMm + contentWidthMm) > (printableLeftMm + printableWidthMm + 0.05) ||
+             (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05));
+
+        return new PhysicalPrintCalibrationPlan(
+            SheetWidthMm: capabilities.PhysicalWidthMm,
+            SheetHeightMm: capabilities.PhysicalHeightMm,
+            PrintableLeftMm: printableLeftMm,
+            PrintableTopMm: printableTopMm,
+            PrintableWidthMm: printableWidthMm,
+            PrintableHeightMm: printableHeightMm,
+            ContentPhysicalLeftMm: leftMm,
+            ContentPhysicalTopMm: topMm,
+            ContentWidthMm: contentWidthMm,
+            ContentHeightMm: contentHeightMm,
+            DestDcLeftPx: destDcLeftPx,
+            DestDcTopPx: destDcTopPx,
+            DestDcWidthPx: destDcWidthPx,
+            DestDcHeightPx: destDcHeightPx,
+            ClipsAtHardwareMargins: clips,
+            ScaleFactor: scaleFactor);
+    }
+
+    private static void ValidateCalibrationInputs(
+        PageModel page,
+        HardwarePrintCapabilities capabilities,
+        DirectPrintJobTicket ticket)
+    {
         ArgumentNullException.ThrowIfNull(page);
         ArgumentNullException.ThrowIfNull(capabilities);
         ArgumentNullException.ThrowIfNull(ticket);
@@ -69,49 +163,15 @@ public static class PrintCalibrationPlanner
             throw new ArgumentOutOfRangeException(nameof(capabilities), "Physical printer offsets cannot be negative.");
         }
 
-        double bleedMm = ticket.IncludeBleed ? page.BleedMm : 0.0;
-        double marksMm = ticket.IncludeCropMarks ? CropMarksMarginMm : 0.0;
-        double contentWidthMm = page.WidthMm + (2.0 * (bleedMm + marksMm));
-        double contentHeightMm = page.HeightMm + (2.0 * (bleedMm + marksMm));
+        if (!double.IsFinite(ticket.OffsetXMm))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ticket), ticket.OffsetXMm, "OffsetXMm must be finite.");
+        }
 
-        double leftMm = (capabilities.PhysicalWidthMm - contentWidthMm) * 0.5;
-        double topMm = (capabilities.PhysicalHeightMm - contentHeightMm) * 0.5;
-
-        int effOffsetX = ticket.Borderless ? 0 : capabilities.PhysicalOffsetXPx;
-        int effOffsetY = ticket.Borderless ? 0 : capabilities.PhysicalOffsetYPx;
-
-        int destDcLeftPx = (int)Math.Round(DomainMath.MmToPx(leftMm, capabilities.DpiX), MidpointRounding.AwayFromZero) - effOffsetX;
-        int destDcTopPx = (int)Math.Round(DomainMath.MmToPx(topMm, capabilities.DpiY), MidpointRounding.AwayFromZero) - effOffsetY;
-        int destDcWidthPx = DomainMath.MmToPixelsRounded(contentWidthMm, capabilities.DpiX);
-        int destDcHeightPx = DomainMath.MmToPixelsRounded(contentHeightMm, capabilities.DpiY);
-
-        bool clips = !ticket.Borderless &&
-            (leftMm < capabilities.UnprintableLeftMm - 0.05 ||
-             topMm < capabilities.UnprintableTopMm - 0.05 ||
-             (leftMm + contentWidthMm) > (capabilities.PhysicalWidthMm - capabilities.UnprintableRightMm + 0.05) ||
-             (topMm + contentHeightMm) > (capabilities.PhysicalHeightMm - capabilities.UnprintableBottomMm + 0.05));
-
-        double printableLeftMm = ticket.Borderless ? 0.0 : capabilities.UnprintableLeftMm;
-        double printableTopMm = ticket.Borderless ? 0.0 : capabilities.UnprintableTopMm;
-        double printableWidthMm = ticket.Borderless ? capabilities.PhysicalWidthMm : capabilities.PrintableWidthMm;
-        double printableHeightMm = ticket.Borderless ? capabilities.PhysicalHeightMm : capabilities.PrintableHeightMm;
-
-        return new PhysicalPrintCalibrationPlan(
-            SheetWidthMm: capabilities.PhysicalWidthMm,
-            SheetHeightMm: capabilities.PhysicalHeightMm,
-            PrintableLeftMm: printableLeftMm,
-            PrintableTopMm: printableTopMm,
-            PrintableWidthMm: printableWidthMm,
-            PrintableHeightMm: printableHeightMm,
-            ContentPhysicalLeftMm: leftMm,
-            ContentPhysicalTopMm: topMm,
-            ContentWidthMm: contentWidthMm,
-            ContentHeightMm: contentHeightMm,
-            DestDcLeftPx: destDcLeftPx,
-            DestDcTopPx: destDcTopPx,
-            DestDcWidthPx: destDcWidthPx,
-            DestDcHeightPx: destDcHeightPx,
-            ClipsAtHardwareMargins: clips);
+        if (!double.IsFinite(ticket.OffsetYMm))
+        {
+            throw new ArgumentOutOfRangeException(nameof(ticket), ticket.OffsetYMm, "OffsetYMm must be finite.");
+        }
     }
 }
 
@@ -142,10 +202,7 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
         string printerName,
         PrintOrientationKind orientation = PrintOrientationKind.Portrait)
     {
-        string effectiveName = string.IsNullOrWhiteSpace(printerName)
-            ? PrintCalibrationPlanner.VirtualPrinterName
-            : printerName;
-        return PrintCalibrationPlanner.CreateVirtualA4Capabilities(effectiveName, orientation);
+        return PrintCalibrationPlanner.CreateVirtualA4Capabilities(ResolvePrinterName(printerName), orientation);
     }
 
     public Task<PrintJobSubmissionResult> PrintDocumentAsync(
@@ -162,9 +219,7 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
             throw new InvalidOperationException("Cannot print a document with no pages.");
         }
 
-        string effectivePrinterName = string.IsNullOrWhiteSpace(ticket.PrinterName)
-            ? PrintCalibrationPlanner.VirtualPrinterName
-            : ticket.PrinterName;
+        string effectivePrinterName = ResolvePrinterName(ticket.PrinterName);
 
         HardwarePrintCapabilities capabilities = PrintCalibrationPlanner.CreateVirtualA4Capabilities(
             effectivePrinterName,
@@ -192,7 +247,9 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
                 capabilities.DpiX,
                 capabilities.DpiY,
                 ticket.IncludeBleed,
-                ticket.IncludeCropMarks);
+                ticket.IncludeCropMarks,
+                ticket.IncludeRegistrationMarks,
+                ticket.IncludeCutContour);
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -217,4 +274,9 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
 
         return _activeJobs.TryRemove(spoolJobId, out _);
     }
+
+    private static string ResolvePrinterName(string? printerName) =>
+        string.IsNullOrWhiteSpace(printerName)
+            ? PrintCalibrationPlanner.VirtualPrinterName
+            : printerName;
 }

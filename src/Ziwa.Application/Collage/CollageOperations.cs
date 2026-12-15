@@ -22,6 +22,33 @@ public static class CollageOperations
         return UpdateActivePage(doc with { Mode = EditorWorkflow.Collage }, nextPage);
     }
 
+    public static ZiwaDocument ApplyCollageSpecToAllPages(ZiwaDocument doc, CollageGridSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+        if (doc.Pages.IsDefaultOrEmpty)
+        {
+            return doc;
+        }
+
+        var nextPages = ImmutableArray.CreateBuilder<PageModel>(doc.Pages.Length);
+        foreach (PageModel page in doc.Pages)
+        {
+            CollageLayoutModel nextLayout = PhysicalGridBuilder.BuildOrReflowLayout(
+                page.WidthMm,
+                page.HeightMm,
+                spec,
+                page.CollageLayout);
+            nextPages.Add(page with { CollageLayout = nextLayout });
+        }
+
+        return doc with
+        {
+            Mode = EditorWorkflow.Collage,
+            Pages = nextPages.ToImmutable(),
+            UpdatedAtUtc = DateTimeOffset.UtcNow,
+        };
+    }
+
     public static ZiwaDocument EnqueuePendingAssets(ZiwaDocument doc, IEnumerable<AssetId> assets)
     {
         if (doc.ActivePage.CollageLayout is not { } layout)
@@ -203,6 +230,8 @@ public static class CollageOperations
             Filters = s2.Filters,
             FitMode = s2.FitMode,
             BackgroundColor = s2.BackgroundColor,
+            RotationDeg = s2.RotationDeg,
+            Opacity = s2.Opacity,
         };
 
         CollageSlot swapped2 = s2 with
@@ -216,6 +245,8 @@ public static class CollageOperations
             Filters = s1.Filters,
             FitMode = s1.FitMode,
             BackgroundColor = s1.BackgroundColor,
+            RotationDeg = s1.RotationDeg,
+            Opacity = s1.Opacity,
         };
 
         ImmutableArray<CollageSlot> nextSlots = layout.Slots.SetItem(i1, swapped1).SetItem(i2, swapped2);
@@ -228,7 +259,9 @@ public static class CollageOperations
         CropSpec? crop = null,
         int? quarterTurnDelta = null,
         bool toggleFlipH = false,
-        bool toggleFlipV = false)
+        bool toggleFlipV = false,
+        double? rotationDeg = null,
+        double? opacity = null)
     {
         if (doc.ActivePage.CollageLayout is not { } layout)
         {
@@ -253,12 +286,27 @@ public static class CollageOperations
                 ? (((s.QuarterTurns + delta) % 4) + 4) % 4
                 : s.QuarterTurns;
 
+            double nextRotation = s.RotationDeg;
+            if (rotationDeg is { } requestedRotation && double.IsFinite(requestedRotation))
+            {
+                nextRotation = ((requestedRotation % 360.0) + 540.0) % 360.0 - 180.0;
+            }
+
+            double? nextOpacity = s.Opacity;
+            if (opacity is { } requestedOpacity && double.IsFinite(requestedOpacity))
+            {
+                double clampedOpacity = DomainMath.Clamp(requestedOpacity, 0.0, 1.0);
+                nextOpacity = clampedOpacity >= 0.999 ? null : clampedOpacity;
+            }
+
             return s with
             {
                 Crop = nextCrop,
                 QuarterTurns = nextTurns,
                 FlipHorizontal = toggleFlipH ? !s.FlipHorizontal : s.FlipHorizontal,
                 FlipVertical = toggleFlipV ? !s.FlipVertical : s.FlipVertical,
+                RotationDeg = nextRotation,
+                Opacity = nextOpacity,
             };
         }).ToImmutableArray();
 
@@ -284,6 +332,8 @@ public static class CollageOperations
                     FlipVertical = false,
                     Filters = null,
                     FitMode = CollageFitMode.Cover,
+                    RotationDeg = 0.0,
+                    Opacity = null,
                 }
                 : s).ToImmutableArray();
 
@@ -307,6 +357,8 @@ public static class CollageOperations
             FlipVertical = false,
             Filters = null,
             FitMode = CollageFitMode.Cover,
+            RotationDeg = 0.0,
+            Opacity = null,
         }).ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with { Slots = next });
@@ -409,8 +461,30 @@ public static class CollageOperations
                     QuarterTurns = 0,
                     FlipHorizontal = false,
                     FlipVertical = false,
+                    RotationDeg = 0.0,
+                    Opacity = null,
                 }
                 : s).ToImmutableArray();
+
+        return ReplaceCollageLayout(doc, layout with { Slots = next });
+    }
+
+    public static ZiwaDocument ResetAllSlotsTransformAndCrop(ZiwaDocument doc)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        ImmutableArray<CollageSlot> next = layout.Slots.Select(s => s with
+        {
+            Crop = CropSpec.Identity,
+            QuarterTurns = 0,
+            FlipHorizontal = false,
+            FlipVertical = false,
+            RotationDeg = 0.0,
+            Opacity = null,
+        }).ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with { Slots = next });
     }
@@ -492,6 +566,8 @@ public static class CollageOperations
                     QuarterTurns = source.QuarterTurns,
                     FlipHorizontal = source.FlipHorizontal,
                     FlipVertical = source.FlipVertical,
+                    RotationDeg = source.RotationDeg,
+                    Opacity = source.Opacity,
                     Mask = source.Mask,
                     CornerRadiusMm = source.CornerRadiusMm,
                     Filters = source.Filters,
@@ -522,6 +598,8 @@ public static class CollageOperations
                     QuarterTurns = ((sourceSnapshot.QuarterTurns % 4) + 4) % 4,
                     FlipHorizontal = sourceSnapshot.FlipHorizontal,
                     FlipVertical = sourceSnapshot.FlipVertical,
+                    RotationDeg = sourceSnapshot.RotationDeg,
+                    Opacity = sourceSnapshot.Opacity,
                     Filters = sourceSnapshot.Filters,
                     FitMode = sourceSnapshot.FitMode,
                     BackgroundColor = sourceSnapshot.BackgroundColor,
@@ -556,6 +634,22 @@ public static class CollageOperations
         }
 
         CollageGridSpec s = layout.Spec;
+        ImmutableArray<MixedRowBandSpec> transposedBands = default;
+        if (!s.MixedBands.IsDefaultOrEmpty)
+        {
+            var bands = ImmutableArray.CreateBuilder<MixedRowBandSpec>(s.MixedBands.Length);
+            foreach (MixedRowBandSpec band in s.MixedBands)
+            {
+                bands.Add(new MixedRowBandSpec(
+                    Columns: band.Rows,
+                    CellWidthMm: band.CellHeightMm,
+                    CellHeightMm: band.CellWidthMm,
+                    Rows: band.Columns));
+            }
+
+            transposedBands = bands.ToImmutable();
+        }
+
         CollageGridSpec transposed = s with
         {
             PresetId = "custom",
@@ -565,7 +659,10 @@ public static class CollageOperations
             CellHeightMm = s.CellWidthMm,
             GapXMm = s.GapYMm,
             GapYMm = s.GapXMm,
-            MixedBands = default,
+            MixedBands = transposedBands,
+            MixedOrientation = s.MixedOrientation == MixedBandsOrientation.VerticalColumns
+                ? MixedBandsOrientation.HorizontalRows
+                : MixedBandsOrientation.VerticalColumns,
         };
 
         return EnableOrUpdateCollageSpec(doc, transposed);
@@ -643,6 +740,8 @@ public static class CollageOperations
                 QuarterTurns = sourceContent.QuarterTurns,
                 FlipHorizontal = sourceContent.FlipHorizontal,
                 FlipVertical = sourceContent.FlipVertical,
+                RotationDeg = sourceContent.RotationDeg,
+                Opacity = sourceContent.Opacity,
                 Filters = sourceContent.Filters,
                 FitMode = sourceContent.FitMode,
                 BackgroundColor = sourceContent.BackgroundColor,
@@ -680,6 +779,61 @@ public static class CollageOperations
 
         current = ReplaceCollageLayout(current, currentLayout with { PendingAssets = [] });
         string baseTitle = activePage.Name;
+
+        // Fill empty slots on existing collage pages before creating new pages:
+        // active page first (already handled above), then the rest in document order.
+        var existingPagesBuilder = current.Pages.ToBuilder();
+        for (int pageIdx = 0; pageIdx < current.Pages.Length && queue.Count > 0; pageIdx++)
+        {
+            if (pageIdx == current.ActivePageIndex)
+            {
+                continue;
+            }
+
+            PageModel existingPage = existingPagesBuilder[pageIdx];
+            if (existingPage.CollageLayout is not { } existingLayout ||
+                existingLayout.AutoRepeatMode ||
+                existingLayout.Slots.IsDefaultOrEmpty)
+            {
+                continue;
+            }
+
+            var filledExisting = ImmutableArray.CreateBuilder<CollageSlot>(existingLayout.Slots.Length);
+            bool changedExisting = false;
+            foreach (CollageSlot existingSlot in existingLayout.Slots)
+            {
+                if (existingSlot.AssignedAssetId is null && queue.Count > 0)
+                {
+                    AssetId nextAsset = queue.Dequeue();
+                    filledExisting.Add(existingSlot with
+                    {
+                        AssignedAssetId = nextAsset,
+                        OriginalAssetId = nextAsset,
+                        Crop = CropSpec.Identity,
+                    });
+                    changedExisting = true;
+                }
+                else
+                {
+                    filledExisting.Add(existingSlot);
+                }
+            }
+
+            if (changedExisting)
+            {
+                existingPagesBuilder[pageIdx] = existingPage with
+                {
+                    CollageLayout = existingLayout with { Slots = filledExisting.ToImmutable() },
+                };
+            }
+        }
+
+        current = current with { Pages = existingPagesBuilder.ToImmutable(), UpdatedAtUtc = DateTimeOffset.UtcNow };
+        if (queue.Count == 0)
+        {
+            return current;
+        }
+
         var extraPages = new List<PageModel>();
 
         while (queue.Count > 0 && (current.Pages.Length + extraPages.Count) < Ziwa.Domain.Validation.SchemaValidator.MaxPages)
@@ -844,7 +998,8 @@ public static class CollageOperations
                 Shadow: slot.Shadow,
                 FlipHorizontal: slot.FlipHorizontal,
                 FlipVertical: slot.FlipVertical,
-                RotationDeg: slot.QuarterTurns * 90.0);
+                RotationDeg: slot.TotalRotationDeg,
+                Opacity: slot.EffectiveOpacity);
 
             added.Add(imgNode);
             selectedIds.Add(imgNode.Id);

@@ -93,7 +93,7 @@ public sealed partial class MainWindowViewModel
 
         _commandRegistry.Register(new CommandDefinition(
             new CommandId("account.open"),
-            "الحساب والترخيص والحصة السحابية…",
+            "الحساب والترخيص",
             "Ctrl+Shift+A",
             "حساب",
             () => _accountCoordinator is not null,

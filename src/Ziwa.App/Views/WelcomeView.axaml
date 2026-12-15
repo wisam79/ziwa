@@ -7,114 +7,153 @@
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
   <controls:StudioDialogShell x:Name="WelcomeDialog"
-                              Title="مرحباً بك في استوديو زِيوا"
-                              Subtitle="اختر نقطة بداية، أو تابع من حيث توقفت. كل شيء يُحفظ محلياً على جهازك."
+                              Title="مرحباً"
                               CloseCommand="{Binding CloseWelcomeCommand}"
                               CloseToolTip="إغلاق شاشة الترحيب (Esc)"
                               CloseAccessibleName="إغلاق شاشة الترحيب"
                               DialogWidth="780"
                               DialogMaxHeight="760">
-    <StackPanel Spacing="14">
-      <controls:StudioCard>
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
-          <Border Width="58" Height="58" CornerRadius="{StaticResource DialogCornerRadius}"
-                  Background="{DynamicResource ZiwaPrimarySubtleBrush}">
+    <StackPanel Spacing="12">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="2,2,2,4">
+          <Border Width="54" Height="54" CornerRadius="{StaticResource DialogCornerRadius}"
+                  Background="{DynamicResource ZiwaBrandGradientBrush}"
+                  BoxShadow="{StaticResource ZiwaCardShadow}">
             <PathIcon Data="{StaticResource IconZiwaMark}"
-                      Width="30" Height="30"
-                      Foreground="{DynamicResource ZiwaPrimaryActionBrush}" />
+                      Width="28" Height="28"
+                      Foreground="{DynamicResource ZiwaOnPrimaryActionBrush}"
+                      IsHitTestVisible="False" />
           </Border>
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="استوديو تصميم وطباعة عربي" FontSize="20" FontWeight="Bold" />
-            <TextBlock Text="مقاسات مليمترية دقيقة، نص عربي بتشكيل HarfBuzz، وتصدير طباعة احترافي."
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <TextBlock Text="تصميم وطباعة" FontSize="19" FontWeight="Bold" />
           </StackPanel>
-        </Grid>
-      </controls:StudioCard>
+      </Grid>
 
       <UniformGrid Columns="3" ColumnSpacing="10">
         <Button x:Name="WelcomeBlankButton"
                 Classes="studioPrimary"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                Padding="12,10"
+                Padding="14,12"
                 Command="{Binding StartBlankFromWelcomeCommand}"
-                ToolTip.Tip="إنشاء صفحة A4 فارغة والبدء فوراً"
+                ToolTip.Tip="صفحة A4 فارغة"
                 AutomationProperties.Name="بدء مستند فارغ A4">
-          <StackPanel Spacing="5">
-            <PathIcon Data="{StaticResource IconPageEarlier}" Width="20" Height="20" />
-            <TextBlock Text="مستند جديد" FontSize="15" FontWeight="SemiBold" />
-            <TextBlock Text="صفحة A4 فارغة" FontSize="12" Opacity="0.82" />
+          <StackPanel Spacing="6">
+            <PathIcon Data="{StaticResource IconPlus}" Width="20" Height="20" HorizontalAlignment="Left" IsHitTestVisible="False" />
+            <StackPanel Spacing="2">
+              <TextBlock Text="مستند جديد" FontSize="14.5" FontWeight="SemiBold" />
+              <TextBlock Text="A4 فارغ" FontSize="11.5" Opacity="0.85" />
+            </StackPanel>
           </StackPanel>
         </Button>
 
         <Button x:Name="WelcomeOpenProjectButton"
                 Classes="studioSubtle"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                Padding="12,10"
+                Padding="14,12"
                 Command="{Binding OpenProjectFromWelcomeCommand}"
-                ToolTip.Tip="فتح ملف مشروع .ziwa من القرص"
+                ToolTip.Tip="فتح مشروع .ziwa"
                 AutomationProperties.Name="فتح مشروع محفوظ">
-          <StackPanel Spacing="5">
-            <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" />
-            <TextBlock Text="فتح مشروع" FontSize="15" FontWeight="SemiBold" />
-            <TextBlock Text="ملف .ziwa موجود" FontSize="12" Opacity="0.82" />
+          <StackPanel Spacing="6">
+            <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" HorizontalAlignment="Left"
+                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+            <StackPanel Spacing="2">
+              <TextBlock Text="فتح مشروع" FontSize="14.5" FontWeight="SemiBold" />
+              <TextBlock Text=".ziwa موجود" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </StackPanel>
           </StackPanel>
         </Button>
 
         <Button x:Name="WelcomeLibraryButton"
                 Classes="studioSubtle"
+                CornerRadius="{StaticResource OverlayCornerRadius}"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
-                Padding="12,10"
+                Padding="14,12"
                 Command="{Binding OpenLibraryFromWelcomeCommand}"
-                ToolTip.Tip="عرض المشاريع الحديثة ولقطات التعافي"
+                ToolTip.Tip="مكتبة المشاريع"
                 AutomationProperties.Name="فتح مكتبة المشاريع">
-          <StackPanel Spacing="5">
-            <PathIcon Data="{StaticResource IconTemplates}" Width="20" Height="20" />
-            <TextBlock Text="مكتبة المشاريع" FontSize="15" FontWeight="SemiBold" />
-            <TextBlock Text="الحديثة والتعافي" FontSize="12" Opacity="0.82" />
+          <StackPanel Spacing="6">
+            <PathIcon Data="{StaticResource IconTemplates}" Width="20" Height="20" HorizontalAlignment="Left"
+                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+            <StackPanel Spacing="2">
+              <TextBlock Text="مكتبة المشاريع" FontSize="14.5" FontWeight="SemiBold" />
+              <TextBlock Text="الحديثة والتعافي" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </StackPanel>
           </StackPanel>
         </Button>
       </UniformGrid>
 
-      <controls:StudioCard Header="ابدأ من قالب جاهز">
+      <controls:StudioCard Header="قوالب جاهزة">
         <UniformGrid Columns="4" ColumnSpacing="8">
-          <Button Classes="studioSubtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                   Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.idPhotoSheet"
-                  ToolTip.Tip="شيت صور هوية 4×6 جاهز للطباعة"
+                  ToolTip.Tip="شيت صور هوية 4×6"
                   AutomationProperties.Name="قالب شيت صور هوية">
-            <StackPanel Spacing="3">
-              <TextBlock Text="صور هوية" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Text="4×6 بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <StackPanel Spacing="6">
+              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                      Background="{DynamicResource ZiwaTransparentBrush}" HorizontalAlignment="Left">
+                <PathIcon Data="{StaticResource IconCollage}" Width="15" Height="15"
+                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+              </Border>
+              <StackPanel Spacing="1">
+                <TextBlock Text="صور هوية" FontSize="12.5" FontWeight="SemiBold" />
+                <TextBlock Text="4×6 بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              </StackPanel>
             </StackPanel>
           </Button>
-          <Button Classes="studioSubtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                   Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.businessCard"
                   ToolTip.Tip="بطاقة عمل 90×55 مم"
                   AutomationProperties.Name="قالب بطاقة عمل">
-            <StackPanel Spacing="3">
-              <TextBlock Text="بطاقة عمل" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Text="90×55 مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <StackPanel Spacing="6">
+              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                      Background="{DynamicResource ZiwaTransparentBrush}" HorizontalAlignment="Left">
+                <PathIcon Data="{StaticResource IconBrand}" Width="15" Height="15"
+                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+              </Border>
+              <StackPanel Spacing="1">
+                <TextBlock Text="بطاقة عمل" FontSize="12.5" FontWeight="SemiBold" />
+                <TextBlock Text="90×55 مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              </StackPanel>
             </StackPanel>
           </Button>
-          <Button Classes="studioSubtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                   Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.stickerSheet"
                   ToolTip.Tip="ورقة ملصقات A5"
                   AutomationProperties.Name="قالب ورقة ملصقات">
-            <StackPanel Spacing="3">
-              <TextBlock Text="ورقة ملصقات" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Text="A5" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <StackPanel Spacing="6">
+              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                      Background="{DynamicResource ZiwaTransparentBrush}" HorizontalAlignment="Left">
+                <PathIcon Data="{StaticResource IconSticker}" Width="15" Height="15"
+                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+              </Border>
+              <StackPanel Spacing="1">
+                <TextBlock Text="ورقة ملصقات" FontSize="12.5" FontWeight="SemiBold" />
+                <TextBlock Text="A5" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              </StackPanel>
             </StackPanel>
           </Button>
-          <Button Classes="studioSubtle" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                   Command="{Binding StartBlankFromWelcomeCommand}"
                   ToolTip.Tip="صفحة تصميم حر A4"
                   AutomationProperties.Name="قالب صفحة حرة A4">
-            <StackPanel Spacing="3">
-              <TextBlock Text="صفحة حرة" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <StackPanel Spacing="6">
+              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                      Background="{DynamicResource ZiwaTransparentBrush}" HorizontalAlignment="Left">
+                <PathIcon Data="{StaticResource IconShape}" Width="15" Height="15"
+                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+              </Border>
+              <StackPanel Spacing="1">
+                <TextBlock Text="صفحة حرة" FontSize="12.5" FontWeight="SemiBold" />
+                <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              </StackPanel>
             </StackPanel>
           </Button>
         </UniformGrid>
@@ -143,35 +182,29 @@
           <Button x:Name="WelcomeOpenSelectedButton"
                   Classes="studioSubtle"
                   HorizontalAlignment="Left"
-                  Content="فتح المشروع المحدد"
+                  Content="فتح"
                   Command="{Binding OpenSelectedRecentFromWelcomeCommand}"
                   IsEnabled="{Binding HasSelectedRecentProject}"
-                  ToolTip.Tip="فتح المشروع المحدد من القائمة"
+                  ToolTip.Tip="فتح المحدد"
                   AutomationProperties.Name="فتح المشروع المحدد" />
         </StackPanel>
       </controls:StudioCard>
 
       <CheckBox x:Name="WelcomeRestoreLastProjectCheckBox"
-                Content="استعادة آخر مشروع تلقائياً عند البدء"
+                Content="استعادة الأخير"
                 IsChecked="{Binding RestoreLastProject}"
-                ToolTip.Tip="عند تفعيله يفتح التطبيق آخر مشروع محفوظ بدل شاشة الترحيب"
+                ToolTip.Tip="فتح آخر مشروع تلقائياً"
                 AutomationProperties.Name="استعادة آخر مشروع عند البدء" />
     </StackPanel>
 
     <controls:StudioDialogShell.FooterContent>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-        <TextBlock Grid.Column="0"
-                   Text="يمكنك دائماً فتح هذه الشاشة من: ملف ← الإعدادات ← عرض شاشة الترحيب."
-                   VerticalAlignment="Center"
-                   TextWrapping="Wrap"
-                   FontSize="12"
-                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Button x:Name="WelcomeContinueButton"
                 Grid.Column="1"
                 Classes="studioSubtle"
-                Content="متابعة بالمستند التجريبي"
+                Content="متابعة"
                 Command="{Binding DismissWelcomeCommand}"
-                ToolTip.Tip="إغلاق شاشة الترحيب والاحتفاظ بالمستند المفتوح"
+                ToolTip.Tip="متابعة بالمستند التجريبي"
                 AutomationProperties.Name="متابعة بالمستند التجريبي" />
       </Grid>
     </controls:StudioDialogShell.FooterContent>

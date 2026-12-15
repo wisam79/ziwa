@@ -11,6 +11,12 @@ public enum PrintOrientationKind
     Landscape,
 }
 
+public enum PrintScaleMode
+{
+    ActualSize1To1,
+    FitToPrintableArea,
+}
+
 public sealed record PrinterDeviceInfo(
     string PrinterName,
     bool IsDefault,
@@ -56,7 +62,12 @@ public sealed record DirectPrintJobTicket(
     bool IncludeBleed = false,
     bool IncludeCropMarks = false,
     ExportPageRangeKind PageRange = ExportPageRangeKind.ActivePageOnly,
-    ImmutableArray<int> SpecificPageIndices = default);
+    ImmutableArray<int> SpecificPageIndices = default,
+    bool IncludeRegistrationMarks = false,
+    bool IncludeCutContour = false,
+    double OffsetXMm = 0.0,
+    double OffsetYMm = 0.0,
+    PrintScaleMode ScaleMode = PrintScaleMode.ActualSize1To1);
 
 public sealed record PhysicalPrintCalibrationPlan(
     double SheetWidthMm,
@@ -73,7 +84,8 @@ public sealed record PhysicalPrintCalibrationPlan(
     int DestDcTopPx,
     int DestDcWidthPx,
     int DestDcHeightPx,
-    bool ClipsAtHardwareMargins);
+    bool ClipsAtHardwareMargins,
+    double ScaleFactor = 1.0);
 
 public sealed record PrintRasterBuffer(
     int WidthPx,
@@ -93,7 +105,9 @@ public interface IPrintPageRasterizer
         double dpiX,
         double dpiY,
         bool includeBleed,
-        bool includeCropMarks);
+        bool includeCropMarks,
+        bool includeRegistrationMarks = false,
+        bool includeCutContour = false);
 }
 
 public interface IPrintSpooler

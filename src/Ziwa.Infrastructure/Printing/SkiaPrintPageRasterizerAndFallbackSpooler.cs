@@ -3,9 +3,10 @@ using SkiaSharp;
 using Ziwa.Application.Printing;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
+using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Validation;
 using Ziwa.Rendering;
-using Ziwa.Rendering.PrePress;
+using Ziwa.Rendering.Export;
 
 namespace Ziwa.Infrastructure.Printing;
 
@@ -23,7 +24,9 @@ public sealed class SkiaPrintPageRasterizer : IPrintPageRasterizer
         double dpiX,
         double dpiY,
         bool includeBleed,
-        bool includeCropMarks)
+        bool includeCropMarks,
+        bool includeRegistrationMarks = false,
+        bool includeCutContour = false)
     {
         ArgumentNullException.ThrowIfNull(page);
         SchemaValidator.AssertFinitePositive(page.WidthMm, nameof(page.WidthMm));
@@ -32,14 +35,15 @@ public sealed class SkiaPrintPageRasterizer : IPrintPageRasterizer
         SchemaValidator.AssertFinitePositive(dpiY, nameof(dpiY));
 
         double dpi = Math.Max(dpiX, dpiY);
-        double bleedMm = includeBleed ? page.BleedMm : 0.0;
-        double marksMm = includeCropMarks ? PrintMarksAndCutContourRenderer.DefaultMarksMarginMm : 0.0;
+        ExportOutputDimensions dims = PrePressMediaMath.ComputeOutputDimensions(
+            page,
+            dpi,
+            includeBleed,
+            includeCropMarks,
+            includeRegistrationMarks);
 
-        double totalWidthMm = page.WidthMm + (2.0 * (bleedMm + marksMm));
-        double totalHeightMm = page.HeightMm + (2.0 * (bleedMm + marksMm));
-
-        int widthPx = DomainMath.MmToPixelsRounded(totalWidthMm, dpi);
-        int heightPx = DomainMath.MmToPixelsRounded(totalHeightMm, dpi);
+        int widthPx = dims.WidthPx;
+        int heightPx = dims.HeightPx;
 
         var surfaceInfo = new SKImageInfo(widthPx, heightPx, SKColorType.Bgra8888, SKAlphaType.Premul);
         using SKSurface surface = SKSurface.Create(surfaceInfo)
@@ -53,49 +57,15 @@ public sealed class SkiaPrintPageRasterizer : IPrintPageRasterizer
         try
         {
             canvas.Scale(pxPerMm, pxPerMm);
-
-            int pageSave = canvas.Save();
-            try
-            {
-                if (marksMm > 0.0)
-                {
-                    canvas.Translate((float)marksMm, (float)marksMm);
-                }
-
-                var renderOptions = new RenderOptions(
-                    Dpi: dpi,
-                    QualityMode: RenderQualityMode.PrintFullResolution,
-                    IsPreScaledToMillimeters: true,
-                    IncludeBleed: includeBleed);
-                _renderer.RenderPage(canvas, page, renderOptions);
-            }
-            finally
-            {
-                canvas.RestoreToCount(pageSave);
-            }
-
-            if (includeCropMarks)
-            {
-                int marksSave = canvas.Save();
-                try
-                {
-                    float trimOriginMm = (float)(marksMm + bleedMm);
-                    if (trimOriginMm > 0f)
-                    {
-                        canvas.Translate(trimOriginMm, trimOriginMm);
-                    }
-
-                    PrintMarksAndCutContourRenderer.RenderCropAndRegistrationMarks(
-                        canvas,
-                        page,
-                        includeCropMarks: true,
-                        includeRegistrationMarks: false);
-                }
-                finally
-                {
-                    canvas.RestoreToCount(marksSave);
-                }
-            }
+            TiledRasterRenderer.RenderPageWithMarksOnMmCanvas(
+                canvas,
+                _renderer,
+                page,
+                dpi,
+                includeBleed,
+                includeCropMarks,
+                includeRegistrationMarks,
+                includeCutContour);
         }
         finally
         {

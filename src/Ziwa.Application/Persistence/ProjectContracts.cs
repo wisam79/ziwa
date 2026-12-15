@@ -95,4 +95,5 @@ public interface IProjectDialogs
     Task<string?> PickSaveSupportLogsAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
     bool CanPickExportSavePath => false;
     Task<string?> PickSaveExportAsync(string suggestedFileName, string extension, string fileTypeLabel, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+    Task<string?> PickOpenIccProfileAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
 }

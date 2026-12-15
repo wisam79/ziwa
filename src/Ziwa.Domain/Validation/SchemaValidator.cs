@@ -77,6 +77,29 @@ public static class SchemaValidator
         return new ValidationResult(errors.Count == 0, errors.ToImmutable());
     }
 
+    /// <summary>
+    /// Fast active-page validation for high-frequency interactive transient previews,
+    /// avoiding re-validating untouched inactive pages on every mouse drag frame.
+    /// </summary>
+    public static ValidationResult ValidateActivePage(ZiwaDocument? document)
+    {
+        if (document is null)
+        {
+            return new ValidationResult(false, ["Document cannot be null."]);
+        }
+
+        if (document.Pages.IsDefaultOrEmpty ||
+            document.ActivePageIndex < 0 ||
+            document.ActivePageIndex >= document.Pages.Length)
+        {
+            return new ValidationResult(false, ["Document.ActivePageIndex is out of range."]);
+        }
+
+        var errors = ImmutableArray.CreateBuilder<string>();
+        ValidatePage(document.Pages[document.ActivePageIndex], $"Pages[{document.ActivePageIndex}]", errors);
+        return new ValidationResult(errors.Count == 0, errors.ToImmutable());
+    }
+
     public static ValidationResult ValidateNodes(ImmutableArray<SceneNode> nodes)
     {
         if (nodes.IsDefaultOrEmpty)
@@ -444,6 +467,20 @@ public static class SchemaValidator
         {
             if (!Enum.IsDefined(layout.Spec.SizingMode)) { errors.Add($"{prefix}.Spec.SizingMode is unsupported."); }
             if (!Enum.IsDefined(layout.Spec.Alignment)) { errors.Add($"{prefix}.Spec.Alignment is unsupported."); }
+            if (!Enum.IsDefined(layout.Spec.MixedOrientation)) { errors.Add($"{prefix}.Spec.MixedOrientation is unsupported."); }
+
+            if (!layout.Spec.MixedBands.IsDefaultOrEmpty)
+            {
+                for (int b = 0; b < layout.Spec.MixedBands.Length; b++)
+                {
+                    MixedRowBandSpec band = layout.Spec.MixedBands[b];
+                    if (band is null || band.Columns < 1 || band.Rows < 1 ||
+                        !IsFinitePositive(band.CellWidthMm) || !IsFinitePositive(band.CellHeightMm))
+                    {
+                        errors.Add($"{prefix}.Spec.MixedBands[{b}] must have finite positive cell size and counts >= 1.");
+                    }
+                }
+            }
         }
 
         if (layout.Slots.IsDefault)
@@ -452,11 +489,23 @@ public static class SchemaValidator
             return;
         }
 
+        var seenSlotIds = new HashSet<SlotId>();
+        var seenSlotIndexes = new HashSet<int>();
         for (int i = 0; i < layout.Slots.Length; i++)
         {
             CollageSlot? slot = layout.Slots[i];
             string slotPrefix = $"{prefix}.Slots[{i}]";
             if (slot is null) { errors.Add($"{slotPrefix}: slot cannot be null."); continue; }
+
+            if (!seenSlotIds.Add(slot.Id))
+            {
+                errors.Add($"{slotPrefix}.Id is duplicated.");
+            }
+
+            if (!seenSlotIndexes.Add(slot.Index))
+            {
+                errors.Add($"{slotPrefix}.Index is duplicated.");
+            }
             if (!Enum.IsDefined(slot.Mask)) { errors.Add($"{slotPrefix}.Mask is unsupported."); }
             if (!Enum.IsDefined(slot.FitMode)) { errors.Add($"{slotPrefix}.FitMode is unsupported."); }
             if (slot.Id.IsEmpty)
@@ -491,6 +540,17 @@ public static class SchemaValidator
             if (!IsFiniteNonNegative(slot.CornerRadiusMm))
             {
                 errors.Add($"{slotPrefix}.CornerRadiusMm must be finite and >= 0.");
+            }
+
+            if (!double.IsFinite(slot.RotationDeg) || slot.RotationDeg < -180.0 || slot.RotationDeg > 180.0)
+            {
+                errors.Add($"{slotPrefix}.RotationDeg must be finite within [-180, 180].");
+            }
+
+            if (slot.Opacity is { } slotOpacity &&
+                (!double.IsFinite(slotOpacity) || slotOpacity < 0.0 || slotOpacity > 1.0))
+            {
+                errors.Add($"{slotPrefix}.Opacity must be finite within [0, 1].");
             }
 
             ValidateFilters(slot.Filters, $"{slotPrefix}.Filters", errors);

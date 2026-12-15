@@ -26,6 +26,8 @@ public sealed partial class MainWindowViewModel
     private SlotId? _syncedCollageSlotId;
     private double _syncedSlotCornerRadiusMm;
     private StrokeSpec? _syncedSlotBorder;
+    private double _syncedSlotRotationDeg;
+    private double _syncedSlotOpacityPercent = 100.0;
 
     public event Action<string, string, NotificationType>? ToastRequested;
 
@@ -40,17 +42,20 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<CollagePresetOption> AvailableCollagePresetOptions { get; } =
     [
-        new("id-35x45", "جواز سفر 35×45 مم (3×2)", CollagePresets.IdPassport35x45),
+        new("id-35x45", "جواز سفر 35×45 (3×2)", CollagePresets.IdPassport35x45),
         new("id-40x60", "هوية رسمية 40×60 مم (2×2)", CollagePresets.IdOfficial40x60),
         new("id-30x40", "صورة هوية عربية 30×40 مم (3×3)", CollagePresets.IdArab30x40),
         new("visa-50x50", "تأشيرة مربعة 50×50 مم (2×1)", CollagePresets.VisaSquare50x50),
-        new("cr80-front-back", "بطاقة CR80 وجه/ظهر (85.6×54 مم)", CollagePresets.IdCardFrontBackCr80),
+        new("cr80-front-back", "CR80 وجه/ظهر 85.6×54", CollagePresets.IdCardFrontBackCr80),
         new("wallet-60x90", "صور محفظة 60×90 مم (2×2)", CollagePresets.WalletPhotos60x90),
-        new("mixed-identity", "شيت هوية مختلط (40×60 + 30×40)", CollagePresets.MixedIdentitySheet),
+        new("mixed-identity", "هوية مختلط 40×60 + 30×40", CollagePresets.MixedIdentitySheet),
         new("custom-2x2-fit", "شبكة 2×2 ملء الورقة", CollagePresets.Custom2x2Fit),
         new("grid-3x3-fit", "شبكة 3×3 ملء الورقة", CollagePresets.Custom3x3Fit),
         new("hero-top-1-2", "كولاج إبداعي 1 كبير + 2 مربع", CollagePresets.CreativeHeroTop1x2),
         new("triptych-3x1", "ثلاثي طولي 3 أعمدة ملء الورقة", CollagePresets.CreativeTriptych3x1),
+        new("hero-side-1-2", "Hero جانبي: صورة طويلة + صورتان", CollagePresets.CreativeHeroSide1x2),
+        new("story-2x1-fit", "قصتان عموديتان 2×1 ملء الورقة", CollagePresets.CreativeStoryStack2x1),
+        new("film-1x4-fit", "شريط أفلام 1×4 ملء الورقة", CollagePresets.CreativeFilmStrip1x4),
     ];
 
     public IReadOnlyList<CollageSizingModeOption> AvailableCollageSizingOptions { get; } =
@@ -162,6 +167,12 @@ public sealed partial class MainWindowViewModel
 
     [ObservableProperty]
     private bool _collageSlotHasShadow;
+
+    [ObservableProperty]
+    private double _collageSlotRotationDeg;
+
+    [ObservableProperty]
+    private double _collageSlotOpacityPercent = 100.0;
 
     public bool IsShapeSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode;
     public bool IsCollageFixedPhysicalSizing => SelectedCollageSizingOption?.Mode != CollageSizingMode.FitGridToPaper;
@@ -288,7 +299,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand(
-            value ? "إظهار علامات قص الكولاج في الطباعة" : "إخفاء علامات قص الكولاج في الطباعة",
+            value ? "إظهار علامات القص" : "إخفاء علامات القص",
             doc => CollageOperations.SetPrintCutGuides(doc, value));
     }
 
@@ -337,6 +348,33 @@ public sealed partial class MainWindowViewModel
         _session.ApplyCommand(
             value ? "إضافة ظل لخانة الكولاج" : "إزالة ظل خانة الكولاج",
             doc => CollageOperations.SetSlotStyle(doc, sid, shadow: shadow, updateShadow: true));
+    }
+
+    partial void OnCollageSlotRotationDegChanged(double value)
+    {
+        if (_isSyncingInspectorFields || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "تدوير دقيق لصورة الخانة",
+            doc => CollageOperations.TransformSlotContent(doc, sid, rotationDeg: value),
+            coalesceKey: "slot.rotation");
+    }
+
+    partial void OnCollageSlotOpacityPercentChanged(double value)
+    {
+        if (_isSyncingInspectorFields || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        double opacity = Math.Clamp(value / 100.0, 0.0, 1.0);
+        _session.ApplyCommand(
+            "شفافية صورة الخانة",
+            doc => CollageOperations.TransformSlotContent(doc, sid, opacity: opacity),
+            coalesceKey: "slot.opacity");
     }
 
     private void ApplyLiveSlotBackground(string? coalesceKey)
@@ -421,7 +459,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("إزالة تلوين الشعار", doc => FreeformSceneOperations.SetSvgTint(doc, svg.Id, null));
-        StatusMessage = "تمت استعادة ألوان الشعار الأصلية";
+        StatusMessage = "استُعيدت ألوان الشعار";
     }
 
     [RelayCommand]
@@ -448,7 +486,7 @@ public sealed partial class MainWindowViewModel
             return updated;
         });
 
-        StatusMessage = $"تم ضبط مقاس الورقة: {w:0.#}×{h:0.#} مم";
+        StatusMessage = $"مقاس الورقة: {w:0.#}×{h:0.#} مم";
         ShowToast("مقاس الورقة", StatusMessage, NotificationType.Success);
     }
 
@@ -499,8 +537,8 @@ public sealed partial class MainWindowViewModel
         }
 
         CollageGridSpec spec = SelectedCollagePresetOption?.Spec ?? CollagePresets.IdOfficial40x60;
-        _session.ApplyCommand("تفعيل شبكة الكولاج على الصفحة", doc => CollageOperations.EnableOrUpdateCollageSpec(doc, spec));
-        StatusMessage = "تم تفعيل شبكة الكولاج على الصفحة الحالية";
+        _session.ApplyCommand("تفعيل شبكة الكولاج", doc => CollageOperations.EnableOrUpdateCollageSpec(doc, spec));
+        StatusMessage = "فُعّلت شبكة الكولاج";
     }
 
     [RelayCommand]
@@ -512,7 +550,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("إلغاء شبكة الكولاج", CollageOperations.DisableCollageGrid);
-        StatusMessage = "تمت إزالة شبكة الكولاج من الصفحة";
+        StatusMessage = "أُزيلت شبكة الكولاج";
     }
 
     [RelayCommand]
@@ -544,7 +582,7 @@ public sealed partial class MainWindowViewModel
                 _session.SetSelection(created);
             }
 
-            StatusMessage = $"تم تحويل {created.Length} خانات كولاج إلى عناصر حرة";
+            StatusMessage = $"حُوّلت {created.Length} خانات لعناصر حرة";
         }
     }
 
@@ -559,7 +597,7 @@ public sealed partial class MainWindowViewModel
         _session.ApplyCommand("أقصى تعبئة تلقائية للورقة", doc => CollageOperations.AutoPackMaxCellsOnSheet(doc));
         if (ActivePage.CollageLayout is { } layout)
         {
-            StatusMessage = $"تم ضبط أقصى تعبئة للشيت: {layout.Spec.Rows}×{layout.Spec.Columns} ({layout.Slots.Length} خانات)";
+            StatusMessage = $"أقصى تعبئة: {layout.Spec.Rows}×{layout.Spec.Columns} ({layout.Slots.Length} خانات)";
         }
     }
 
@@ -572,7 +610,34 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("تبديل صفوف وأعمدة الكولاج", CollageOperations.TransposeGrid);
-        StatusMessage = "تم عكس اتجاه صفوف وأعمدة شبكة الكولاج";
+        StatusMessage = "عُكست صفوف وأعمدة الشبكة";
+    }
+
+    [RelayCommand]
+    private void ApplyCollageSpecToAllPages()
+    {
+        if (ActivePage.CollageLayout is not { } layout)
+        {
+            return;
+        }
+
+        CollageGridSpec spec = SelectedCollagePresetOption?.Spec ?? layout.Spec;
+        _session.ApplyCommand(
+            "تطبيق الشبكة الكل",
+            doc => CollageOperations.ApplyCollageSpecToAllPages(doc, spec));
+        StatusMessage = $"طُبّقت الشبكة ({Document.Pages.Length} صفحات)";
+    }
+
+    [RelayCommand]
+    private void ResetAllSlotTransforms()
+    {
+        if (!IsCollageMode)
+        {
+            return;
+        }
+
+        _session.ApplyCommand("إعادة ضبط الخانات", CollageOperations.ResetAllSlotsTransformAndCrop);
+        StatusMessage = "أُعيد ضبط كل الخانات";
     }
 
     [RelayCommand]
@@ -585,7 +650,7 @@ public sealed partial class MainWindowViewModel
 
         int seed = _collageShuffleCounter++;
         _session.ApplyCommand("خلط ترتيب صور الكولاج", doc => CollageOperations.ShuffleFilledSlots(doc, seed));
-        StatusMessage = "تم خلط ترتيب الصور داخل خانات الشيت";
+        StatusMessage = "خُلطت صور الشيت";
     }
 
     [RelayCommand]
@@ -597,7 +662,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("تعميم إعدادات ومظهر الخانة", doc => CollageOperations.SyncSlotSettingsToAll(doc, sid));
-        StatusMessage = "تم تعميم تعديلات الخانة على جميع خانات الشيت";
+        StatusMessage = "عُمّمت تعديلات الخانة";
     }
 
     [RelayCommand]
@@ -613,7 +678,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        string label = fitMode == CollageFitMode.Contain ? "وضع الاحتواء الكامل داخل الخانة" : "وضع ملء الخانة بالقص";
+        string label = fitMode == CollageFitMode.Contain ? "احتواء كامل" : "ملء الخانة";
         _session.ApplyCommand(label, doc => CollageOperations.SetSlotStyle(doc, sid, fitMode: fitMode));
         StatusMessage = label;
     }
@@ -650,8 +715,8 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        _session.ApplyCommand("توزيع الصور الفائضة على صفحات جديدة", CollageOperations.DistributePendingAcrossPages);
-        StatusMessage = $"تم توزيع الصور المتبقية عبر {Document.Pages.Length} صفحات";
+        _session.ApplyCommand("توزيع الصور الفائضة", CollageOperations.DistributePendingAcrossPages);
+        StatusMessage = $"وُزّعت الصور على {Document.Pages.Length} صفحات";
     }
 
     [RelayCommand]
@@ -663,7 +728,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("مسح قائمة انتظار الكولاج", CollageOperations.ClearPendingAssets);
-        StatusMessage = "تم تفريغ قائمة انتظار الصور";
+        StatusMessage = "فُرّغت قائمة الانتظار";
     }
 
     [RelayCommand]
@@ -677,9 +742,9 @@ public sealed partial class MainWindowViewModel
         SlotId targetId = _session.SelectedCollageSlotId ?? layout.Slots[0].Id;
         double corner = Math.Clamp(CollageSlotCornerRadiusMm, 0.0, 25.0);
         _session.ApplyCommand(
-            "تعميم القناع على كل الخانات",
+            "تعميم القناع",
             doc => CollageOperations.SetSlotMask(doc, targetId, SelectedImageMask, corner, applyToAllSlots: true));
-        StatusMessage = "تم تطبيق القناع على جميع خانات الشيت";
+        StatusMessage = "طُبّق القناع على الكل";
     }
 
     [RelayCommand]
@@ -711,7 +776,7 @@ public sealed partial class MainWindowViewModel
             ? new ShadowSpec(new ColorRgba(15, 23, 42, 72), 0.7, 1.3, 2.4)
             : null;
 
-        string label = applyToAllSlots ? "تعميم الإطار والزوايا على كل الخانات" : "تعديل إطار وزوايا الخانة";
+        string label = applyToAllSlots ? "تعميم الإطار" : "تعديل إطار وزوايا الخانة";
         _session.ApplyCommand(label, doc =>
             CollageOperations.SetSlotStyle(
                 doc,
@@ -725,7 +790,7 @@ public sealed partial class MainWindowViewModel
                 shadow: shadow,
                 updateShadow: true,
                 applyToAllSlots: applyToAllSlots));
-        StatusMessage = applyToAllSlots ? "تم تعميم الإطار والمظهر على جميع الخانات" : "تم تحديث إطار ومظهر الخانة";
+        StatusMessage = applyToAllSlots ? "عُمّم الإطار على الكل" : "حُدّث إطار الخانة";
     }
 
     [RelayCommand]
@@ -737,9 +802,9 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand(
-            "تكرار صورة الخانة على كل الشيت",
+            "تكرار صورة الخانة",
             doc => CollageOperations.SetAutoRepeatMode(doc, enabled: true, seedAsset: asset));
-        StatusMessage = "تم تعميم الصورة على جميع خانات الشيت";
+        StatusMessage = "عُمّمت الصورة على الكل";
     }
 
     [RelayCommand]
@@ -761,7 +826,7 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.ApplyCommand("تفريغ جميع خانات الكولاج", CollageOperations.ClearAllSlots);
-        StatusMessage = "تم تفريغ جميع خانات شيت الكولاج";
+        StatusMessage = "فُرّغت خانات الكولاج";
     }
 
     [RelayCommand]
@@ -770,7 +835,7 @@ public sealed partial class MainWindowViewModel
         if (_session.SelectedCollageSlotId is { } sid)
         {
             _session.ApplyCommand("إعادة ضبط تأطير الخانة", doc => CollageOperations.ResetSlotTransformAndCrop(doc, sid));
-            StatusMessage = "تمت إعادة ضبط تأطير وتدوير الخانة";
+            StatusMessage = "أُعيد ضبط تأطير الخانة";
         }
     }
 
@@ -782,8 +847,8 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        _session.ApplyCommand("توزيع الصور المنتظرة على الخانات", CollageOperations.AutoDistributePendingToSlots);
-        StatusMessage = "تم توزيع الصور المنتظرة على خانات الكولاج";
+        _session.ApplyCommand("توزيع الصور المنتظرة", CollageOperations.AutoDistributePendingToSlots);
+        StatusMessage = "وُزّعت الصور المنتظرة";
     }
 
     private void SyncInspectorPolishFields()
@@ -841,6 +906,19 @@ public sealed partial class MainWindowViewModel
                         {
                             CollageSlotBorderWidthMm = 0.0;
                         }
+                    }
+
+                    if (slotChanged || Math.Abs(_syncedSlotRotationDeg - slot.RotationDeg) > 0.0001)
+                    {
+                        _syncedSlotRotationDeg = slot.RotationDeg;
+                        CollageSlotRotationDeg = Math.Round(slot.RotationDeg, 1);
+                    }
+
+                    double slotOpacityPercent = Math.Round(slot.EffectiveOpacity * 100.0, 1);
+                    if (slotChanged || Math.Abs(_syncedSlotOpacityPercent - slotOpacityPercent) > 0.0001)
+                    {
+                        _syncedSlotOpacityPercent = slotOpacityPercent;
+                        CollageSlotOpacityPercent = slotOpacityPercent;
                     }
 
                     CollageSlotHasBackground = slot.BackgroundColor is { A: > 0 };
