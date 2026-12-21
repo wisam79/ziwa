@@ -110,6 +110,18 @@
               <MenuItem Header="ملاءمة النص" Command="{Binding FitTextFrameToContentCommand}" IsVisible="{Binding IsTextSelected}" />
               <MenuItem Header="تعديل الملصق" Command="{Binding EditSelectedStickerCommand}" IsVisible="{Binding IsStickerSelected}" />
               <MenuItem Header="صورة الخانة" Command="{Binding ImportImageCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+              <MenuItem Header="بنية الخلية" IsVisible="{Binding IsCollageSlotSelected}">
+                <MenuItem Header="تقسيم عمودي" Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                <MenuItem Header="تقسيم أفقي" Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                <Separator IsVisible="{Binding CanMergeSelectedSlotAny}" />
+                <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
+                <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
+                <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
+                <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
+                <Separator />
+                <MenuItem Header="توزيع متساوٍ للخلايا" Command="{Binding EqualizeCollageCellsCommand}" IsEnabled="{Binding CanEditCollageStructure}" />
+                <MenuItem Header="حذف الخلية" Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}" />
+              </MenuItem>
               <MenuItem Header="تحويل">
                 <MenuItem Header="قص الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
                 <MenuItem Header="قص الخانة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
@@ -392,6 +404,14 @@
                     <MenuItem Header="تكرار للورقة" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
                     <MenuItem Header="قلب الخانة أفقياً" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
                     <MenuItem Header="إعادة ضبط الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                    <Separator IsVisible="{Binding IsCollageSlotSelected}" />
+                    <MenuItem Header="تقسيم الخلية عمودياً" Command="{Binding SplitSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                    <MenuItem Header="تقسيم الخلية أفقياً" Command="{Binding SplitSelectedSlotHorizontalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                    <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
+                    <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
+                    <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
+                    <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
+                    <MenuItem Header="حذف الخلية" Command="{Binding DeleteSelectedSlotCommand}" IsVisible="{Binding CanDeleteSelectedSlot}" />
                     <MenuItem Header="توليفة جديدة" Command="{Binding RandomizeSelectedStickerPaletteCommand}" IsVisible="{Binding IsStickerSelected}" />
                     <MenuItem Header="تقديم طبقة" Command="{Binding BringForwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تقديم طبقة (Ctrl+])" />
                     <MenuItem Header="تأخير طبقة" Command="{Binding SendBackwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تأخير طبقة (Ctrl+[)" />

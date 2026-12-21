@@ -258,6 +258,89 @@ public sealed class CollageAndStickerWorkflowTests
     }
 
     [Fact]
+    public void CollageCellStructureOperations_SplitMergeDeleteDividerResizeEqualizeMirrorCompactSmartFitAndSerialize_WorkWithSingleUndo()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
+        var session = new DocumentSession(doc);
+        Assert.True(session.ApplyCommand("شبكة 2x2", d => CollageOperations.EnableOrUpdateCollageSpec(d, CollagePresets.Custom2x2Fit)));
+
+        var p1 = new AssetId("cell-p1");
+        var p2 = new AssetId("cell-p2");
+        var p3 = new AssetId("cell-p3");
+        var p4 = new AssetId("cell-p4");
+        var p5 = new AssetId("cell-p5");
+        Assert.True(session.ApplyCommand("إدراج 5 صور", d =>
+        {
+            ZiwaDocument q = CollageOperations.EnqueuePendingAssets(d, [p1, p2, p3, p4, p5]);
+            return CollageOperations.AutoDistributePendingToSlots(q);
+        }));
+        Assert.Single(session.CommittedDocument.ActivePage.CollageLayout!.PendingAssets);
+
+        // Split slot 0 vertically: pulls p5 from PendingAssets into new slot in 1 Undo
+        SlotId slot0 = session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].Id;
+        SlotId? createdSlot = null;
+        Assert.True(session.ApplyCommand("تقسيم عمودي", d => CollageOperations.SplitSlot(d, slot0, CollageSplitAxis.Vertical, out createdSlot)));
+        Assert.NotNull(createdSlot);
+        Assert.Equal(5, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+        Assert.Empty(session.CommittedDocument.ActivePage.CollageLayout!.PendingAssets);
+        Assert.Equal(p5, session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].AssignedAssetId);
+
+        // Update gap/margin live preserves CustomCells
+        Assert.True(session.ApplyCommand("فجوة", d => CollageOperations.UpdateCollageLayoutStyle(d, gapXMm: 2.0, gapYMm: 2.0, marginMm: 4.0)));
+        Assert.Equal(5, session.CommittedDocument.ActivePage.CollageLayout!.Spec.CustomCells.Length);
+
+        // Resize slot 0 width ratio -> updates CustomCells and BoundsMm
+        double beforeW = session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].BoundsMm.Width;
+        Assert.True(session.ApplyCommand("نسبة عرض", d => CollageOperations.ResizeSlotProportion(d, slot0, CollageSplitAxis.Vertical, 35.0)));
+        double afterW = session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].BoundsMm.Width;
+        Assert.True(afterW > beforeW);
+
+        // Merge slot 0 with right neighbor (slot 1): displaced p5 returns safely to PendingAssets
+        Assert.True(session.ApplyCommand("دمج يمين", d => CollageOperations.MergeSlotWithNeighbor(d, slot0, CollageMergeDirection.Right)));
+        Assert.Equal(4, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+        Assert.Contains(p5, session.CommittedDocument.ActivePage.CollageLayout!.PendingAssets);
+
+        // Delete slot 1: its photo moves safely to PendingAssets, 3 slots remain
+        SlotId slot1 = session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].Id;
+        AssetId? slot1Photo = session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].AssignedAssetId;
+        Assert.True(session.ApplyCommand("حذف خلية", d => CollageOperations.DeleteSlot(d, slot1)));
+        Assert.Equal(3, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+        Assert.Contains(slot1Photo!.Value, session.CommittedDocument.ActivePage.CollageLayout!.PendingAssets);
+
+        // Mirror & Equalize & Shift & Compact
+        Assert.True(session.ApplyCommand("قلب أفقي", d => CollageOperations.MirrorCollageLayout(d, horizontal: true)));
+        Assert.True(session.ApplyCommand("توزيع متساوٍ", CollageOperations.EqualizeCollageCells));
+
+        // Round-trip serialization preserves CustomCells cleanly
+        byte[] json = ProjectDocumentSerializer.Serialize(session.CommittedDocument);
+        ZiwaDocument restored = ProjectDocumentSerializer.Deserialize(json);
+        Assert.Equal(
+            session.CommittedDocument.ActivePage.CollageLayout!.Spec.CustomCells.AsEnumerable(),
+            restored.ActivePage.CollageLayout!.Spec.CustomCells.AsEnumerable());
+
+        // Clear middle slot, then Compact moves filled photos forward without gaps
+        SlotId midSlot = session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].Id;
+        Assert.True(session.ApplyCommand("تفريغ وسط", d => CollageOperations.ClearSlot(d, midSlot)));
+        Assert.True(session.ApplyCommand("ضغط الفراغات", CollageOperations.CompactFilledSlots));
+        Assert.NotNull(session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].AssignedAssetId);
+        Assert.NotNull(session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].AssignedAssetId);
+        Assert.Null(session.CommittedDocument.ActivePage.CollageLayout!.Slots[2].AssignedAssetId);
+
+        // Shift moves filled photos forward cyclically
+        AssetId firstBeforeShift = session.CommittedDocument.ActivePage.CollageLayout!.Slots[0].AssignedAssetId!.Value;
+        Assert.True(session.ApplyCommand("إزاحة", d => CollageOperations.ShiftFilledSlots(d, 1)));
+        Assert.Equal(firstBeforeShift, session.CommittedDocument.ActivePage.CollageLayout!.Slots[1].AssignedAssetId);
+
+        // SmartFit picks balanced layout for total photos (filled + pending)
+        Assert.True(session.ApplyCommand("توزيع ذكي", CollageOperations.SmartFitLayoutForPhotoCount));
+        Assert.True(SchemaValidator.ValidateDocument(session.CommittedDocument).IsValid);
+
+        // Undo reverts SmartFit in 1 step
+        Assert.True(session.Undo());
+        Assert.Equal(3, session.CommittedDocument.ActivePage.CollageLayout!.Slots.Length);
+    }
+
+    [Fact]
     public void StickerOperations_DoubleClickNonDestructiveReEdit_PreservesGeometryWithSingleUndo()
     {
         ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.StickerSheetA5);

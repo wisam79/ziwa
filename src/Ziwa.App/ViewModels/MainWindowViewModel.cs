@@ -993,6 +993,150 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }));
 
         _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.splitVertical"),
+            "تقسيم خلية الكولاج عمودياً",
+            string.Empty,
+            "كولاج",
+            () => CanSplitSelectedSlot,
+            _ =>
+            {
+                SplitSelectedSlotVertical();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.splitHorizontal"),
+            "تقسيم خلية الكولاج أفقياً",
+            string.Empty,
+            "كولاج",
+            () => CanSplitSelectedSlot,
+            _ =>
+            {
+                SplitSelectedSlotHorizontal();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mergeRight"),
+            "دمج خلية الكولاج مع اليمين",
+            string.Empty,
+            "كولاج",
+            () => CanMergeSlotRight,
+            _ =>
+            {
+                MergeSelectedSlotRight();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mergeLeft"),
+            "دمج خلية الكولاج مع اليسار",
+            string.Empty,
+            "كولاج",
+            () => CanMergeSlotLeft,
+            _ =>
+            {
+                MergeSelectedSlotLeft();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mergeDown"),
+            "دمج خلية الكولاج مع الأسفل",
+            string.Empty,
+            "كولاج",
+            () => CanMergeSlotDown,
+            _ =>
+            {
+                MergeSelectedSlotDown();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mergeUp"),
+            "دمج خلية الكولاج مع الأعلى",
+            string.Empty,
+            "كولاج",
+            () => CanMergeSlotUp,
+            _ =>
+            {
+                MergeSelectedSlotUp();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.deleteSlot"),
+            "حذف خلية الكولاج المحددة",
+            string.Empty,
+            "كولاج",
+            () => CanDeleteSelectedSlot,
+            _ =>
+            {
+                DeleteSelectedSlot();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.equalizeCells"),
+            "توزيع متساوٍ لخلايا الكولاج",
+            string.Empty,
+            "كولاج",
+            () => CanEditCollageStructure,
+            _ =>
+            {
+                EqualizeCollageCells();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mirrorHorizontal"),
+            "قلب تخطيط الكولاج أفقياً",
+            string.Empty,
+            "كولاج",
+            () => CanEditCollageStructure,
+            _ =>
+            {
+                MirrorCollageHorizontal();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.mirrorVertical"),
+            "قلب تخطيط الكولاج رأسياً",
+            string.Empty,
+            "كولاج",
+            () => CanEditCollageStructure,
+            _ =>
+            {
+                MirrorCollageVertical();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.compactSlots"),
+            "ضغط الفراغات بين صور الكولاج",
+            string.Empty,
+            "كولاج",
+            () => CanCompactCollageSlots,
+            _ =>
+            {
+                CompactCollageSlots();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("collage.smartFitLayout"),
+            "توزيع ذكي للكولاج حسب عدد الصور",
+            string.Empty,
+            "كولاج",
+            () => IsCollageMode,
+            _ =>
+            {
+                SmartFitCollageLayout();
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
             new CommandId("brand.insertLogo"),
             "إدراج شعار الاستوديو (هويتي)",
             string.Empty,

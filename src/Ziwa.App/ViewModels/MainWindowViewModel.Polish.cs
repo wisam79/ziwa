@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Avalonia.Controls.Notifications;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,9 +12,20 @@ using Ziwa.Domain.Primitives;
 
 namespace Ziwa.App.ViewModels;
 
+public enum CollagePresetCategory
+{
+    Creative = 0,
+    Identity = 1,
+}
+
 public sealed record PaperPresetOption(string TitleAr, double WidthMm, double HeightMm);
 
-public sealed record CollagePresetOption(string PresetId, string TitleAr, CollageGridSpec Spec);
+public sealed record CollagePresetOption(
+    string PresetId,
+    string TitleAr,
+    CollageGridSpec Spec,
+    CollagePresetCategory Category = CollagePresetCategory.Creative,
+    string ShortTitleAr = "");
 
 public sealed record CollageSizingModeOption(CollageSizingMode Mode, string TitleAr);
 
@@ -28,6 +40,8 @@ public sealed partial class MainWindowViewModel
     private StrokeSpec? _syncedSlotBorder;
     private double _syncedSlotRotationDeg;
     private double _syncedSlotOpacityPercent = 100.0;
+    private double _syncedSlotWidthPercent = 50.0;
+    private double _syncedSlotHeightPercent = 50.0;
 
     public event Action<string, string, NotificationType>? ToastRequested;
 
@@ -42,20 +56,25 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<CollagePresetOption> AvailableCollagePresetOptions { get; } =
     [
-        new("id-35x45", "جواز سفر 35×45 (3×2)", CollagePresets.IdPassport35x45),
-        new("id-40x60", "هوية رسمية 40×60 مم (2×2)", CollagePresets.IdOfficial40x60),
-        new("id-30x40", "صورة هوية عربية 30×40 مم (3×3)", CollagePresets.IdArab30x40),
-        new("visa-50x50", "تأشيرة مربعة 50×50 مم (2×1)", CollagePresets.VisaSquare50x50),
-        new("cr80-front-back", "CR80 وجه/ظهر 85.6×54", CollagePresets.IdCardFrontBackCr80),
-        new("wallet-60x90", "صور محفظة 60×90 مم (2×2)", CollagePresets.WalletPhotos60x90),
-        new("mixed-identity", "هوية مختلط 40×60 + 30×40", CollagePresets.MixedIdentitySheet),
-        new("custom-2x2-fit", "شبكة 2×2 ملء الورقة", CollagePresets.Custom2x2Fit),
-        new("grid-3x3-fit", "شبكة 3×3 ملء الورقة", CollagePresets.Custom3x3Fit),
-        new("hero-top-1-2", "كولاج إبداعي 1 كبير + 2 مربع", CollagePresets.CreativeHeroTop1x2),
-        new("triptych-3x1", "ثلاثي طولي 3 أعمدة ملء الورقة", CollagePresets.CreativeTriptych3x1),
-        new("hero-side-1-2", "Hero جانبي: صورة طويلة + صورتان", CollagePresets.CreativeHeroSide1x2),
-        new("story-2x1-fit", "قصتان عموديتان 2×1 ملء الورقة", CollagePresets.CreativeStoryStack2x1),
-        new("film-1x4-fit", "شريط أفلام 1×4 ملء الورقة", CollagePresets.CreativeFilmStrip1x4),
+        new("custom-2x2-fit", "شبكة 2×2 ملء الورقة", CollagePresets.Custom2x2Fit, CollagePresetCategory.Creative, "2×2"),
+        new("grid-3x3-fit", "شبكة 3×3 ملء الورقة", CollagePresets.Custom3x3Fit, CollagePresetCategory.Creative, "3×3"),
+        new("duo-side-1x2", "ثنائي جانبي 1×2 ملء الورقة", CollagePresets.CreativeDuoSide1x2, CollagePresetCategory.Creative, "1×2 جانبي"),
+        new("story-2x1-fit", "قصتان عموديتان 2×1 ملء الورقة", CollagePresets.CreativeStoryStack2x1, CollagePresetCategory.Creative, "2×1 عمودي"),
+        new("hero-top-1-2", "كولاج إبداعي 1 كبير + 2 مربع", CollagePresets.CreativeHeroTop1x2, CollagePresetCategory.Creative, "Hero علوي"),
+        new("hero-side-1-2", "Hero جانبي: صورة طويلة + صورتان", CollagePresets.CreativeHeroSide1x2, CollagePresetCategory.Creative, "Hero جانبي"),
+        new("triptych-3x1", "ثلاثي طولي 3 أعمدة ملء الورقة", CollagePresets.CreativeTriptych3x1, CollagePresetCategory.Creative, "ثلاثي 1×3"),
+        new("magazine-1-3", "مجلة 1 رئيسية + 3 سفلية", CollagePresets.CreativeMagazine1Plus3, CollagePresetCategory.Creative, "مجلة 1+3"),
+        new("film-1x4-fit", "شريط أفلام 1×4 ملء الورقة", CollagePresets.CreativeFilmStrip1x4, CollagePresetCategory.Creative, "شريط 1×4"),
+        new("mosaic-center-5", "فسيفساء 5 صور بمركز بارز", CollagePresets.CreativeCenterMosaic5, CollagePresetCategory.Creative, "فسيفساء 5"),
+        new("grid-2x3-fit", "شبكة 3×2 ملء الورقة (6 صور)", CollagePresets.CreativeGrid2x3Fit, CollagePresetCategory.Creative, "3×2"),
+        new("editorial-6", "ألبوم تحريري 6 صور", CollagePresets.CreativeEditorialShowcase6, CollagePresetCategory.Creative, "تحريري 6"),
+        new("id-35x45", "جواز سفر 35×45 (3×2)", CollagePresets.IdPassport35x45, CollagePresetCategory.Identity, "جواز 35×45"),
+        new("id-40x60", "هوية رسمية 40×60 مم (2×2)", CollagePresets.IdOfficial40x60, CollagePresetCategory.Identity, "هوية 40×60"),
+        new("id-30x40", "صورة هوية عربية 30×40 مم (3×3)", CollagePresets.IdArab30x40, CollagePresetCategory.Identity, "هوية 30×40"),
+        new("visa-50x50", "تأشيرة مربعة 50×50 مم (2×1)", CollagePresets.VisaSquare50x50, CollagePresetCategory.Identity, "تأشيرة 50×50"),
+        new("cr80-front-back", "CR80 وجه/ظهر 85.6×54", CollagePresets.IdCardFrontBackCr80, CollagePresetCategory.Identity, "CR80 وجهين"),
+        new("wallet-60x90", "صور محفظة 60×90 مم (2×2)", CollagePresets.WalletPhotos60x90, CollagePresetCategory.Identity, "محفظة 60×90"),
+        new("mixed-identity", "هوية مختلط 40×60 + 30×40", CollagePresets.MixedIdentitySheet, CollagePresetCategory.Identity, "هوية مختلط"),
     ];
 
     public IReadOnlyList<CollageSizingModeOption> AvailableCollageSizingOptions { get; } =
@@ -174,6 +193,82 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty]
     private double _collageSlotOpacityPercent = 100.0;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsCreativePresetCategorySelected), nameof(IsIdentityPresetCategorySelected), nameof(FilteredCollagePresetOptions))]
+    private CollagePresetCategory _selectedCollagePresetCategory = CollagePresetCategory.Creative;
+
+    [ObservableProperty]
+    private double _selectedSlotWidthPercent = 50.0;
+
+    [ObservableProperty]
+    private double _selectedSlotWidthMinPercent = 10.0;
+
+    [ObservableProperty]
+    private double _selectedSlotWidthMaxPercent = 90.0;
+
+    [ObservableProperty]
+    private bool _canResizeSelectedSlotWidth;
+
+    [ObservableProperty]
+    private double _selectedSlotHeightPercent = 50.0;
+
+    [ObservableProperty]
+    private double _selectedSlotHeightMinPercent = 10.0;
+
+    [ObservableProperty]
+    private double _selectedSlotHeightMaxPercent = 90.0;
+
+    [ObservableProperty]
+    private bool _canResizeSelectedSlotHeight;
+
+    [ObservableProperty]
+    private bool _canMergeSlotRight;
+
+    [ObservableProperty]
+    private bool _canMergeSlotLeft;
+
+    [ObservableProperty]
+    private bool _canMergeSlotDown;
+
+    [ObservableProperty]
+    private bool _canMergeSlotUp;
+
+    [ObservableProperty]
+    private bool _canDeleteSelectedSlot;
+
+    public bool IsCreativePresetCategorySelected => SelectedCollagePresetCategory == CollagePresetCategory.Creative;
+    public bool IsIdentityPresetCategorySelected => SelectedCollagePresetCategory == CollagePresetCategory.Identity;
+    public IReadOnlyList<CollagePresetOption> FilteredCollagePresetOptions =>
+        AvailableCollagePresetOptions.Where(p => p.Category == SelectedCollagePresetCategory).ToList();
+
+    public bool CanSplitSelectedSlot =>
+        IsCollageMode &&
+        IsCollageSlotSelected &&
+        ActivePage.CollageLayout is { Slots.Length: < CollageCellLayoutEngine.MaxCustomCells };
+
+    public bool CanMergeSelectedSlotAny => CanMergeSlotRight || CanMergeSlotLeft || CanMergeSlotDown || CanMergeSlotUp;
+    public bool CanResizeSelectedSlotAny => CanResizeSelectedSlotWidth || CanResizeSelectedSlotHeight;
+    public bool CanEditCollageStructure => IsCollageMode && ActivePage.CollageLayout is { Slots.Length: >= 2 };
+    public bool CanCompactCollageSlots =>
+        IsCollageMode &&
+        ActivePage.CollageLayout is { Slots.Length: >= 2 } layout &&
+        layout.Slots.Any(s => s.AssignedAssetId is { IsEmpty: false }) &&
+        layout.Slots.Any(s => s.AssignedAssetId is null);
+
+    public string SelectedCollageSlotHeaderText => SelectedCollageSlot is { } slot
+        ? $"خلية #{slot.Index + 1} · {slot.BoundsMm.Width:0.#} × {slot.BoundsMm.Height:0.#} مم"
+        : "بنية الخلية";
+
+    public bool IsCollageAlignTopLeft => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.TopLeft;
+    public bool IsCollageAlignTopCenter => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.TopCenter;
+    public bool IsCollageAlignTopRight => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.TopRight;
+    public bool IsCollageAlignMiddleLeft => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.MiddleLeft;
+    public bool IsCollageAlignMiddleCenter => (ActivePage.CollageLayout?.Spec.Alignment ?? GridAlignment9.MiddleCenter) == GridAlignment9.MiddleCenter;
+    public bool IsCollageAlignMiddleRight => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.MiddleRight;
+    public bool IsCollageAlignBottomLeft => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.BottomLeft;
+    public bool IsCollageAlignBottomCenter => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.BottomCenter;
+    public bool IsCollageAlignBottomRight => ActivePage.CollageLayout?.Spec.Alignment == GridAlignment9.BottomRight;
+
     public bool IsShapeSelected => SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode;
     public bool IsCollageFixedPhysicalSizing => SelectedCollageSizingOption?.Mode != CollageSizingMode.FitGridToPaper;
     public bool CanConvertOrShuffleCollage => IsCollageMode && ActivePage.CollageLayout!.Slots.Any(s => s.AssignedAssetId is { IsEmpty: false });
@@ -196,11 +291,13 @@ public sealed partial class MainWindowViewModel
 
             int filled = layout.Slots.Count(s => s.AssignedAssetId is { IsEmpty: false });
             int total = layout.Slots.Length;
-            string sizeLabel = !layout.Spec.MixedBands.IsDefaultOrEmpty
-                ? "مقاسات مختلطة"
-                : layout.Spec.SizingMode == CollageSizingMode.FitGridToPaper
-                    ? $"{layout.Spec.Rows}×{layout.Spec.Columns} ملء الورقة"
-                    : $"{layout.Spec.Rows}×{layout.Spec.Columns} · {layout.Spec.CellWidthMm:0.#}×{layout.Spec.CellHeightMm:0.#} مم";
+            string sizeLabel = !layout.Spec.CustomCells.IsDefaultOrEmpty
+                ? $"تخطيط مخصص ({total} خلايا)"
+                : !layout.Spec.MixedBands.IsDefaultOrEmpty
+                    ? "مقاسات مختلطة"
+                    : layout.Spec.SizingMode == CollageSizingMode.FitGridToPaper
+                        ? $"{layout.Spec.Rows}×{layout.Spec.Columns} ملء الورقة"
+                        : $"{layout.Spec.Rows}×{layout.Spec.Columns} · {layout.Spec.CellWidthMm:0.#}×{layout.Spec.CellHeightMm:0.#} مم";
             return $"{sizeLabel} · {filled}/{total} ممتلئة";
         }
     }
@@ -272,15 +369,90 @@ public sealed partial class MainWindowViewModel
         StatusMessage = $"تم تطبيق قالب {value.TitleAr}";
     }
 
-    partial void OnSelectedCollageSizingOptionChanged(CollageSizingModeOption? value) =>
+    partial void OnSelectedCollageSizingOptionChanged(CollageSizingModeOption? value)
+    {
         OnPropertyChanged(nameof(IsCollageFixedPhysicalSizing));
+        if (_isSyncingInspectorFields || value is null || !IsCollageMode)
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "تغيير نمط مقاس الكولاج",
+            doc => CollageOperations.UpdateCollageLayoutStyle(doc, sizingMode: value.Mode),
+            coalesceKey: "collage.sizingMode");
+    }
+
+    partial void OnSelectedCollageAlignmentOptionChanged(GridAlignmentOption? value)
+    {
+        if (_isSyncingInspectorFields || value is null || !IsCollageMode)
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "محاذاة شبكة الكولاج",
+            doc => CollageOperations.UpdateCollageLayoutStyle(doc, alignment: value.Alignment),
+            coalesceKey: "collage.alignment");
+    }
 
     partial void OnCollageGapInputMmChanged(double value)
     {
-        if (!_isSyncingInspectorFields && IsCollageGapLinked)
+        if (_isSyncingInspectorFields)
         {
-            CollageGapYInputMm = value;
+            return;
         }
+
+        if (IsCollageGapLinked)
+        {
+            _isSyncingInspectorFields = true;
+            try
+            {
+                CollageGapYInputMm = value;
+            }
+            finally
+            {
+                _isSyncingInspectorFields = false;
+            }
+        }
+
+        if (IsCollageMode)
+        {
+            double gx = Math.Clamp(value, 0.0, 25.0);
+            double? gy = IsCollageGapLinked ? gx : null;
+            _session.ApplyCommand(
+                "تعديل فجوة الكولاج",
+                doc => CollageOperations.UpdateCollageLayoutStyle(doc, gapXMm: gx, gapYMm: gy),
+                coalesceKey: "collage.gap");
+        }
+    }
+
+    partial void OnCollageGapYInputMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !IsCollageMode || IsCollageGapLinked)
+        {
+            return;
+        }
+
+        double gy = Math.Clamp(value, 0.0, 25.0);
+        _session.ApplyCommand(
+            "تعديل الفجوة الرأسية",
+            doc => CollageOperations.UpdateCollageLayoutStyle(doc, gapYMm: gy),
+            coalesceKey: "collage.gapY");
+    }
+
+    partial void OnCollageMarginInputMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !IsCollageMode)
+        {
+            return;
+        }
+
+        double margin = Math.Clamp(value, 0.0, 30.0);
+        _session.ApplyCommand(
+            "تعديل هامش الكولاج",
+            doc => CollageOperations.UpdateCollageLayoutStyle(doc, marginMm: margin),
+            coalesceKey: "collage.margin");
     }
 
     partial void OnIsCollageGapLinkedChanged(bool value)
@@ -288,7 +460,43 @@ public sealed partial class MainWindowViewModel
         if (!_isSyncingInspectorFields && value)
         {
             CollageGapYInputMm = CollageGapInputMm;
+            if (IsCollageMode)
+            {
+                double gx = Math.Clamp(CollageGapInputMm, 0.0, 25.0);
+                _session.ApplyCommand(
+                    "توحيد فجوات الكولاج",
+                    doc => CollageOperations.UpdateCollageLayoutStyle(doc, gapXMm: gx, gapYMm: gx),
+                    coalesceKey: "collage.gap");
+            }
         }
+    }
+
+    partial void OnSelectedSlotWidthPercentChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !CanResizeSelectedSlotWidth || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        _syncedSlotWidthPercent = value;
+        _session.ApplyCommand(
+            "تعديل عرض الخلية",
+            doc => CollageOperations.ResizeSlotProportion(doc, sid, CollageSplitAxis.Vertical, value),
+            coalesceKey: $"slot.size.w:{sid.Value}");
+    }
+
+    partial void OnSelectedSlotHeightPercentChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !CanResizeSelectedSlotHeight || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        _syncedSlotHeightPercent = value;
+        _session.ApplyCommand(
+            "تعديل ارتفاع الخلية",
+            doc => CollageOperations.ResizeSlotProportion(doc, sid, CollageSplitAxis.Horizontal, value),
+            coalesceKey: $"slot.size.h:{sid.Value}");
     }
 
     partial void OnCollageShowPrintCutGuidesChanged(bool value)
@@ -301,6 +509,39 @@ public sealed partial class MainWindowViewModel
         _session.ApplyCommand(
             value ? "إظهار علامات القص" : "إخفاء علامات القص",
             doc => CollageOperations.SetPrintCutGuides(doc, value));
+    }
+
+    partial void OnCollageSlotCornerRadiusMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        double corner = Math.Clamp(value, 0.0, 25.0);
+        _syncedSlotCornerRadiusMm = corner;
+        _session.ApplyCommand(
+            "تدوير زوايا الخانة",
+            doc => CollageOperations.SetSlotStyle(doc, sid, cornerRadiusMm: corner),
+            coalesceKey: $"slot.corner:{sid.Value}");
+    }
+
+    partial void OnCollageSlotBorderWidthMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        double borderWidth = Math.Clamp(value, 0.0, 10.0);
+        StrokeSpec? border = borderWidth > 0.05
+            ? new StrokeSpec(ToColorRgba(CollageSlotBorderColor), borderWidth)
+            : null;
+        _syncedSlotBorder = border;
+        _session.ApplyCommand(
+            "سمك إطار الخانة",
+            doc => CollageOperations.SetSlotBorder(doc, sid, border),
+            coalesceKey: $"slot.border.width:{sid.Value}");
     }
 
     partial void OnCollageSlotBorderColorChanged(Color value)
@@ -521,11 +762,239 @@ public sealed partial class MainWindowViewModel
             MarginMm = margin,
             Alignment = alignment,
             MixedBands = default,
+            CustomCells = default,
             ShowPrintCutGuides = CollageShowPrintCutGuides,
         };
 
         _session.ApplyCommand("تعديل شبكة الكولاج", doc => CollageOperations.EnableOrUpdateCollageSpec(doc, nextSpec));
         StatusMessage = $"تم تحديث شبكة الكولاج ({rows}×{cols})";
+    }
+
+    [RelayCommand]
+    private void SelectCreativePresetsCategory() => SelectedCollagePresetCategory = CollagePresetCategory.Creative;
+
+    [RelayCommand]
+    private void SelectIdentityPresetsCategory() => SelectedCollagePresetCategory = CollagePresetCategory.Identity;
+
+    [RelayCommand]
+    private void ApplyCollagePreset(CollagePresetOption? option)
+    {
+        if (option is null)
+        {
+            return;
+        }
+
+        SelectedCollagePresetOption = option;
+        if (!IsCollageMode)
+        {
+            EnableCollageOnPage();
+        }
+    }
+
+    [RelayCommand]
+    private void IncrementCollageRows() => AdjustCollageUniformGrid(rowsDelta: 1, colsDelta: 0);
+
+    [RelayCommand]
+    private void DecrementCollageRows() => AdjustCollageUniformGrid(rowsDelta: -1, colsDelta: 0);
+
+    [RelayCommand]
+    private void IncrementCollageColumns() => AdjustCollageUniformGrid(rowsDelta: 0, colsDelta: 1);
+
+    [RelayCommand]
+    private void DecrementCollageColumns() => AdjustCollageUniformGrid(rowsDelta: 0, colsDelta: -1);
+
+    private void AdjustCollageUniformGrid(int rowsDelta, int colsDelta)
+    {
+        if (ActivePage.CollageLayout is not { } layout)
+        {
+            return;
+        }
+
+        int nextRows = Math.Clamp(CollageRowsInput + rowsDelta, 1, 12);
+        int nextCols = Math.Clamp(CollageColumnsInput + colsDelta, 1, 12);
+        if (nextRows == layout.Spec.Rows && nextCols == layout.Spec.Columns &&
+            layout.Spec.CustomCells.IsDefaultOrEmpty && layout.Spec.MixedBands.IsDefaultOrEmpty)
+        {
+            return;
+        }
+
+        CollageRowsInput = nextRows;
+        CollageColumnsInput = nextCols;
+        ApplyCollageGridAdjustments();
+    }
+
+    [RelayCommand]
+    private void SetCollageAlignment(string? alignmentName)
+    {
+        if (!IsCollageMode || string.IsNullOrWhiteSpace(alignmentName) ||
+            !Enum.TryParse<GridAlignment9>(alignmentName, ignoreCase: true, out GridAlignment9 parsed))
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "محاذاة شبكة الكولاج",
+            doc => CollageOperations.UpdateCollageLayoutStyle(doc, alignment: parsed),
+            coalesceKey: "collage.alignment");
+    }
+
+    [RelayCommand]
+    private void SplitSelectedSlotVertical() => SplitSelectedSlotCore(CollageSplitAxis.Vertical);
+
+    [RelayCommand]
+    private void SplitSelectedSlotHorizontal() => SplitSelectedSlotCore(CollageSplitAxis.Horizontal);
+
+    private void SplitSelectedSlotCore(CollageSplitAxis axis)
+    {
+        if (!CanSplitSelectedSlot || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        SlotId? createdId = null;
+        string desc = axis == CollageSplitAxis.Vertical ? "تقسيم الخلية عمودياً" : "تقسيم الخلية أفقياً";
+        if (_session.ApplyCommand(desc, doc => CollageOperations.SplitSlot(doc, sid, axis, out createdId)))
+        {
+            StatusMessage = desc;
+        }
+    }
+
+    [RelayCommand]
+    private void MergeSelectedSlotRight() => MergeSelectedSlotCore(CollageMergeDirection.Right);
+
+    [RelayCommand]
+    private void MergeSelectedSlotLeft() => MergeSelectedSlotCore(CollageMergeDirection.Left);
+
+    [RelayCommand]
+    private void MergeSelectedSlotDown() => MergeSelectedSlotCore(CollageMergeDirection.Down);
+
+    [RelayCommand]
+    private void MergeSelectedSlotUp() => MergeSelectedSlotCore(CollageMergeDirection.Up);
+
+    private void MergeSelectedSlotCore(CollageMergeDirection direction)
+    {
+        if (!IsCollageMode || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("دمج خلايا الكولاج", doc => CollageOperations.MergeSlotWithNeighbor(doc, sid, direction)))
+        {
+            _session.SelectCollageSlot(sid);
+            StatusMessage = "دُمجت الخلية مع جارتها";
+        }
+    }
+
+    [RelayCommand]
+    private void DeleteSelectedSlot()
+    {
+        if (!CanDeleteSelectedSlot || _session.SelectedCollageSlotId is not { } sid)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("حذف خلية من الكولاج", doc => CollageOperations.DeleteSlot(doc, sid)))
+        {
+            StatusMessage = "حُذفت الخلية وتوسّعت جارتها";
+        }
+    }
+
+    [RelayCommand]
+    private void EqualizeCollageCells()
+    {
+        if (!CanEditCollageStructure)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("توزيع متساوٍ للخلايا", CollageOperations.EqualizeCollageCells))
+        {
+            StatusMessage = "وُزّعت الخلايا بالتساوي";
+        }
+    }
+
+    [RelayCommand]
+    private void MirrorCollageHorizontal()
+    {
+        if (!CanEditCollageStructure)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("قلب تخطيط الكولاج أفقياً", doc => CollageOperations.MirrorCollageLayout(doc, horizontal: true)))
+        {
+            StatusMessage = "قُلب التخطيط أفقياً";
+        }
+    }
+
+    [RelayCommand]
+    private void MirrorCollageVertical()
+    {
+        if (!CanEditCollageStructure)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("قلب تخطيط الكولاج رأسياً", doc => CollageOperations.MirrorCollageLayout(doc, horizontal: false)))
+        {
+            StatusMessage = "قُلب التخطيط رأسياً";
+        }
+    }
+
+    [RelayCommand]
+    private void CompactCollageSlots()
+    {
+        if (!CanCompactCollageSlots)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("ضغط الفراغات بين الصور", CollageOperations.CompactFilledSlots))
+        {
+            StatusMessage = "ضُغطت الفراغات بين الصور";
+        }
+    }
+
+    [RelayCommand]
+    private void ShiftCollageSlotsForward()
+    {
+        if (!CanShuffleCollage)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("إزاحة صور الكولاج", doc => CollageOperations.ShiftFilledSlots(doc, 1)))
+        {
+            StatusMessage = "أُزيحت الصور خطوة للأمام";
+        }
+    }
+
+    [RelayCommand]
+    private void ShiftCollageSlotsBackward()
+    {
+        if (!CanShuffleCollage)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("إزاحة صور الكولاج للخلف", doc => CollageOperations.ShiftFilledSlots(doc, -1)))
+        {
+            StatusMessage = "أُزيحت الصور خطوة للخلف";
+        }
+    }
+
+    [RelayCommand]
+    private void SmartFitCollageLayout()
+    {
+        if (!IsCollageMode)
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("توزيع ذكي حسب عدد الصور", CollageOperations.SmartFitLayoutForPhotoCount))
+        {
+            StatusMessage = "ضُبط التخطيط تلقائياً حسب الصور";
+        }
     }
 
     [RelayCommand]
@@ -621,7 +1090,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        CollageGridSpec spec = SelectedCollagePresetOption?.Spec ?? layout.Spec;
+        CollageGridSpec spec = layout.Spec;
         _session.ApplyCommand(
             "تطبيق الشبكة الكل",
             doc => CollageOperations.ApplyCollageSpecToAllPages(doc, spec));
@@ -867,22 +1336,74 @@ public sealed partial class MainWindowViewModel
             {
                 if (!Equals(_syncedCollageSpec, layout.Spec))
                 {
-                    _syncedCollageSpec = layout.Spec;
-                    SelectedCollagePresetOption = AvailableCollagePresetOptions.FirstOrDefault(p =>
-                        string.Equals(p.PresetId, layout.Spec.PresetId, StringComparison.OrdinalIgnoreCase));
-                    SelectedCollageSizingOption = AvailableCollageSizingOptions.FirstOrDefault(s => s.Mode == layout.Spec.SizingMode)
-                        ?? AvailableCollageSizingOptions[0];
-                    SelectedCollageAlignmentOption = AvailableCollageAlignmentOptions.FirstOrDefault(a => a.Alignment == layout.Spec.Alignment)
-                        ?? AvailableCollageAlignmentOptions[0];
-                    CollageCellWidthInputMm = Math.Round(layout.Spec.CellWidthMm, 1);
-                    CollageCellHeightInputMm = Math.Round(layout.Spec.CellHeightMm, 1);
-                    CollageRowsInput = layout.Spec.Rows;
-                    CollageColumnsInput = layout.Spec.Columns;
-                    CollageGapInputMm = layout.Spec.GapXMm;
-                    CollageGapYInputMm = layout.Spec.GapYMm;
-                    IsCollageGapLinked = Math.Abs(layout.Spec.GapXMm - layout.Spec.GapYMm) < 0.05;
-                    CollageMarginInputMm = layout.Spec.MarginMm;
-                    CollageShowPrintCutGuides = layout.Spec.ShowPrintCutGuides;
+                    CollageGridSpec? prevSpec = _syncedCollageSpec;
+                    CollageGridSpec nextSpec = layout.Spec;
+                    _syncedCollageSpec = nextSpec;
+
+                    if (prevSpec is null || !string.Equals(prevSpec.PresetId, nextSpec.PresetId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        SelectedCollagePresetOption = AvailableCollagePresetOptions.FirstOrDefault(p =>
+                            string.Equals(p.PresetId, nextSpec.PresetId, StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    if (prevSpec is null || prevSpec.SizingMode != nextSpec.SizingMode)
+                    {
+                        SelectedCollageSizingOption = AvailableCollageSizingOptions.FirstOrDefault(s => s.Mode == nextSpec.SizingMode)
+                            ?? AvailableCollageSizingOptions[0];
+                    }
+
+                    if (prevSpec is null || prevSpec.Alignment != nextSpec.Alignment)
+                    {
+                        SelectedCollageAlignmentOption = AvailableCollageAlignmentOptions.FirstOrDefault(a => a.Alignment == nextSpec.Alignment)
+                            ?? AvailableCollageAlignmentOptions[0];
+                    }
+
+                    if (prevSpec is null || Math.Abs(prevSpec.CellWidthMm - nextSpec.CellWidthMm) > 0.0001)
+                    {
+                        CollageCellWidthInputMm = Math.Round(nextSpec.CellWidthMm, 1);
+                    }
+
+                    if (prevSpec is null || Math.Abs(prevSpec.CellHeightMm - nextSpec.CellHeightMm) > 0.0001)
+                    {
+                        CollageCellHeightInputMm = Math.Round(nextSpec.CellHeightMm, 1);
+                    }
+
+                    if (prevSpec is null || prevSpec.Rows != nextSpec.Rows)
+                    {
+                        CollageRowsInput = nextSpec.Rows;
+                    }
+
+                    if (prevSpec is null || prevSpec.Columns != nextSpec.Columns)
+                    {
+                        CollageColumnsInput = nextSpec.Columns;
+                    }
+
+                    if (prevSpec is null || Math.Abs(prevSpec.GapXMm - nextSpec.GapXMm) > 0.0001)
+                    {
+                        CollageGapInputMm = nextSpec.GapXMm;
+                    }
+
+                    if (prevSpec is null || Math.Abs(prevSpec.GapYMm - nextSpec.GapYMm) > 0.0001)
+                    {
+                        CollageGapYInputMm = nextSpec.GapYMm;
+                    }
+
+                    if (prevSpec is null ||
+                        Math.Abs(prevSpec.GapXMm - nextSpec.GapXMm) > 0.0001 ||
+                        Math.Abs(prevSpec.GapYMm - nextSpec.GapYMm) > 0.0001)
+                    {
+                        IsCollageGapLinked = Math.Abs(nextSpec.GapXMm - nextSpec.GapYMm) < 0.05;
+                    }
+
+                    if (prevSpec is null || Math.Abs(prevSpec.MarginMm - nextSpec.MarginMm) > 0.0001)
+                    {
+                        CollageMarginInputMm = nextSpec.MarginMm;
+                    }
+
+                    if (prevSpec is null || prevSpec.ShowPrintCutGuides != nextSpec.ShowPrintCutGuides)
+                    {
+                        CollageShowPrintCutGuides = nextSpec.ShowPrintCutGuides;
+                    }
                 }
 
                 if (SelectedCollageSlot is { } slot)
@@ -928,17 +1449,65 @@ public sealed partial class MainWindowViewModel
                     }
 
                     CollageSlotHasShadow = slot.Shadow is { Color.A: > 0 };
+
+                    int slotIdx = -1;
+                    for (int i = 0; i < layout.Slots.Length; i++)
+                    {
+                        if (layout.Slots[i].Id == slot.Id)
+                        {
+                            slotIdx = i;
+                            break;
+                        }
+                    }
+
+                    if (slotIdx >= 0)
+                    {
+                        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(ActivePage.WidthMm, ActivePage.HeightMm, layout.Spec);
+                        ImmutableArray<NormalizedCellSpec> cells = materialized.CustomCells;
+                        CanMergeSlotRight = !CollageCellLayoutEngine.FindMergeNeighbors(cells, slotIdx, CollageMergeDirection.Right).IsDefaultOrEmpty;
+                        CanMergeSlotLeft = !CollageCellLayoutEngine.FindMergeNeighbors(cells, slotIdx, CollageMergeDirection.Left).IsDefaultOrEmpty;
+                        CanMergeSlotDown = !CollageCellLayoutEngine.FindMergeNeighbors(cells, slotIdx, CollageMergeDirection.Down).IsDefaultOrEmpty;
+                        CanMergeSlotUp = !CollageCellLayoutEngine.FindMergeNeighbors(cells, slotIdx, CollageMergeDirection.Up).IsDefaultOrEmpty;
+                        CanDeleteSelectedSlot = CollageCellLayoutEngine.CanDeleteCell(cells, slotIdx);
+
+                        CellSizeRangeInfo wRange = CollageCellLayoutEngine.ComputeCellSizeRange(ActivePage.WidthMm, ActivePage.HeightMm, materialized, slotIdx, CollageSplitAxis.Vertical);
+                        CanResizeSelectedSlotWidth = wRange.CanResize;
+                        SelectedSlotWidthMinPercent = wRange.MinPercent;
+                        SelectedSlotWidthMaxPercent = wRange.MaxPercent;
+                        if (slotChanged || Math.Abs(_syncedSlotWidthPercent - wRange.CurrentPercent) > 0.05)
+                        {
+                            _syncedSlotWidthPercent = wRange.CurrentPercent;
+                            SelectedSlotWidthPercent = wRange.CurrentPercent;
+                        }
+
+                        CellSizeRangeInfo hRange = CollageCellLayoutEngine.ComputeCellSizeRange(ActivePage.WidthMm, ActivePage.HeightMm, materialized, slotIdx, CollageSplitAxis.Horizontal);
+                        CanResizeSelectedSlotHeight = hRange.CanResize;
+                        SelectedSlotHeightMinPercent = hRange.MinPercent;
+                        SelectedSlotHeightMaxPercent = hRange.MaxPercent;
+                        if (slotChanged || Math.Abs(_syncedSlotHeightPercent - hRange.CurrentPercent) > 0.05)
+                        {
+                            _syncedSlotHeightPercent = hRange.CurrentPercent;
+                            SelectedSlotHeightPercent = hRange.CurrentPercent;
+                        }
+                    }
+                    else
+                    {
+                        ResetSelectedSlotStructureState();
+                    }
+
                     _syncedCollageSlotId = slot.Id;
                 }
                 else
                 {
                     _syncedCollageSlotId = null;
+                    ResetSelectedSlotStructureState();
                 }
             }
             else
             {
                 _syncedCollageSpec = null;
                 _syncedCollageSlotId = null;
+                ResetSelectedSlotStructureState();
             }
 
             if (SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode txt)
@@ -980,7 +1549,33 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(CollagePendingCount));
         OnPropertyChanged(nameof(HasPendingCollageAssets));
         OnPropertyChanged(nameof(CollagePendingBadgeText));
+        OnPropertyChanged(nameof(CanSplitSelectedSlot));
+        OnPropertyChanged(nameof(CanMergeSelectedSlotAny));
+        OnPropertyChanged(nameof(CanResizeSelectedSlotAny));
+        OnPropertyChanged(nameof(CanEditCollageStructure));
+        OnPropertyChanged(nameof(CanCompactCollageSlots));
+        OnPropertyChanged(nameof(SelectedCollageSlotHeaderText));
+        OnPropertyChanged(nameof(IsCollageAlignTopLeft));
+        OnPropertyChanged(nameof(IsCollageAlignTopCenter));
+        OnPropertyChanged(nameof(IsCollageAlignTopRight));
+        OnPropertyChanged(nameof(IsCollageAlignMiddleLeft));
+        OnPropertyChanged(nameof(IsCollageAlignMiddleCenter));
+        OnPropertyChanged(nameof(IsCollageAlignMiddleRight));
+        OnPropertyChanged(nameof(IsCollageAlignBottomLeft));
+        OnPropertyChanged(nameof(IsCollageAlignBottomCenter));
+        OnPropertyChanged(nameof(IsCollageAlignBottomRight));
         SyncExtendedInspectorFields();
+    }
+
+    private void ResetSelectedSlotStructureState()
+    {
+        CanMergeSlotRight = false;
+        CanMergeSlotLeft = false;
+        CanMergeSlotDown = false;
+        CanMergeSlotUp = false;
+        CanDeleteSelectedSlot = false;
+        CanResizeSelectedSlotWidth = false;
+        CanResizeSelectedSlotHeight = false;
     }
 
     private static Color ToAvaloniaColor(ColorRgba c) => Color.FromArgb(c.A, c.R, c.G, c.B);
