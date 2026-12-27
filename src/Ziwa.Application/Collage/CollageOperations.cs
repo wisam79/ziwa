@@ -650,6 +650,10 @@ public static class CollageOperations
             transposedBands = bands.ToImmutable();
         }
 
+        ImmutableArray<NormalizedCellSpec> transposedCustom = !s.CustomCells.IsDefaultOrEmpty
+            ? CollageCellLayoutEngine.TransposeCells(s.CustomCells)
+            : default;
+
         CollageGridSpec transposed = s with
         {
             PresetId = "custom",
@@ -663,9 +667,618 @@ public static class CollageOperations
             MixedOrientation = s.MixedOrientation == MixedBandsOrientation.VerticalColumns
                 ? MixedBandsOrientation.HorizontalRows
                 : MixedBandsOrientation.VerticalColumns,
+            CustomCells = transposedCustom,
         };
 
         return EnableOrUpdateCollageSpec(doc, transposed);
+    }
+
+    public static ZiwaDocument SplitSlot(
+        ZiwaDocument doc,
+        SlotId slotId,
+        CollageSplitAxis axis,
+        out SlotId? createdSlotId,
+        double ratio = 0.5)
+    {
+        createdSlotId = null;
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        int slotIndex = FindSlotIndex(layout.Slots, slotId);
+        if (slotIndex < 0)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        if (!CollageCellLayoutEngine.TrySplitCell(
+            materialized.CustomCells,
+            slotIndex,
+            axis,
+            ratio,
+            out ImmutableArray<NormalizedCellSpec> nextCells,
+            out int insertedIndex))
+        {
+            return doc;
+        }
+
+        CollageGridSpec nextSpec = materialized with { PresetId = "custom", CustomCells = nextCells };
+        ImmutableArray<RectMm> nextRects = PhysicalGridBuilder.BuildSlotRects(page.WidthMm, page.HeightMm, nextSpec);
+        if (nextRects.Length != nextCells.Length)
+        {
+            return doc;
+        }
+
+        CollageSlot source = layout.Slots[slotIndex];
+        ImmutableArray<AssetId> pending = layout.PendingAssets.IsDefault ? [] : layout.PendingAssets;
+        AssetId? newSlotAsset = null;
+        if (layout.AutoRepeatMode)
+        {
+            newSlotAsset = source.AssignedAssetId
+                ?? layout.Slots.FirstOrDefault(s => s.AssignedAssetId is { IsEmpty: false })?.AssignedAssetId;
+        }
+        else if (!pending.IsDefaultOrEmpty)
+        {
+            newSlotAsset = pending[0];
+            pending = pending.RemoveAt(0);
+        }
+
+        SlotId newId = SlotId.New();
+        var newSlot = new CollageSlot(
+            Id: newId,
+            Index: insertedIndex,
+            BoundsMm: nextRects[insertedIndex],
+            AssignedAssetId: newSlotAsset,
+            OriginalAssetId: newSlotAsset,
+            Mask: source.Mask,
+            CornerRadiusMm: source.CornerRadiusMm,
+            Border: source.Border,
+            FitMode: source.FitMode,
+            BackgroundColor: source.BackgroundColor,
+            Shadow: source.Shadow);
+
+        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(nextRects.Length);
+        int oldCursor = 0;
+        for (int i = 0; i < nextRects.Length; i++)
+        {
+            if (i == insertedIndex)
+            {
+                nextSlots.Add(newSlot);
+            }
+            else
+            {
+                nextSlots.Add(layout.Slots[oldCursor++] with { Index = i, BoundsMm = nextRects[i] });
+            }
+        }
+
+        createdSlotId = newId;
+        return ReplaceCollageLayout(doc, layout with
+        {
+            Spec = nextSpec,
+            Slots = nextSlots.ToImmutable(),
+            PendingAssets = pending,
+        });
+    }
+
+    public static ZiwaDocument MergeSlotWithNeighbor(
+        ZiwaDocument doc,
+        SlotId slotId,
+        CollageMergeDirection direction)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        int slotIndex = FindSlotIndex(layout.Slots, slotId);
+        if (slotIndex < 0)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        if (!CollageCellLayoutEngine.TryMergeCells(
+            materialized.CustomCells,
+            slotIndex,
+            direction,
+            out ImmutableArray<NormalizedCellSpec> nextCells,
+            out ImmutableArray<int> removedIndices))
+        {
+            return doc;
+        }
+
+        CollageGridSpec nextSpec = materialized with { PresetId = "custom", CustomCells = nextCells };
+        ImmutableArray<RectMm> nextRects = PhysicalGridBuilder.BuildSlotRects(page.WidthMm, page.HeightMm, nextSpec);
+        if (nextRects.Length != nextCells.Length)
+        {
+            return doc;
+        }
+
+        var removedSet = removedIndices.ToHashSet();
+        var pendingBuilder = ImmutableArray.CreateBuilder<AssetId>();
+        if (!layout.PendingAssets.IsDefaultOrEmpty)
+        {
+            pendingBuilder.AddRange(layout.PendingAssets);
+        }
+
+        CollageSlot surviving = layout.Slots[slotIndex];
+        AssetId? promotedAsset = null;
+        AssetId? promotedOriginal = null;
+        foreach (int removedIdx in removedIndices)
+        {
+            CollageSlot removedSlot = layout.Slots[removedIdx];
+            if (removedSlot.AssignedAssetId is { IsEmpty: false } removedAsset)
+            {
+                if (surviving.AssignedAssetId is null && promotedAsset is null)
+                {
+                    promotedAsset = removedAsset;
+                    promotedOriginal = removedSlot.OriginalAssetId ?? removedAsset;
+                }
+                else if (!layout.AutoRepeatMode)
+                {
+                    pendingBuilder.Add(removedAsset);
+                }
+            }
+        }
+
+        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(nextRects.Length);
+        int outIndex = 0;
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            if (removedSet.Contains(i))
+            {
+                continue;
+            }
+
+            CollageSlot slot = layout.Slots[i];
+            if (i == slotIndex && promotedAsset is { IsEmpty: false })
+            {
+                slot = slot with
+                {
+                    AssignedAssetId = promotedAsset,
+                    OriginalAssetId = promotedOriginal ?? promotedAsset,
+                    Crop = CropSpec.Identity,
+                };
+            }
+
+            nextSlots.Add(slot with { Index = outIndex, BoundsMm = nextRects[outIndex] });
+            outIndex++;
+        }
+
+        return ReplaceCollageLayout(doc, layout with
+        {
+            Spec = nextSpec,
+            Slots = nextSlots.ToImmutable(),
+            PendingAssets = pendingBuilder.Distinct().ToImmutableArray(),
+        });
+    }
+
+    public static ZiwaDocument DeleteSlot(ZiwaDocument doc, SlotId slotId)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || layout.Slots.Length <= 1)
+        {
+            return doc;
+        }
+
+        int slotIndex = FindSlotIndex(layout.Slots, slotId);
+        if (slotIndex < 0)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        if (!CollageCellLayoutEngine.TryDeleteCell(
+            materialized.CustomCells,
+            slotIndex,
+            out ImmutableArray<NormalizedCellSpec> nextCells))
+        {
+            return doc;
+        }
+
+        CollageGridSpec nextSpec = materialized with { PresetId = "custom", CustomCells = nextCells };
+        ImmutableArray<RectMm> nextRects = PhysicalGridBuilder.BuildSlotRects(page.WidthMm, page.HeightMm, nextSpec);
+        if (nextRects.Length != nextCells.Length)
+        {
+            return doc;
+        }
+
+        var pendingBuilder = ImmutableArray.CreateBuilder<AssetId>();
+        if (!layout.PendingAssets.IsDefaultOrEmpty)
+        {
+            pendingBuilder.AddRange(layout.PendingAssets);
+        }
+
+        if (!layout.AutoRepeatMode && layout.Slots[slotIndex].AssignedAssetId is { IsEmpty: false } removedAsset)
+        {
+            pendingBuilder.Add(removedAsset);
+        }
+
+        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(nextRects.Length);
+        int outIndex = 0;
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            if (i == slotIndex)
+            {
+                continue;
+            }
+
+            nextSlots.Add(layout.Slots[i] with { Index = outIndex, BoundsMm = nextRects[outIndex] });
+            outIndex++;
+        }
+
+        return ReplaceCollageLayout(doc, layout with
+        {
+            Spec = nextSpec,
+            Slots = nextSlots.ToImmutable(),
+            PendingAssets = pendingBuilder.Distinct().ToImmutableArray(),
+        });
+    }
+
+    public static ZiwaDocument ResizeCollageDivider(
+        ZiwaDocument doc,
+        CollageDividerSegment divider,
+        double targetPositionNorm,
+        bool snapToGuides,
+        out double? snapGuideNorm)
+    {
+        snapGuideNorm = null;
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        ImmutableArray<CollageDividerSegment> allDividers = snapToGuides
+            ? CollageCellLayoutEngine.FindDividers(page.WidthMm, page.HeightMm, materialized)
+            : default;
+
+        DividerMoveResult moved = CollageCellLayoutEngine.MoveDivider(
+            materialized.CustomCells,
+            divider,
+            targetPositionNorm,
+            snapToGuides,
+            allDividers);
+        snapGuideNorm = moved.SnapGuideNorm;
+
+        return ApplyCustomCellsPreservingSlots(doc, layout, materialized with { PresetId = "custom", CustomCells = moved.Cells });
+    }
+
+    public static ZiwaDocument CenterCollageDivider(ZiwaDocument doc, CollageDividerSegment divider)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        DividerMoveResult centered = CollageCellLayoutEngine.CenterDivider(materialized.CustomCells, divider);
+        return ApplyCustomCellsPreservingSlots(doc, layout, materialized with { PresetId = "custom", CustomCells = centered.Cells });
+    }
+
+    public static ZiwaDocument ResizeSlotProportion(
+        ZiwaDocument doc,
+        SlotId slotId,
+        CollageSplitAxis axis,
+        double targetPercent)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || !double.IsFinite(targetPercent))
+        {
+            return doc;
+        }
+
+        int slotIndex = FindSlotIndex(layout.Slots, slotId);
+        if (slotIndex < 0)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        if (materialized.CustomCells.Length != layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        CellSizeRangeInfo range = CollageCellLayoutEngine.ComputeCellSizeRange(page.WidthMm, page.HeightMm, materialized, slotIndex, axis);
+        if (!range.CanResize || range.ActiveDivider is null)
+        {
+            return doc;
+        }
+
+        double clampedFraction = DomainMath.Clamp(targetPercent, range.MinPercent, range.MaxPercent) / 100.0;
+        NormalizedCellSpec cell = materialized.CustomCells[slotIndex];
+        double targetPos = range.MovesEndEdge
+            ? (axis == CollageSplitAxis.Vertical ? cell.Left : cell.Top) + clampedFraction
+            : (axis == CollageSplitAxis.Vertical ? cell.Right : cell.Bottom) - clampedFraction;
+
+        return ResizeCollageDivider(doc, range.ActiveDivider, targetPos, snapToGuides: false, out _);
+    }
+
+    public static ZiwaDocument UpdateCollageLayoutStyle(
+        ZiwaDocument doc,
+        double? gapXMm = null,
+        double? gapYMm = null,
+        double? marginMm = null,
+        GridAlignment9? alignment = null,
+        CollageSizingMode? sizingMode = null,
+        double? cellWidthMm = null,
+        double? cellHeightMm = null,
+        bool? showPrintCutGuides = null)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        CollageGridSpec s = layout.Spec;
+        CollageGridSpec nextSpec = s with
+        {
+            GapXMm = gapXMm is { } gx && double.IsFinite(gx) ? DomainMath.Clamp(gx, 0.0, 25.0) : s.GapXMm,
+            GapYMm = gapYMm is { } gy && double.IsFinite(gy) ? DomainMath.Clamp(gy, 0.0, 25.0) : s.GapYMm,
+            MarginMm = marginMm is { } m && double.IsFinite(m) ? DomainMath.Clamp(m, 0.0, 30.0) : s.MarginMm,
+            Alignment = alignment is { } al && Enum.IsDefined(al) ? al : s.Alignment,
+            SizingMode = sizingMode is { } sm && Enum.IsDefined(sm) ? sm : s.SizingMode,
+            CellWidthMm = cellWidthMm is { } cw && double.IsFinite(cw) ? DomainMath.Clamp(cw, 10.0, 250.0) : s.CellWidthMm,
+            CellHeightMm = cellHeightMm is { } ch && double.IsFinite(ch) ? DomainMath.Clamp(ch, 10.0, 250.0) : s.CellHeightMm,
+            ShowPrintCutGuides = showPrintCutGuides ?? s.ShowPrintCutGuides,
+        };
+
+        if (Equals(nextSpec, s))
+        {
+            return doc;
+        }
+
+        return EnableOrUpdateCollageSpec(doc, nextSpec);
+    }
+
+    public static ZiwaDocument EqualizeCollageCells(ZiwaDocument doc)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || layout.Slots.Length < 2)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        ImmutableArray<NormalizedCellSpec> equalized = CollageCellLayoutEngine.EqualizeCells(materialized.CustomCells);
+        return ApplyCustomCellsPreservingSlots(doc, layout, materialized with { PresetId = "custom", CustomCells = equalized });
+    }
+
+    public static ZiwaDocument MirrorCollageLayout(ZiwaDocument doc, bool horizontal)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || layout.Slots.Length < 2)
+        {
+            return doc;
+        }
+
+        PageModel page = doc.ActivePage;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, layout.Spec);
+        ImmutableArray<NormalizedCellSpec> mirrored = horizontal
+            ? CollageCellLayoutEngine.MirrorHorizontal(materialized.CustomCells)
+            : CollageCellLayoutEngine.MirrorVertical(materialized.CustomCells);
+
+        return ApplyCustomCellsPreservingSlots(doc, layout, materialized with { PresetId = "custom", CustomCells = mirrored });
+    }
+
+    public static ZiwaDocument CompactFilledSlots(ZiwaDocument doc)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || layout.Slots.Length < 2)
+        {
+            return doc;
+        }
+
+        List<CollageSlot> filled = layout.Slots.Where(s => s.AssignedAssetId is { IsEmpty: false }).ToList();
+        if (filled.Count == 0 || filled.Count == layout.Slots.Length)
+        {
+            return doc;
+        }
+
+        bool alreadyCompact = true;
+        for (int i = 0; i < filled.Count; i++)
+        {
+            if (layout.Slots[i].AssignedAssetId is null)
+            {
+                alreadyCompact = false;
+                break;
+            }
+        }
+
+        if (alreadyCompact)
+        {
+            return doc;
+        }
+
+        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(layout.Slots.Length);
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            CollageSlot frame = layout.Slots[i];
+            if (i < filled.Count)
+            {
+                CollageSlot src = filled[i];
+                nextSlots.Add(frame with
+                {
+                    AssignedAssetId = src.AssignedAssetId,
+                    OriginalAssetId = src.OriginalAssetId,
+                    Crop = src.Crop,
+                    QuarterTurns = src.QuarterTurns,
+                    FlipHorizontal = src.FlipHorizontal,
+                    FlipVertical = src.FlipVertical,
+                    RotationDeg = src.RotationDeg,
+                    Opacity = src.Opacity,
+                    Filters = src.Filters,
+                    FitMode = src.FitMode,
+                    BackgroundColor = src.BackgroundColor,
+                });
+            }
+            else
+            {
+                nextSlots.Add(frame with
+                {
+                    AssignedAssetId = null,
+                    OriginalAssetId = null,
+                    Crop = CropSpec.Identity,
+                    QuarterTurns = 0,
+                    FlipHorizontal = false,
+                    FlipVertical = false,
+                    RotationDeg = 0.0,
+                    Opacity = null,
+                    Filters = null,
+                    FitMode = CollageFitMode.Cover,
+                });
+            }
+        }
+
+        return ReplaceCollageLayout(doc, layout with { Slots = nextSlots.ToImmutable() });
+    }
+
+    public static ZiwaDocument ShiftFilledSlots(ZiwaDocument doc, int step)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout || step == 0)
+        {
+            return doc;
+        }
+
+        List<int> filledIndices = [];
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            if (layout.Slots[i].AssignedAssetId is { IsEmpty: false })
+            {
+                filledIndices.Add(i);
+            }
+        }
+
+        if (filledIndices.Count < 2)
+        {
+            return doc;
+        }
+
+        int n = filledIndices.Count;
+        int normalizedStep = ((step % n) + n) % n;
+        if (normalizedStep == 0)
+        {
+            return doc;
+        }
+
+        ImmutableArray<CollageSlot>.Builder nextSlots = layout.Slots.ToBuilder();
+        for (int k = 0; k < n; k++)
+        {
+            int dstSlotIdx = filledIndices[(k + normalizedStep) % n];
+            CollageSlot dstFrame = layout.Slots[dstSlotIdx];
+            CollageSlot srcContent = layout.Slots[filledIndices[k]];
+            nextSlots[dstSlotIdx] = dstFrame with
+            {
+                AssignedAssetId = srcContent.AssignedAssetId,
+                OriginalAssetId = srcContent.OriginalAssetId,
+                Crop = srcContent.Crop,
+                QuarterTurns = srcContent.QuarterTurns,
+                FlipHorizontal = srcContent.FlipHorizontal,
+                FlipVertical = srcContent.FlipVertical,
+                RotationDeg = srcContent.RotationDeg,
+                Opacity = srcContent.Opacity,
+                Filters = srcContent.Filters,
+                FitMode = srcContent.FitMode,
+                BackgroundColor = srcContent.BackgroundColor,
+            };
+        }
+
+        return ReplaceCollageLayout(doc, layout with { Slots = nextSlots.ToImmutable() });
+    }
+
+    public static ZiwaDocument SmartFitLayoutForPhotoCount(ZiwaDocument doc)
+    {
+        if (doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        int filledCount = layout.Slots.Count(s => s.AssignedAssetId is { IsEmpty: false });
+        int pendingCount = layout.PendingAssets.IsDefaultOrEmpty ? 0 : layout.PendingAssets.Count(a => !a.IsEmpty);
+        int totalPhotos = filledCount + pendingCount;
+        if (totalPhotos <= 0)
+        {
+            totalPhotos = layout.Slots.Length;
+        }
+
+        ZiwaDocument compacted = CompactFilledSlots(doc);
+        CollageGridSpec smartSpec = CollageCellLayoutEngine.BuildSmartSpecForPhotoCount(
+            totalPhotos,
+            doc.ActivePage.WidthMm,
+            doc.ActivePage.HeightMm,
+            layout.Spec);
+
+        ZiwaDocument updated = EnableOrUpdateCollageSpec(compacted, smartSpec);
+        return AutoDistributePendingToSlots(updated);
+    }
+
+    private static ZiwaDocument ApplyCustomCellsPreservingSlots(
+        ZiwaDocument doc,
+        CollageLayoutModel layout,
+        CollageGridSpec nextSpec)
+    {
+        PageModel page = doc.ActivePage;
+        ImmutableArray<RectMm> nextRects = PhysicalGridBuilder.BuildSlotRects(page.WidthMm, page.HeightMm, nextSpec);
+        if (nextRects.Length != layout.Slots.Length)
+        {
+            return EnableOrUpdateCollageSpec(doc, nextSpec);
+        }
+
+        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(layout.Slots.Length);
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            nextSlots.Add(layout.Slots[i] with { Index = i, BoundsMm = nextRects[i] });
+        }
+
+        return ReplaceCollageLayout(doc, layout with { Spec = nextSpec, Slots = nextSlots.ToImmutable() });
+    }
+
+    private static int FindSlotIndex(ImmutableArray<CollageSlot> slots, SlotId slotId)
+    {
+        if (slots.IsDefaultOrEmpty)
+        {
+            return -1;
+        }
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i].Id == slotId)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     public static ZiwaDocument SetPrintCutGuides(ZiwaDocument doc, bool enabled)

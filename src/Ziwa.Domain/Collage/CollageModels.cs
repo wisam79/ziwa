@@ -36,6 +36,51 @@ public enum MixedBandsOrientation
     VerticalColumns = 1,
 }
 
+/// <summary>محور تقسيم خلية الكولاج أو محور الفاصل التفاعلي.</summary>
+public enum CollageSplitAxis
+{
+    Vertical = 0,
+    Horizontal = 1,
+}
+
+/// <summary>اتجاه دمج الخلية المحددة مع جارتها في إحداثيات الورقة (+X يمين، +Y أسفل).</summary>
+public enum CollageMergeDirection
+{
+    Right = 0,
+    Left = 1,
+    Down = 2,
+    Up = 3,
+}
+
+/// <summary>مستطيل خلية معياري داخل إطار الشبكة ضمن النطاق [0..1].</summary>
+public sealed record NormalizedCellSpec(
+    double Left,
+    double Top,
+    double Right,
+    double Bottom)
+{
+    [JsonIgnore]
+    public double Width => Right - Left;
+
+    [JsonIgnore]
+    public double Height => Bottom - Top;
+}
+
+/// <summary>فاصل داخلي مشترك بين خلايا متجاورة قابل للسحب المباشر على اللوحة.</summary>
+public sealed record CollageDividerSegment(
+    CollageSplitAxis Axis,
+    double PositionNorm,
+    double SpanStartNorm,
+    double SpanEndNorm,
+    double X1Mm,
+    double Y1Mm,
+    double X2Mm,
+    double Y2Mm,
+    double MinPositionNorm,
+    double MaxPositionNorm,
+    ImmutableArray<int> BeforeCellIndices,
+    ImmutableArray<int> AfterCellIndices);
+
 public sealed record MixedRowBandSpec(
     int Columns,
     double CellWidthMm,
@@ -55,7 +100,8 @@ public sealed record CollageGridSpec(
     GridAlignment9 Alignment = GridAlignment9.MiddleCenter,
     ImmutableArray<MixedRowBandSpec> MixedBands = default,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool ShowPrintCutGuides = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MixedBandsOrientation MixedOrientation = MixedBandsOrientation.HorizontalRows);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] MixedBandsOrientation MixedOrientation = MixedBandsOrientation.HorizontalRows,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<NormalizedCellSpec> CustomCells = default);
 
 public sealed record CollageSlot(
     SlotId Id,

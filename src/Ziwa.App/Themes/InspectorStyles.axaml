@@ -137,4 +137,47 @@
     <Setter Property="CornerRadius" Value="0" />
     <Setter Property="Padding" Value="12,6" />
   </Style>
+
+  <!-- بطاقة معاينة قالب الكولاج المصغّر -->
+  <Style Selector="Button.collagePresetTile">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="Padding" Value="5,6" />
+    <Setter Property="MinHeight" Value="64" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.collagePresetTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+  </Style>
+  <Style Selector="Button.collagePresetTile:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
+  </Style>
+
+  <!-- نقطة مصفوفة المحاذاة 3×3 لشبكة الكولاج -->
+  <Style Selector="Button.alignDotButton">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinWidth" Value="24" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.alignDotButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+  </Style>
+  <Style Selector="Button.alignDotButton.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+  </Style>
 </Styles>

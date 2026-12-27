@@ -164,6 +164,118 @@ public sealed class PhysicalGridAndStickerDomainTests
     }
 
     [Fact]
+    public void CollageCellLayoutEngine_SplitMergeDeleteDividerMoveEqualizeMirrorAndFuzz_StayInsidePaperAndValid()
+    {
+        // Start from 2x2 FitGridToPaper
+        CollageGridSpec baseSpec = CollagePresets.Custom2x2Fit;
+        CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(210.0, 297.0, baseSpec);
+        Assert.Equal(4, materialized.CustomCells.Length);
+
+        // Split slot 0 vertically -> 5 cells
+        Assert.True(CollageCellLayoutEngine.TrySplitCell(materialized.CustomCells, 0, CollageSplitAxis.Vertical, 0.5, out ImmutableArray<NormalizedCellSpec> afterSplit, out int insertedIdx));
+        Assert.Equal(5, afterSplit.Length);
+        Assert.Equal(1, insertedIdx);
+
+        // Merge cell 0 with right neighbor (cell 1) -> back to 4 cells
+        Assert.True(CollageCellLayoutEngine.TryMergeCells(afterSplit, 0, CollageMergeDirection.Right, out ImmutableArray<NormalizedCellSpec> afterMerge, out ImmutableArray<int> removed));
+        Assert.Equal(4, afterMerge.Length);
+        Assert.Single(removed);
+        Assert.Equal(0.5, afterMerge[0].Right, precision: 5);
+
+        // Merge top-left (0) with bottom-left (2) -> 3 cells (tall hero on left + 2 stacked on right)
+        Assert.True(CollageCellLayoutEngine.TryMergeCells(afterMerge, 0, CollageMergeDirection.Down, out ImmutableArray<NormalizedCellSpec> heroCells, out _));
+        Assert.Equal(3, heroCells.Length);
+        Assert.Equal(1.0, heroCells[0].Bottom, precision: 5);
+
+        // Find vertical divider between hero (left) and stacked cells (right), move with magnetic snap near 1/3
+        CollageGridSpec heroSpec = materialized with { CustomCells = heroCells };
+        ImmutableArray<CollageDividerSegment> dividers = CollageCellLayoutEngine.FindDividers(210.0, 297.0, heroSpec);
+        CollageDividerSegment vDiv = Assert.Single(dividers, d => d.Axis == CollageSplitAxis.Vertical);
+        DividerMoveResult snapped = CollageCellLayoutEngine.MoveDivider(heroCells, vDiv, 0.34, snapToGuides: true, dividers);
+        Assert.NotNull(snapped.SnapGuideNorm);
+        Assert.Equal(1.0 / 3.0, snapped.AppliedPositionNorm, precision: 4);
+
+        // Center divider restores 50/50
+        DividerMoveResult centered = CollageCellLayoutEngine.CenterDivider(snapped.Cells, vDiv with { PositionNorm = snapped.AppliedPositionNorm });
+        Assert.Equal(0.5, centered.AppliedPositionNorm, precision: 4);
+
+        // Mirror horizontal moves hero from left [0..0.5] to right [0.5..1.0]
+        ImmutableArray<NormalizedCellSpec> mirrored = CollageCellLayoutEngine.MirrorHorizontal(centered.Cells);
+        Assert.Equal(0.5, mirrored[0].Left, precision: 4);
+        Assert.Equal(1.0, mirrored[0].Right, precision: 4);
+
+        // Delete top-left cell in mirrored layout expands its neighbor cleanly
+        Assert.True(CollageCellLayoutEngine.TryDeleteCell(mirrored, 1, out ImmutableArray<NormalizedCellSpec> afterDelete));
+        Assert.Equal(2, afterDelete.Length);
+
+        // Equalize restores uniform track positions
+        ImmutableArray<NormalizedCellSpec> uneven =
+        [
+            new NormalizedCellSpec(0.0, 0.0, 0.2, 1.0),
+            new NormalizedCellSpec(0.2, 0.0, 1.0, 1.0),
+        ];
+        ImmutableArray<NormalizedCellSpec> equalized = CollageCellLayoutEngine.EqualizeCells(uneven);
+        Assert.Equal(0.5, equalized[0].Right, precision: 6);
+        Assert.Equal(0.5, equalized[1].Left, precision: 6);
+
+        // Validate all new custom-cell presets on A4 and 4x6
+        foreach (CollageGridSpec preset in CollagePresets.All)
+        {
+            CollageLayoutModel built = PhysicalGridBuilder.BuildOrReflowLayout(210.0, 297.0, preset);
+            var page = new PageModel(PageId.New(), preset.PresetId, 210.0, 297.0, 0, 3, new SolidBackground(ColorRgba.White), [], built);
+            var doc = new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [page], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
+            Assert.True(SchemaValidator.ValidateDocument(doc).IsValid, $"Preset {preset.PresetId} failed validation.");
+        }
+
+        // Reject invalid CustomCells in SchemaValidator
+        CollageGridSpec invalidCustom = baseSpec with { CustomCells = [new NormalizedCellSpec(0.6, 0.0, 0.4, 1.0)] };
+        CollageLayoutModel invalidLayout = new(invalidCustom, [new CollageSlot(SlotId.New(), 0, new RectMm(5, 5, 50, 50))], []);
+        var invalidPage = new PageModel(PageId.New(), "سيئ", 210.0, 297.0, 0, 3, new SolidBackground(ColorRgba.White), [], invalidLayout);
+        var invalidDoc = new ZiwaDocument(DocumentId.New(), 1, "اختبار", EditorWorkflow.Collage, [invalidPage], 0, new PrintTicketSpec(), DateTimeOffset.UtcNow);
+        Assert.False(SchemaValidator.ValidateDocument(invalidDoc).IsValid);
+
+        // Fuzz 120 random split/move/gap/margin/page scenarios
+        var rng = new Random(20261221);
+        for (int i = 0; i < 120; i++)
+        {
+            double pageW = 30.0 + (rng.NextDouble() * 260.0);
+            double pageH = 30.0 + (rng.NextDouble() * 320.0);
+            ImmutableArray<NormalizedCellSpec> cells = [new NormalizedCellSpec(0.0, 0.0, 1.0, 1.0)];
+            int splits = rng.Next(1, 7);
+            for (int s = 0; s < splits; s++)
+            {
+                int pick = rng.Next(cells.Length);
+                CollageSplitAxis axis = rng.Next(2) == 0 ? CollageSplitAxis.Vertical : CollageSplitAxis.Horizontal;
+                double ratio = 0.25 + (rng.NextDouble() * 0.5);
+                if (CollageCellLayoutEngine.TrySplitCell(cells, pick, axis, ratio, out ImmutableArray<NormalizedCellSpec> next, out _))
+                {
+                    cells = next;
+                }
+            }
+
+            CollageGridSpec fuzzSpec = baseSpec with
+            {
+                SizingMode = i % 2 == 0 ? CollageSizingMode.FitGridToPaper : CollageSizingMode.FixedPhysicalCellMm,
+                GapXMm = rng.NextDouble() * 18.0,
+                GapYMm = rng.NextDouble() * 18.0,
+                MarginMm = rng.NextDouble() * 25.0,
+                CustomCells = cells,
+            };
+
+            ImmutableArray<RectMm> rects = PhysicalGridBuilder.BuildSlotRects(pageW, pageH, fuzzSpec);
+            Assert.Equal(cells.Length, rects.Length);
+            foreach (RectMm r in rects)
+            {
+                Assert.True(r.Width >= PhysicalGridBuilder.MinCellSizeMm - 1e-6);
+                Assert.True(r.Height >= PhysicalGridBuilder.MinCellSizeMm - 1e-6);
+                Assert.True(r.X >= -1e-6 && r.Y >= -1e-6);
+                Assert.True(r.Right <= pageW + 1e-6);
+                Assert.True(r.Bottom <= pageH + 1e-6);
+            }
+        }
+    }
+
+    [Fact]
     public void OklchPaletteGenerator_AlwaysAchievesWcagContrast()
     {
         for (int seed = 1; seed <= 100; seed++)

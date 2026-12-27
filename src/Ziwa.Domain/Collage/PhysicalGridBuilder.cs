@@ -176,6 +176,85 @@ public static class CollagePresets
         GapYMm: 3.0,
         MarginMm: 6.0);
 
+    public static readonly CollageGridSpec CreativeDuoSide1x2 = new(
+        PresetId: "duo-side-1x2",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 1,
+        Columns: 2,
+        CellWidthMm: 90.0,
+        CellHeightMm: 140.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0);
+
+    public static readonly CollageGridSpec CreativeGrid2x3Fit = new(
+        PresetId: "grid-2x3-fit",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 3,
+        Columns: 2,
+        CellWidthMm: 60.0,
+        CellHeightMm: 60.0,
+        GapXMm: 3.5,
+        GapYMm: 3.5,
+        MarginMm: 6.0);
+
+    public static readonly CollageGridSpec CreativeMagazine1Plus3 = new(
+        PresetId: "magazine-1-3",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 2,
+        Columns: 3,
+        CellWidthMm: 60.0,
+        CellHeightMm: 60.0,
+        GapXMm: 4.0,
+        GapYMm: 4.0,
+        MarginMm: 6.0,
+        CustomCells:
+        [
+            new NormalizedCellSpec(0.0, 0.0, 1.0, 0.62),
+            new NormalizedCellSpec(0.0, 0.62, 1.0 / 3.0, 1.0),
+            new NormalizedCellSpec(1.0 / 3.0, 0.62, 2.0 / 3.0, 1.0),
+            new NormalizedCellSpec(2.0 / 3.0, 0.62, 1.0, 1.0),
+        ]);
+
+    public static readonly CollageGridSpec CreativeCenterMosaic5 = new(
+        PresetId: "mosaic-center-5",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 2,
+        Columns: 3,
+        CellWidthMm: 60.0,
+        CellHeightMm: 60.0,
+        GapXMm: 3.5,
+        GapYMm: 3.5,
+        MarginMm: 6.0,
+        CustomCells:
+        [
+            new NormalizedCellSpec(0.0, 0.0, 0.30, 0.50),
+            new NormalizedCellSpec(0.0, 0.50, 0.30, 1.0),
+            new NormalizedCellSpec(0.30, 0.0, 0.70, 1.0),
+            new NormalizedCellSpec(0.70, 0.0, 1.0, 0.50),
+            new NormalizedCellSpec(0.70, 0.50, 1.0, 1.0),
+        ]);
+
+    public static readonly CollageGridSpec CreativeEditorialShowcase6 = new(
+        PresetId: "editorial-6",
+        SizingMode: CollageSizingMode.FitGridToPaper,
+        Rows: 3,
+        Columns: 3,
+        CellWidthMm: 60.0,
+        CellHeightMm: 60.0,
+        GapXMm: 3.5,
+        GapYMm: 3.5,
+        MarginMm: 6.0,
+        CustomCells:
+        [
+            new NormalizedCellSpec(0.0, 0.0, 0.62, 0.62),
+            new NormalizedCellSpec(0.62, 0.0, 1.0, 0.31),
+            new NormalizedCellSpec(0.62, 0.31, 1.0, 0.62),
+            new NormalizedCellSpec(0.0, 0.62, 1.0 / 3.0, 1.0),
+            new NormalizedCellSpec(1.0 / 3.0, 0.62, 2.0 / 3.0, 1.0),
+            new NormalizedCellSpec(2.0 / 3.0, 0.62, 1.0, 1.0),
+        ]);
+
     public static ImmutableArray<CollageGridSpec> All { get; } =
     [
         IdPassport35x45,
@@ -192,6 +271,11 @@ public static class CollagePresets
         CreativeHeroSide1x2,
         CreativeStoryStack2x1,
         CreativeFilmStrip1x4,
+        CreativeDuoSide1x2,
+        CreativeGrid2x3Fit,
+        CreativeMagazine1Plus3,
+        CreativeCenterMosaic5,
+        CreativeEditorialShowcase6,
     ];
 }
 
@@ -212,6 +296,11 @@ public static class PhysicalGridBuilder
         if (pageHeightMm < MinCellSizeMm)
         {
             throw new ArgumentOutOfRangeException(nameof(pageHeightMm), pageHeightMm, "Page height must be >= 1.0 mm.");
+        }
+
+        if (!spec.CustomCells.IsDefaultOrEmpty)
+        {
+            return BuildCustomCellSlotRects(pageWidthMm, pageHeightMm, spec);
         }
 
         if (!spec.MixedBands.IsDefaultOrEmpty)
@@ -641,7 +730,103 @@ public static class PhysicalGridBuilder
             GapYMm = gapY,
             MarginMm = margin,
             MixedBands = default,
+            CustomCells = default,
         };
+    }
+
+    public static CollageGridFrameMm ComputeCustomGridFrame(
+        double pageWidthMm,
+        double pageHeightMm,
+        CollageGridSpec spec)
+    {
+        ImmutableArray<NormalizedCellSpec> cells = CollageCellLayoutEngine.SanitizeCells(spec.CustomCells);
+        double minWFrac = cells.IsDefaultOrEmpty ? 1.0 : cells.Min(c => c.Width);
+        double minHFrac = cells.IsDefaultOrEmpty ? 1.0 : cells.Min(c => c.Height);
+
+        double maxMargin = System.Math.Max(
+            0.0,
+            System.Math.Min((pageWidthMm - MinCellSizeMm) * 0.5, (pageHeightMm - MinCellSizeMm) * 0.5));
+        double margin = System.Math.Clamp(SanitizeNonNegative(spec.MarginMm), 0.0, maxMargin);
+
+        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - (2.0 * margin));
+        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - (2.0 * margin));
+
+        double rawGapX = SanitizeNonNegative(spec.GapXMm);
+        double rawGapY = SanitizeNonNegative(spec.GapYMm);
+
+        double spanW;
+        double spanH;
+        if (spec.SizingMode == CollageSizingMode.FitGridToPaper)
+        {
+            spanW = availW;
+            spanH = availH;
+        }
+        else
+        {
+            int cols = System.Math.Max(1, spec.Columns);
+            int rows = System.Math.Max(1, spec.Rows);
+            double rawCellW = SanitizePositiveOrDefault(spec.CellWidthMm, 35.0);
+            double rawCellH = SanitizePositiveOrDefault(spec.CellHeightMm, 45.0);
+            double rawTotalW = (cols * rawCellW) + (System.Math.Max(0, cols - 1) * rawGapX);
+            double rawTotalH = (rows * rawCellH) + (System.Math.Max(0, rows - 1) * rawGapY);
+            double scale = System.Math.Min(1.0, System.Math.Min(availW / rawTotalW, availH / rawTotalH));
+            spanW = System.Math.Max(MinCellSizeMm, rawTotalW * scale);
+            spanH = System.Math.Max(MinCellSizeMm, rawTotalH * scale);
+        }
+
+        double maxGapX = minWFrac < 1.0 - 1e-6
+            ? System.Math.Max(0.0, ((minWFrac * spanW) - MinCellSizeMm) / (1.0 - minWFrac))
+            : 0.0;
+        double maxGapY = minHFrac < 1.0 - 1e-6
+            ? System.Math.Max(0.0, ((minHFrac * spanH) - MinCellSizeMm) / (1.0 - minHFrac))
+            : 0.0;
+
+        double gapX = System.Math.Clamp(rawGapX, 0.0, maxGapX);
+        double gapY = System.Math.Clamp(rawGapY, 0.0, maxGapY);
+
+        (double originX, double originY) = ComputeAlignedOrigin(
+            pageWidthMm,
+            pageHeightMm,
+            margin,
+            spanW,
+            spanH,
+            spec.Alignment);
+
+        return new CollageGridFrameMm(originX, originY, spanW, spanH, gapX, gapY);
+    }
+
+    private static ImmutableArray<RectMm> BuildCustomCellSlotRects(
+        double pageWidthMm,
+        double pageHeightMm,
+        CollageGridSpec spec)
+    {
+        ImmutableArray<NormalizedCellSpec> cells = CollageCellLayoutEngine.SanitizeCells(spec.CustomCells);
+        if (cells.IsDefaultOrEmpty)
+        {
+            return BuildSlotRects(pageWidthMm, pageHeightMm, spec with { CustomCells = default });
+        }
+
+        CollageGridFrameMm frame = ComputeCustomGridFrame(pageWidthMm, pageHeightMm, spec);
+        double pitchW = frame.SpanWidthMm + frame.GapXMm;
+        double pitchH = frame.SpanHeightMm + frame.GapYMm;
+
+        var rects = ImmutableArray.CreateBuilder<RectMm>(cells.Length);
+        foreach (NormalizedCellSpec cell in cells)
+        {
+            double x0 = frame.OriginXMm + (cell.Left * pitchW);
+            double x1 = frame.OriginXMm + (cell.Right * pitchW) - frame.GapXMm;
+            double y0 = frame.OriginYMm + (cell.Top * pitchH);
+            double y1 = frame.OriginYMm + (cell.Bottom * pitchH) - frame.GapYMm;
+
+            double safeX = System.Math.Clamp(x0, 0.0, System.Math.Max(0.0, pageWidthMm - MinCellSizeMm));
+            double safeY = System.Math.Clamp(y0, 0.0, System.Math.Max(0.0, pageHeightMm - MinCellSizeMm));
+            double safeW = System.Math.Clamp(x1 - safeX, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageWidthMm - safeX));
+            double safeH = System.Math.Clamp(y1 - safeY, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageHeightMm - safeY));
+
+            rects.Add(new RectMm(safeX, safeY, safeW, safeH));
+        }
+
+        return rects.ToImmutable();
     }
 
     private static double SanitizeNonNegative(double v) => double.IsFinite(v) && v >= 0.0 ? v : 0.0;

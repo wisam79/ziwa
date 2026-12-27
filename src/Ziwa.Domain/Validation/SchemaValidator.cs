@@ -481,6 +481,28 @@ public static class SchemaValidator
                     }
                 }
             }
+
+            if (!layout.Spec.CustomCells.IsDefaultOrEmpty)
+            {
+                if (layout.Spec.CustomCells.Length > CollageCellLayoutEngine.MaxCustomCells)
+                {
+                    errors.Add($"{prefix}.Spec.CustomCells exceeds maximum allowed cell count ({CollageCellLayoutEngine.MaxCustomCells}).");
+                }
+
+                for (int c = 0; c < layout.Spec.CustomCells.Length; c++)
+                {
+                    NormalizedCellSpec cell = layout.Spec.CustomCells[c];
+                    if (cell is null ||
+                        !double.IsFinite(cell.Left) || !double.IsFinite(cell.Top) ||
+                        !double.IsFinite(cell.Right) || !double.IsFinite(cell.Bottom) ||
+                        cell.Left < -1e-6 || cell.Top < -1e-6 ||
+                        cell.Right > 1.0 + 1e-6 || cell.Bottom > 1.0 + 1e-6 ||
+                        cell.Right <= cell.Left + 1e-6 || cell.Bottom <= cell.Top + 1e-6)
+                    {
+                        errors.Add($"{prefix}.Spec.CustomCells[{c}] must have finite normalized bounds within [0, 1] with Left < Right and Top < Bottom.");
+                    }
+                }
+            }
         }
 
         if (layout.Slots.IsDefault)

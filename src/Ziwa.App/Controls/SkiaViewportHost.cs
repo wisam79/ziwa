@@ -99,6 +99,7 @@ public sealed class SkiaViewportHost : Control
 
     private const double HandleHitRadiusDip = 7.5;
     private const double RotateHandleOffsetDip = 22.0;
+    private const double DividerHitHalfWidthDip = 7.0;
 
     private static readonly Cursor SizeAllCursor = new(StandardCursorType.SizeAll);
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
@@ -129,6 +130,11 @@ public sealed class SkiaViewportHost : Control
     private SlotId _sourceSlotId;
     private SlotId? _hoveredSlotId;
     private SlotId? _hoveredSwapTargetSlotId;
+    private CollageDividerSegment? _hoveredDivider;
+    private CollageDividerSegment? _activeDivider;
+    private CollageDividerSegment? _activeDividerVisual;
+    private CollageGridFrameMm _activeDividerFrame;
+    private double? _activeDividerSnapGuideNorm;
     private ImmutableArray<NodeId> _marqueeBaseSelection = [];
     private ImmutableArray<SnapGuideLine> _activeSnapGuides = [];
     private RectMm? _activeMarqueeMm;
@@ -509,6 +515,10 @@ public sealed class SkiaViewportHost : Control
         SlotId? swapSourceSlotId = _dragMode == DragMode.CollageSlotSwap ? _sourceSlotId : null;
         SlotId? swapTargetSlotId = _dragMode == DragMode.CollageSlotSwap ? _hoveredSwapTargetSlotId : null;
         bool isSlotCropActive = _dragMode == DragMode.SlotCropPan || activeCropSlotId is not null;
+        CollageDividerSegment? displayDivider = _dragMode == DragMode.CollageDividerResize
+            ? (_activeDividerVisual ?? _activeDivider)
+            : (_dragMode == DragMode.None ? _hoveredDivider : null);
+        bool isDraggingDivider = _dragMode == DragMode.CollageDividerResize;
 
         context.Custom(new ViewportDrawOperation(
             new Rect(0, 0, Bounds.Width, Bounds.Height),
@@ -530,7 +540,11 @@ public sealed class SkiaViewportHost : Control
             swapSourceSlotId,
             swapTargetSlotId,
             isSlotCropActive,
-            _externalDropTarget));
+            _externalDropTarget,
+            displayDivider,
+            isDraggingDivider,
+            isDraggingDivider ? _activeDividerSnapGuideNorm : null,
+            _activeDividerFrame));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)
@@ -735,6 +749,15 @@ public sealed class SkiaViewportHost : Control
                 return;
             }
 
+            if (doubleHit is null && HitTestCollageDivider(page, xMm, yMm) is { } doubleDivider)
+            {
+                Session.ApplyCommand(
+                    "توسيط فاصل الكولاج",
+                    doc => CollageOperations.CenterCollageDivider(doc, doubleDivider));
+                e.Handled = true;
+                return;
+            }
+
             if (doubleHit is null && HitTestCollageSlot(page, xMm, yMm) is { } doubleSlot)
             {
                 if (doubleSlot.AssignedAssetId is { IsEmpty: false })
@@ -851,6 +874,22 @@ public sealed class SkiaViewportHost : Control
             return;
         }
 
+        if (HitTestCollageDivider(page, xMm, yMm) is { } hitDivider)
+        {
+            CollageGridSpec materialized = CollageCellLayoutEngine.MaterializeSpec(page.WidthMm, page.HeightMm, page.CollageLayout!.Spec);
+            _activeDivider = hitDivider;
+            _activeDividerVisual = hitDivider;
+            _activeDividerFrame = PhysicalGridBuilder.ComputeCustomGridFrame(page.WidthMm, page.HeightMm, materialized);
+            _activeDividerSnapGuideNorm = null;
+            _dragMode = DragMode.CollageDividerResize;
+            Session.BeginInteraction("تحجيم خلايا الكولاج");
+            SetCursorIfChanged(hitDivider.Axis == CollageSplitAxis.Vertical ? SizeWestEastCursor : SizeNorthSouthCursor);
+            e.Pointer.Capture(this);
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+
         CollageSlot? hitSlot = HitTestCollageSlot(page, xMm, yMm);
         if (hitSlot is not null)
         {
@@ -894,11 +933,13 @@ public sealed class SkiaViewportHost : Control
 
         UpdatePointerReadoutMm(null, null);
 
-        if (_dragMode == DragMode.None && (_hoveredNodeId is not null || _hoveredSlotId is not null || _hoveredHandle != TransformHandleKind.None))
+        if (_dragMode == DragMode.None &&
+            (_hoveredNodeId is not null || _hoveredSlotId is not null || _hoveredHandle != TransformHandleKind.None || _hoveredDivider is not null))
         {
             _hoveredNodeId = null;
             _hoveredSlotId = null;
             _hoveredHandle = TransformHandleKind.None;
+            _hoveredDivider = null;
             SetCursorIfChanged(_isSpacePressed ? HandCursor : Cursor.Default);
             InvalidateVisual();
         }
@@ -1134,6 +1175,41 @@ public sealed class SkiaViewportHost : Control
                     break;
                 }
 
+            case DragMode.CollageDividerResize:
+                {
+                    if (_activeDivider is { } div)
+                    {
+                        double targetNorm = div.Axis == CollageSplitAxis.Vertical
+                            ? (curXMm - _activeDividerFrame.OriginXMm + (_activeDividerFrame.GapXMm * 0.5)) /
+                              Math.Max(1.0, _activeDividerFrame.SpanWidthMm + _activeDividerFrame.GapXMm)
+                            : (curYMm - _activeDividerFrame.OriginYMm + (_activeDividerFrame.GapYMm * 0.5)) /
+                              Math.Max(1.0, _activeDividerFrame.SpanHeightMm + _activeDividerFrame.GapYMm);
+
+                        double? snapGuide = null;
+                        Session.UpdateTransientPreview(_ => CollageOperations.ResizeCollageDivider(
+                            Session.CommittedDocument,
+                            div,
+                            targetNorm,
+                            snapToGuides: !altHeld,
+                            out snapGuide));
+                        _activeDividerSnapGuideNorm = snapGuide;
+
+                        double appliedNorm = snapGuide ?? Math.Clamp(targetNorm, div.MinPositionNorm, div.MaxPositionNorm);
+                        if (div.Axis == CollageSplitAxis.Vertical)
+                        {
+                            double xMm = _activeDividerFrame.OriginXMm + (appliedNorm * (_activeDividerFrame.SpanWidthMm + _activeDividerFrame.GapXMm)) - (_activeDividerFrame.GapXMm * 0.5);
+                            _activeDividerVisual = div with { PositionNorm = appliedNorm, X1Mm = xMm, X2Mm = xMm };
+                        }
+                        else
+                        {
+                            double yMm = _activeDividerFrame.OriginYMm + (appliedNorm * (_activeDividerFrame.SpanHeightMm + _activeDividerFrame.GapYMm)) - (_activeDividerFrame.GapYMm * 0.5);
+                            _activeDividerVisual = div with { PositionNorm = appliedNorm, Y1Mm = yMm, Y2Mm = yMm };
+                        }
+                    }
+
+                    break;
+                }
+
             case DragMode.Marquee:
                 {
                     _marqueeCurrentMm = (curXMm, curYMm);
@@ -1217,6 +1293,9 @@ public sealed class SkiaViewportHost : Control
             _activeSnapGuides = [];
             _activeMarqueeMm = null;
             _hoveredSwapTargetSlotId = null;
+            _activeDivider = null;
+            _activeDividerVisual = null;
+            _activeDividerSnapGuideNorm = null;
             _sourceSlotId = SlotId.Empty;
             _marqueeBaseSelection = [];
             if (Session is { IsInteracting: true, ActiveCropNodeId: null, ActiveCropSlotId: null })
@@ -1246,6 +1325,18 @@ public sealed class SkiaViewportHost : Control
             3 => (-fy, fx),
             _ => (fx, fy),
         };
+
+        double fineRot = double.IsFinite(slot.RotationDeg) ? slot.RotationDeg : 0.0;
+        if (Math.Abs(fineRot) > 0.0001)
+        {
+            double rad = -fineRot * Math.PI / 180.0;
+            double cos = Math.Cos(rad);
+            double sin = Math.Sin(rad);
+            double rx = (imgDx * cos) - (imgDy * sin);
+            double ry = (imgDx * sin) + (imgDy * cos);
+            imgDx = rx;
+            imgDy = ry;
+        }
 
         bool swapsAxes = turns is 1 or 3;
         double logicalW = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
@@ -1326,11 +1417,14 @@ public sealed class SkiaViewportHost : Control
                 Session?.CommitInteraction();
             }
         }
-        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection)
+        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection or DragMode.CollageDividerResize)
         {
             Session?.CommitInteraction();
         }
 
+        _activeDivider = null;
+        _activeDividerVisual = null;
+        _activeDividerSnapGuideNorm = null;
         _sourceSlotId = SlotId.Empty;
         _marqueeBaseSelection = [];
         e.Pointer.Capture(null);
@@ -1394,6 +1488,9 @@ public sealed class SkiaViewportHost : Control
             _activeSnapGuides = [];
             _activeMarqueeMm = null;
             _hoveredSwapTargetSlotId = null;
+            _activeDivider = null;
+            _activeDividerVisual = null;
+            _activeDividerSnapGuideNorm = null;
             if (Session.ActiveCropNodeId is not null || Session.ActiveCropSlotId is not null)
             {
                 Session.ExitCropMode(cancel: true);
@@ -1627,6 +1724,7 @@ public sealed class SkiaViewportHost : Control
         TransformHandleKind nextHoveredHandle = TransformHandleKind.None;
         NodeId? nextHoveredNode = null;
         SlotId? nextHoveredSlot = null;
+        CollageDividerSegment? nextHoveredDivider = null;
 
         SelectionBoundsInfo selInfo = HitTestEngine.ComputeSelectionBounds(page, Session.SelectedNodeIds);
         if (selInfo.HasSelection)
@@ -1652,6 +1750,11 @@ public sealed class SkiaViewportHost : Control
                 nextHoveredNode = hit.Id;
                 SetCursorIfChanged(Session.SelectedNodeIds.Contains(hit.Id) ? SizeAllCursor : HandCursor);
             }
+            else if (HitTestCollageDivider(page, curXMm, curYMm) is { } divider)
+            {
+                nextHoveredDivider = divider;
+                SetCursorIfChanged(divider.Axis == CollageSplitAxis.Vertical ? SizeWestEastCursor : SizeNorthSouthCursor);
+            }
             else if (HitTestCollageSlot(page, curXMm, curYMm) is { } slot)
             {
                 nextHoveredSlot = slot.Id;
@@ -1663,11 +1766,15 @@ public sealed class SkiaViewportHost : Control
             }
         }
 
-        if (nextHoveredHandle != _hoveredHandle || nextHoveredNode != _hoveredNodeId || nextHoveredSlot != _hoveredSlotId)
+        if (nextHoveredHandle != _hoveredHandle ||
+            nextHoveredNode != _hoveredNodeId ||
+            nextHoveredSlot != _hoveredSlotId ||
+            !Equals(nextHoveredDivider, _hoveredDivider))
         {
             _hoveredHandle = nextHoveredHandle;
             _hoveredNodeId = nextHoveredNode;
             _hoveredSlotId = nextHoveredSlot;
+            _hoveredDivider = nextHoveredDivider;
             InvalidateVisual();
         }
     }
@@ -1724,6 +1831,25 @@ public sealed class SkiaViewportHost : Control
             double logicalW = swapsAxes ? cropSlot.BoundsMm.Height : cropSlot.BoundsMm.Width;
             double logicalH = swapsAxes ? cropSlot.BoundsMm.Width : cropSlot.BoundsMm.Height;
             return FormatCropHudText($"Slot #{cropSlot.Index + 1}", cropSlot.EffectiveCrop, slotAssetId, logicalW, logicalH);
+        }
+
+        if (_dragMode == DragMode.CollageDividerResize &&
+            _activeDividerVisual is { } activeDiv &&
+            page.CollageLayout is { Slots.IsDefaultOrEmpty: false } divLayout)
+        {
+            int beforeIdx = activeDiv.BeforeCellIndices.IsDefaultOrEmpty ? -1 : activeDiv.BeforeCellIndices[0];
+            int afterIdx = activeDiv.AfterCellIndices.IsDefaultOrEmpty ? -1 : activeDiv.AfterCellIndices[0];
+            if (beforeIdx >= 0 && beforeIdx < divLayout.Slots.Length && afterIdx >= 0 && afterIdx < divLayout.Slots.Length)
+            {
+                RectMm b1 = divLayout.Slots[beforeIdx].BoundsMm;
+                RectMm b2 = divLayout.Slots[afterIdx].BoundsMm;
+                double d1 = activeDiv.Axis == CollageSplitAxis.Vertical ? b1.Width : b1.Height;
+                double d2 = activeDiv.Axis == CollageSplitAxis.Vertical ? b2.Width : b2.Height;
+                double sum = Math.Max(0.1, d1 + d2);
+                int p1 = (int)Math.Round((d1 / sum) * 100.0);
+                int p2 = 100 - p1;
+                return $"{p1}% / {p2}% · {d1:0.#} | {d2:0.#} mm";
+            }
         }
 
         if (_dragMode == DragMode.CollageSlotSwap &&
@@ -1830,6 +1956,67 @@ public sealed class SkiaViewportHost : Control
         return null;
     }
 
+    private CollageDividerSegment? HitTestCollageDivider(PageModel page, double xMm, double yMm)
+    {
+        if (page.CollageLayout is not { Slots.Length: >= 2 } layout)
+        {
+            return null;
+        }
+
+        ImmutableArray<CollageDividerSegment> dividers = CollageCellLayoutEngine.FindDividers(
+            page.WidthMm,
+            page.HeightMm,
+            layout.Spec);
+        if (dividers.IsDefaultOrEmpty)
+        {
+            return null;
+        }
+
+        double scale = Math.Max(0.1, Viewport.DipPerMm);
+        double hitTolMm = DividerHitHalfWidthDip / scale;
+
+        CollageDividerSegment? best = null;
+        double bestDist = double.PositiveInfinity;
+
+        foreach (CollageDividerSegment d in dividers)
+        {
+            if (d.Axis == CollageSplitAxis.Vertical)
+            {
+                double tolX = Math.Max(hitTolMm, (layout.Spec.GapXMm * 0.5) + (2.0 / scale));
+                if (yMm < Math.Min(d.Y1Mm, d.Y2Mm) - (hitTolMm * 0.35) ||
+                    yMm > Math.Max(d.Y1Mm, d.Y2Mm) + (hitTolMm * 0.35))
+                {
+                    continue;
+                }
+
+                double dist = Math.Abs(xMm - d.X1Mm);
+                if (dist <= tolX && dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = d;
+                }
+            }
+            else
+            {
+                double tolY = Math.Max(hitTolMm, (layout.Spec.GapYMm * 0.5) + (2.0 / scale));
+                if (xMm < Math.Min(d.X1Mm, d.X2Mm) - (hitTolMm * 0.35) ||
+                    xMm > Math.Max(d.X1Mm, d.X2Mm) + (hitTolMm * 0.35))
+                {
+                    continue;
+                }
+
+                double dist = Math.Abs(yMm - d.Y1Mm);
+                if (dist <= tolY && dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = d;
+                }
+            }
+        }
+
+        return best;
+    }
+
     private enum DragMode
     {
         None,
@@ -1840,6 +2027,7 @@ public sealed class SkiaViewportHost : Control
         CropPan,
         SlotCropPan,
         CollageSlotSwap,
+        CollageDividerResize,
         Marquee,
     }
 
@@ -1864,6 +2052,10 @@ public sealed class SkiaViewportHost : Control
         private readonly SlotId? _swapTargetSlotId;
         private readonly bool _isSlotCropActive;
         private readonly CanvasDropTarget? _externalDropTarget;
+        private readonly CollageDividerSegment? _displayDivider;
+        private readonly bool _isDraggingDivider;
+        private readonly double? _dividerSnapGuideNorm;
+        private readonly CollageGridFrameMm _dividerFrame;
 
         public ViewportDrawOperation(
             Rect bounds,
@@ -1885,7 +2077,11 @@ public sealed class SkiaViewportHost : Control
             SlotId? swapSourceSlotId,
             SlotId? swapTargetSlotId,
             bool isSlotCropActive,
-            CanvasDropTarget? externalDropTarget)
+            CanvasDropTarget? externalDropTarget,
+            CollageDividerSegment? displayDivider = null,
+            bool isDraggingDivider = false,
+            double? dividerSnapGuideNorm = null,
+            CollageGridFrameMm dividerFrame = default)
         {
             Bounds = bounds;
             _page = page;
@@ -1907,6 +2103,10 @@ public sealed class SkiaViewportHost : Control
             _swapTargetSlotId = swapTargetSlotId;
             _isSlotCropActive = isSlotCropActive;
             _externalDropTarget = externalDropTarget;
+            _displayDivider = displayDivider;
+            _isDraggingDivider = isDraggingDivider;
+            _dividerSnapGuideNorm = dividerSnapGuideNorm;
+            _dividerFrame = dividerFrame;
         }
 
         public Rect Bounds { get; }
@@ -2235,6 +2435,15 @@ public sealed class SkiaViewportHost : Control
                                             canvas.RotateDegrees(slot.QuarterTurns * 90f);
                                         }
 
+                                        double fineRot = double.IsFinite(slot.RotationDeg) ? slot.RotationDeg : 0.0;
+                                        if (Math.Abs(fineRot) > 0.0001)
+                                        {
+                                            double rad = fineRot * Math.PI / 180.0;
+                                            float expand = (float)(Math.Abs(Math.Cos(rad)) + Math.Abs(Math.Sin(rad)));
+                                            canvas.RotateDegrees((float)fineRot);
+                                            canvas.Scale(expand, expand);
+                                        }
+
                                         var drawGhostRect = SKRect.Create(
                                             ghostRectDip.Left - slRect.MidX,
                                             ghostRectDip.Top - slRect.MidY,
@@ -2319,7 +2528,12 @@ public sealed class SkiaViewportHost : Control
                     }
                 }
 
-                if (!string.IsNullOrWhiteSpace(_dragHudText) && activeSlotHudRect is { } hudRect && _selectedIds.IsDefaultOrEmpty)
+                if (_displayDivider is { } div)
+                {
+                    DrawCollageDividerHandle(canvas, div, _isDraggingDivider, _dividerSnapGuideNorm, _dividerFrame, _dragHudText);
+                }
+
+                if (!string.IsNullOrWhiteSpace(_dragHudText) && !_isDraggingDivider && activeSlotHudRect is { } hudRect && _selectedIds.IsDefaultOrEmpty)
                 {
                     DrawHudBadge(canvas, _dragHudText, hudRect.MidX, hudRect.Bottom + 10f);
                 }
@@ -2610,6 +2824,102 @@ public sealed class SkiaViewportHost : Control
             if (_externalDropTarget is { Kind: not CanvasDropTargetKind.None } drop)
             {
                 DrawExternalDropTargetOverlay(canvas, scale, drop);
+            }
+        }
+
+        private void DrawCollageDividerHandle(
+            SKCanvas canvas,
+            CollageDividerSegment divider,
+            bool isDragging,
+            double? snapGuideNorm,
+            CollageGridFrameMm frame,
+            string? hudText)
+        {
+            (double x1d, double y1d) = _viewport.PageMmToDip(divider.X1Mm, divider.Y1Mm);
+            (double x2d, double y2d) = _viewport.PageMmToDip(divider.X2Mm, divider.Y2Mm);
+            float x1 = (float)x1d;
+            float y1 = (float)y1d;
+            float x2 = (float)x2d;
+            float y2 = (float)y2d;
+
+            if (isDragging && snapGuideNorm is { } snapNorm && frame.SpanWidthMm > 0.0 && frame.SpanHeightMm > 0.0)
+            {
+                using SKPathEffect snapDash = SKPathEffect.CreateDash([4f, 3f], 0f);
+                using var snapPaint = new SKPaint
+                {
+                    Style = SKPaintStyle.Stroke,
+                    Color = new SKColor(245, 158, 11, 220),
+                    StrokeWidth = 1.25f,
+                    PathEffect = snapDash,
+                    IsAntialias = false,
+                };
+                if (divider.Axis == CollageSplitAxis.Vertical)
+                {
+                    double sxMm = frame.OriginXMm + (snapNorm * (frame.SpanWidthMm + frame.GapXMm)) - (frame.GapXMm * 0.5);
+                    (double sxd, double syd0) = _viewport.PageMmToDip(sxMm, frame.OriginYMm);
+                    (_, double syd1) = _viewport.PageMmToDip(sxMm, frame.OriginYMm + frame.SpanHeightMm);
+                    canvas.DrawLine((float)sxd, (float)syd0, (float)sxd, (float)syd1, snapPaint);
+                }
+                else
+                {
+                    double syMm = frame.OriginYMm + (snapNorm * (frame.SpanHeightMm + frame.GapYMm)) - (frame.GapYMm * 0.5);
+                    (double sxd0, double syd) = _viewport.PageMmToDip(frame.OriginXMm, syMm);
+                    (double sxd1, _) = _viewport.PageMmToDip(frame.OriginXMm + frame.SpanWidthMm, syMm);
+                    canvas.DrawLine((float)sxd0, (float)syd, (float)sxd1, (float)syd, snapPaint);
+                }
+            }
+
+            using var linePaint = new SKPaint
+            {
+                Style = SKPaintStyle.Stroke,
+                Color = isDragging ? _accentColor : _accentColor.WithAlpha(185),
+                StrokeWidth = isDragging ? 2.4f : 1.8f,
+                StrokeCap = SKStrokeCap.Round,
+                IsAntialias = true,
+            };
+            canvas.DrawLine(x1, y1, x2, y2, linePaint);
+
+            float mx = (x1 + x2) * 0.5f;
+            float my = (y1 + y2) * 0.5f;
+            float segLen = MathF.Sqrt(((x2 - x1) * (x2 - x1)) + ((y2 - y1) * (y2 - y1)));
+            float pillLong = Math.Clamp(segLen * 0.28f, 16f, 32f);
+            float pillShort = isDragging ? 7f : 6f;
+
+            SKRect pillRect = divider.Axis == CollageSplitAxis.Vertical
+                ? SKRect.Create(mx - (pillShort * 0.5f), my - (pillLong * 0.5f), pillShort, pillLong)
+                : SKRect.Create(mx - (pillLong * 0.5f), my - (pillShort * 0.5f), pillLong, pillShort);
+
+            using var shadowPaint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = new SKColor(0, 0, 0, 60),
+                IsAntialias = true,
+            };
+            var shadowRect = pillRect;
+            shadowRect.Offset(0f, 1f);
+            canvas.DrawRoundRect(shadowRect, pillShort * 0.5f, pillShort * 0.5f, shadowPaint);
+
+            using var pillFill = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = isDragging ? _accentColor : SKColors.White,
+                IsAntialias = true,
+            };
+            using var pillBorder = new SKPaint
+            {
+                Style = SKPaintStyle.Stroke,
+                Color = _accentColor,
+                StrokeWidth = 1.5f,
+                IsAntialias = true,
+            };
+            canvas.DrawRoundRect(pillRect, pillShort * 0.5f, pillShort * 0.5f, pillFill);
+            canvas.DrawRoundRect(pillRect, pillShort * 0.5f, pillShort * 0.5f, pillBorder);
+
+            if (isDragging && !string.IsNullOrWhiteSpace(hudText))
+            {
+                float hudX = divider.Axis == CollageSplitAxis.Vertical ? mx : mx;
+                float hudY = divider.Axis == CollageSplitAxis.Vertical ? (y2 + 12f) : (my - 18f);
+                DrawHudBadge(canvas, hudText, hudX, hudY);
             }
         }
 
