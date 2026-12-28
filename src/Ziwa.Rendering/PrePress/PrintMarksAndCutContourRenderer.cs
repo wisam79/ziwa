@@ -71,7 +71,8 @@ public static class PrintMarksAndCutContourRenderer
         SKCanvas canvas,
         PageModel page,
         bool includeCropMarks,
-        bool includeRegistrationMarks)
+        bool includeRegistrationMarks,
+        bool includeBleed = true)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(page);
@@ -81,7 +82,8 @@ public static class PrintMarksAndCutContourRenderer
             return;
         }
 
-        double offsetMm = Math.Max(1.5, page.BleedMm + 1.0);
+        double activeBleedMm = includeBleed ? page.BleedMm : 0.0;
+        double offsetMm = Math.Max(1.5, activeBleedMm + 1.0);
         double markLen = Math.Min(4.0, Math.Max(1.5, DefaultMarksMarginMm - 1.5));
 
         float w = (float)page.WidthMm;

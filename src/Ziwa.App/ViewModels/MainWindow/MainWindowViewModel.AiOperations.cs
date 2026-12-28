@@ -241,7 +241,12 @@ public sealed partial class MainWindowViewModel
             ? external.InternalJsonPayload
             : _internalClipboard;
 
-        if (ClipboardPayloadSerializer.TryDeserializeAndClone(payload, out ImmutableArray<SceneNode> clones))
+        Func<AssetId, bool> assetExists = id => _assetStore is null ||
+            (id.Value.StartsWith("svg-", StringComparison.Ordinal)
+                ? _assetStore.TryGetSanitizedSvg(id, out _)
+                : _assetStore.TryGetMetadata(id, out _));
+
+        if (ClipboardPayloadSerializer.TryDeserializeAndClone(payload, out ImmutableArray<SceneNode> clones, assetExists: assetExists))
         {
             _session.ApplyCommand("لصق عناصر", doc =>
             {
@@ -255,6 +260,11 @@ public sealed partial class MainWindowViewModel
             });
             _session.SetSelection([.. clones.Select(c => c.Id)]);
             StatusMessage = $"تم لصق {clones.Length} عنصر بأمان";
+        }
+        else if (!string.IsNullOrWhiteSpace(payload) &&
+                 ClipboardPayloadSerializer.TryDeserializeAndClone(payload, out _))
+        {
+            StatusMessage = "تعذر اللصق — بعض صور العنصر غير موجودة في المشروع الحالي";
         }
     }
 
@@ -353,6 +363,7 @@ public sealed partial class MainWindowViewModel
 
     private void RefreshMaskEditorBindings()
     {
+        MaskEditorRevision++;
         OnPropertyChanged(nameof(ActiveMaskSession));
         OnPropertyChanged(nameof(MaskEditorOriginalBitmap));
         OnPropertyChanged(nameof(MaskEditorCutoutBitmap));

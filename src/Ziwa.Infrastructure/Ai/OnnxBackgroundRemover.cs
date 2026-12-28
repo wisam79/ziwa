@@ -12,7 +12,7 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
 {
     private readonly AssetStore _assetStore;
     private readonly OfflineAiOptions _options;
-    private readonly object _sessionLock = new();
+    private readonly ReaderWriterLockSlim _sessionLock = new();
     private InferenceSession? _embeddedSession;
     private InferenceSession? _externalSession;
     private string? _externalSessionPath;
@@ -52,8 +52,7 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
 
             HairDetailAlphaMatting.BackdropStatistics backdrop = HairDetailAlphaMatting.EstimateBorderBackdrop(fullRgba, fullW, fullH);
 
-            (InferenceSession session, bool usedExternal) = ResolveSession();
-            (float[] coarseProb, int infW, int infH) = RunInference(session, usedExternal, originalFull, backdrop, cancellationToken);
+            (float[] coarseProb, int infW, int infH, bool usedExternal) = RunInferenceWithSessionLock(originalFull, backdrop, cancellationToken);
 
             byte[] refinedAlpha = HairDetailAlphaMatting.RefineAlphaWithHairMatting(
                 fullRgba,
@@ -164,13 +163,57 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    private (InferenceSession Session, bool UsedExternal) ResolveSession()
+    private (float[] Probabilities, int Width, int Height, bool UsedExternal) RunInferenceWithSessionLock(
+        SKBitmap originalFull,
+        HairDetailAlphaMatting.BackdropStatistics backdrop,
+        CancellationToken cancellationToken)
     {
-        string externalPath = _options.BackgroundModelPath;
-        lock (_sessionLock)
+        EnsureSessionReady();
+        _sessionLock.EnterReadLock();
+        try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (File.Exists(externalPath))
+            string externalPath = _options.BackgroundModelPath;
+            bool useExternal = _externalSession is not null &&
+                string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal);
+            InferenceSession session = useExternal
+                ? _externalSession!
+                : _embeddedSession ?? throw new ObjectDisposedException(nameof(OnnxBackgroundRemover));
+            (float[] probs, int w, int h) = RunInference(session, useExternal, originalFull, backdrop, cancellationToken);
+            return (probs, w, h, useExternal);
+        }
+        finally
+        {
+            _sessionLock.ExitReadLock();
+        }
+    }
+
+    private void EnsureSessionReady()
+    {
+        string externalPath = _options.BackgroundModelPath;
+        bool externalExists = File.Exists(externalPath);
+
+        _sessionLock.EnterReadLock();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (externalExists
+                ? _externalSession is not null && string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal)
+                : _embeddedSession is not null)
+            {
+                return;
+            }
+        }
+        finally
+        {
+            _sessionLock.ExitReadLock();
+        }
+
+        _sessionLock.EnterWriteLock();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (externalExists)
             {
                 if (_externalSession is null || !string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal))
                 {
@@ -180,7 +223,7 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
                     _externalSessionPath = externalPath;
                 }
 
-                return (_externalSession, true);
+                return;
             }
 
             if (_embeddedSession is null)
@@ -188,8 +231,10 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
                 using var opts = CreateSessionOptions();
                 _embeddedSession = new InferenceSession(EmbeddedOnnxModelBuilder.BuildForegroundSegmentationModelBytes(), opts);
             }
-
-            return (_embeddedSession, false);
+        }
+        finally
+        {
+            _sessionLock.ExitWriteLock();
         }
     }
 
@@ -409,7 +454,8 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
 
     public void Dispose()
     {
-        lock (_sessionLock)
+        _sessionLock.EnterWriteLock();
+        try
         {
             if (_disposed)
             {
@@ -421,6 +467,10 @@ public sealed class OnnxBackgroundRemover : IBackgroundRemovalService, IDisposab
             _embeddedSession = null;
             _externalSession?.Dispose();
             _externalSession = null;
+        }
+        finally
+        {
+            _sessionLock.ExitWriteLock();
         }
     }
 }

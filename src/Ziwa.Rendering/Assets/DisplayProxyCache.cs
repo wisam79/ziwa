@@ -56,28 +56,56 @@ public sealed class DisplayProxyCache : IDisposable
 
             _lru.Remove(node);
             _lru.AddFirst(node);
-            image = node.Value.Image;
+            image = node.Value.Handle.Image;
+            return true;
+        }
+    }
+
+    internal bool TryAcquire(AssetId id, out RefCountedSkImage? handle)
+    {
+        lock (_gate)
+        {
+            if (_disposed || !_entries.TryGetValue(id, out var node) || !node.Value.Handle.TryAddRef())
+            {
+                handle = null;
+                return false;
+            }
+
+            _lru.Remove(node);
+            _lru.AddFirst(node);
+            handle = node.Value.Handle;
             return true;
         }
     }
 
     public SKImage Put(AssetId id, SKImage image)
     {
+        RefCountedSkImage handle = PutAndAcquire(id, image);
+        handle.Release();
+        return handle.Image;
+    }
+
+    internal RefCountedSkImage PutAndAcquire(AssetId id, SKImage image)
+    {
         long estimatedBytes = Math.Max(1L, (long)image.Width * image.Height * 4L);
+        List<RefCountedSkImage>? evicted = null;
+        RefCountedSkImage result;
 
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (_entries.TryGetValue(id, out var existing))
+            if (_entries.TryGetValue(id, out var existing) && existing.Value.Handle.TryAddRef())
             {
                 image.Dispose();
                 _lru.Remove(existing);
                 _lru.AddFirst(existing);
-                return existing.Value.Image;
+                return existing.Value.Handle;
             }
 
-            var entry = new CacheEntry(id, image, estimatedBytes);
+            var newHandle = new RefCountedSkImage(image);
+            newHandle.TryAddRef(); // Caller lease ref (total = 2: 1 cache + 1 caller)
+            var entry = new CacheEntry(id, newHandle, estimatedBytes);
             var node = new LinkedListNode<CacheEntry>(entry);
             _lru.AddFirst(node);
             _entries[id] = node;
@@ -94,15 +122,27 @@ public sealed class DisplayProxyCache : IDisposable
                 _lru.RemoveLast();
                 _entries.Remove(oldest.Value.Id);
                 _currentBytes -= oldest.Value.ByteSize;
-                oldest.Value.Image.Dispose();
+                evicted ??= [];
+                evicted.Add(oldest.Value.Handle);
             }
 
-            return image;
+            result = newHandle;
         }
+
+        if (evicted is not null)
+        {
+            foreach (RefCountedSkImage handle in evicted)
+            {
+                handle.Release();
+            }
+        }
+
+        return result;
     }
 
     public void Dispose()
     {
+        List<RefCountedSkImage> toRelease;
         lock (_gate)
         {
             if (_disposed)
@@ -111,16 +151,17 @@ public sealed class DisplayProxyCache : IDisposable
             }
 
             _disposed = true;
-            foreach (CacheEntry entry in _lru)
-            {
-                entry.Image.Dispose();
-            }
-
+            toRelease = _lru.Select(static e => e.Handle).ToList();
             _lru.Clear();
             _entries.Clear();
             _currentBytes = 0;
         }
+
+        foreach (RefCountedSkImage handle in toRelease)
+        {
+            handle.Release();
+        }
     }
 
-    private sealed record CacheEntry(AssetId Id, SKImage Image, long ByteSize);
+    private sealed record CacheEntry(AssetId Id, RefCountedSkImage Handle, long ByteSize);
 }

@@ -115,6 +115,8 @@
                                                FlowDirection="LeftToRight"
                                                IsEnabled="{Binding IsScannerToolsEnabled}"
                                                SourceBitmap="{Binding ScannerSourceBitmap}"
+                                               FullImageWidthPx="{Binding ScannerSourceFullWidthPx}"
+                                               FullImageHeightPx="{Binding ScannerSourceFullHeightPx}"
                                                Regions="{Binding ScannerRegions}"
                                                SelectedRegionIndex="{Binding SelectedScannerRegionIndex, Mode=TwoWay}"
                                                PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}"

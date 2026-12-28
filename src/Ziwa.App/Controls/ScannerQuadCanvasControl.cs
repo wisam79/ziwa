@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
@@ -12,6 +13,12 @@ public sealed partial class ScannerQuadCanvasControl : Control
 {
     public static readonly StyledProperty<SKBitmap?> SourceBitmapProperty =
         AvaloniaProperty.Register<ScannerQuadCanvasControl, SKBitmap?>(nameof(SourceBitmap));
+
+    public static readonly StyledProperty<int> FullImageWidthPxProperty =
+        AvaloniaProperty.Register<ScannerQuadCanvasControl, int>(nameof(FullImageWidthPx), defaultValue: 0);
+
+    public static readonly StyledProperty<int> FullImageHeightPxProperty =
+        AvaloniaProperty.Register<ScannerQuadCanvasControl, int>(nameof(FullImageHeightPx), defaultValue: 0);
 
     public static readonly StyledProperty<IReadOnlyList<DetectedDocumentRegion>?> RegionsProperty =
         AvaloniaProperty.Register<ScannerQuadCanvasControl, IReadOnlyList<DetectedDocumentRegion>?>(nameof(Regions));
@@ -32,11 +39,14 @@ public sealed partial class ScannerQuadCanvasControl : Control
         AvaloniaProperty.Register<ScannerQuadCanvasControl, IBrush?>(nameof(SecondaryQuadBrush));
 
     private Point _loupeCursorDip;
+    private INotifyCollectionChanged? _subscribedRegions;
 
     static ScannerQuadCanvasControl()
     {
         AffectsRender<ScannerQuadCanvasControl>(
             SourceBitmapProperty,
+            FullImageWidthPxProperty,
+            FullImageHeightPxProperty,
             RegionsProperty,
             SelectedRegionIndexProperty,
             PasteboardBrushProperty,
@@ -57,7 +67,55 @@ public sealed partial class ScannerQuadCanvasControl : Control
     public int DraggedCornerIndex { get; private set; } = -1;
 
     public SKBitmap? SourceBitmap { get => GetValue(SourceBitmapProperty); set => SetValue(SourceBitmapProperty, value); }
+    public int FullImageWidthPx { get => GetValue(FullImageWidthPxProperty); set => SetValue(FullImageWidthPxProperty, value); }
+    public int FullImageHeightPx { get => GetValue(FullImageHeightPxProperty); set => SetValue(FullImageHeightPxProperty, value); }
     public IReadOnlyList<DetectedDocumentRegion>? Regions { get => GetValue(RegionsProperty); set => SetValue(RegionsProperty, value); }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == RegionsProperty)
+        {
+            UpdateRegionsSubscription(change.NewValue as INotifyCollectionChanged);
+        }
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UpdateRegionsSubscription(Regions as INotifyCollectionChanged);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        UpdateRegionsSubscription(null);
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void UpdateRegionsSubscription(INotifyCollectionChanged? next)
+    {
+        if (ReferenceEquals(_subscribedRegions, next))
+        {
+            return;
+        }
+
+        if (_subscribedRegions is not null)
+        {
+            _subscribedRegions.CollectionChanged -= OnRegionsCollectionChanged;
+        }
+
+        _subscribedRegions = next;
+        if (_subscribedRegions is not null)
+        {
+            _subscribedRegions.CollectionChanged += OnRegionsCollectionChanged;
+        }
+    }
+
+    private void OnRegionsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
+
+    private (int Width, int Height) ResolveFullDimensions(SKBitmap bmp) =>
+        (FullImageWidthPx > 0 ? FullImageWidthPx : bmp.Width,
+         FullImageHeightPx > 0 ? FullImageHeightPx : bmp.Height);
     public int SelectedRegionIndex { get => GetValue(SelectedRegionIndexProperty); set => SetValue(SelectedRegionIndexProperty, value); }
     public IBrush? PasteboardBrush { get => GetValue(PasteboardBrushProperty); set => SetValue(PasteboardBrushProperty, value); }
     public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
@@ -78,7 +136,8 @@ public sealed partial class ScannerQuadCanvasControl : Control
             return false;
         }
 
-        dipPoint = ImageToDip(Regions[regionIndex].Quad.GetCorner(cornerIndex), dest, SourceBitmap.Width, SourceBitmap.Height);
+        (int fullW, int fullH) = ResolveFullDimensions(SourceBitmap);
+        dipPoint = ImageToDip(Regions[regionIndex].Quad.GetCorner(cornerIndex), dest, fullW, fullH);
         return true;
     }
 
@@ -94,12 +153,16 @@ public sealed partial class ScannerQuadCanvasControl : Control
 
         SKRect dest = ComputeDestRect(sourceBmp);
         SKImage? sourceImageSnapshot = sourceBmp is not null ? SKImage.FromBitmap(sourceBmp) : null;
+        int fullW = sourceBmp is not null ? (FullImageWidthPx > 0 ? FullImageWidthPx : sourceBmp.Width) : 0;
+        int fullH = sourceBmp is not null ? (FullImageHeightPx > 0 ? FullImageHeightPx : sourceBmp.Height) : 0;
         IReadOnlyList<DetectedDocumentRegion> snapshotRegions = Regions is null ? [] : Regions.ToArray();
 
         context.Custom(new QuadDrawOperation(
             new Rect(0, 0, Bounds.Width, Bounds.Height),
             dest,
             sourceImageSnapshot,
+            fullW,
+            fullH,
             snapshotRegions,
             SelectedRegionIndex,
             DraggedCornerIndex,
@@ -124,10 +187,11 @@ public sealed partial class ScannerQuadCanvasControl : Control
 
         int selIdx = Math.Clamp(SelectedRegionIndex, 0, Regions.Count - 1);
         DocumentQuadPx activeQuad = Regions[selIdx].Quad;
+        (int fullW, int fullH) = ResolveFullDimensions(SourceBitmap);
 
         for (int c = 0; c < 4; c++)
         {
-            Point handleDip = ImageToDip(activeQuad.GetCorner(c), dest, SourceBitmap.Width, SourceBitmap.Height);
+            Point handleDip = ImageToDip(activeQuad.GetCorner(c), dest, fullW, fullH);
             if (double.Hypot(point.Position.X - handleDip.X, point.Position.Y - handleDip.Y) <= 14.0)
             {
                 DraggedCornerIndex = c;
@@ -140,7 +204,7 @@ public sealed partial class ScannerQuadCanvasControl : Control
             }
         }
 
-        PointPx imgClick = DipToImage(point.Position, dest, SourceBitmap.Width, SourceBitmap.Height);
+        PointPx imgClick = DipToImage(point.Position, dest, fullW, fullH);
         for (int r = 0; r < Regions.Count; r++)
         {
             if (IsPointInsideQuad(imgClick, Regions[r].Quad))
@@ -164,7 +228,8 @@ public sealed partial class ScannerQuadCanvasControl : Control
         Point pos = e.GetPosition(this);
         _loupeCursorDip = pos;
         int selIdx = Math.Clamp(SelectedRegionIndex, 0, Regions.Count - 1);
-        CornerMoved?.Invoke(selIdx, DraggedCornerIndex, DipToImage(pos, dest, SourceBitmap.Width, SourceBitmap.Height));
+        (int fullW, int fullH) = ResolveFullDimensions(SourceBitmap);
+        CornerMoved?.Invoke(selIdx, DraggedCornerIndex, DipToImage(pos, dest, fullW, fullH));
         InvalidateVisual();
         e.Handled = true;
     }

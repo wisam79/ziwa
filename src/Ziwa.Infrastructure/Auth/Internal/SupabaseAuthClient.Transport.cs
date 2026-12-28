@@ -69,7 +69,7 @@ public sealed partial class SupabaseAuthClient
                 new Uri(baseUri, "/auth/v1/token?grant_type=refresh_token"),
                 new { refresh_token = usedRefreshToken },
                 bearerToken: null,
-                retryTransport: true,
+                retryTransport: false,
                 ct);
 
             if (status != HttpStatusCode.OK)

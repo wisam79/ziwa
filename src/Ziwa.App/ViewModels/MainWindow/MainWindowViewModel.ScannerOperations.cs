@@ -139,6 +139,8 @@ public sealed partial class MainWindowViewModel
         ScannerRegions.Clear();
         SelectedScannerRegionIndex = -1;
         RefreshScannerRectifiedPreview();
+        OnPropertyChanged(nameof(ScannerSourceFullWidthPx));
+        OnPropertyChanged(nameof(ScannerSourceFullHeightPx));
         OnPropertyChanged(nameof(ScannerSourceBitmap));
         OnPropertyChanged(nameof(CanRemoveScanRegion));
         DisposeBitmapAfterCompositorPass(oldSource);
@@ -199,6 +201,8 @@ public sealed partial class MainWindowViewModel
 
         _scannerSourceFullWidthPx = detection.ImageWidthPx;
         _scannerSourceFullHeightPx = detection.ImageHeightPx;
+        OnPropertyChanged(nameof(ScannerSourceFullWidthPx));
+        OnPropertyChanged(nameof(ScannerSourceFullHeightPx));
         ScannerRegions.Clear();
         foreach (DetectedDocumentRegion region in detection.Regions)
         {

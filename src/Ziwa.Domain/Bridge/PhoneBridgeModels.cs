@@ -94,14 +94,59 @@ public static class PhoneBridgeUrlPolicy
         string normalized = objectPath.Trim();
         if (normalized.Contains("..", StringComparison.Ordinal) ||
             normalized.Contains('\\', StringComparison.Ordinal) ||
+            normalized.Contains('%', StringComparison.Ordinal) ||
+            normalized.Contains('?', StringComparison.Ordinal) ||
+            normalized.Contains('#', StringComparison.Ordinal) ||
             normalized.StartsWith('/'))
         {
             return false;
         }
 
+        foreach (char c in normalized)
+        {
+            if (char.IsControl(c) || char.IsWhiteSpace(c))
+            {
+                return false;
+            }
+        }
+
         string prefixWithSlash = expectedPrefix.TrimEnd('/') + "/";
-        return normalized.StartsWith(prefixWithSlash, StringComparison.Ordinal) &&
-               normalized.Length > prefixWithSlash.Length;
+        if (!normalized.StartsWith(prefixWithSlash, StringComparison.Ordinal) ||
+            normalized.Length <= prefixWithSlash.Length)
+        {
+            return false;
+        }
+
+        string relative = normalized[prefixWithSlash.Length..];
+        string[] segments = relative.Split('/');
+        if (segments.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (string segment in segments)
+        {
+            if (segment.Length == 0 ||
+                segment is "." or "..")
+            {
+                return false;
+            }
+
+            foreach (char c in segment)
+            {
+                bool isAllowed =
+                    (c >= 'a' && c <= 'z') ||
+                    (c >= 'A' && c <= 'Z') ||
+                    (c >= '0' && c <= '9') ||
+                    c is '.' or '_' or '-';
+                if (!isAllowed)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 }
 

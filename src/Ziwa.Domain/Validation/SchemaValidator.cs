@@ -104,6 +104,12 @@ public static partial class SchemaValidator
             return new ValidationResult(false, ["Node collection cannot be empty."]);
         }
 
+        int totalCount = CountNodesRecursive(nodes);
+        if (totalCount > MaxNodes)
+        {
+            return new ValidationResult(false, [$"Node collection exceeds maximum allowed count ({MaxNodes})."]);
+        }
+
         var errors = ImmutableArray.CreateBuilder<string>();
         for (int i = 0; i < nodes.Length; i++)
         {
@@ -111,6 +117,26 @@ public static partial class SchemaValidator
         }
 
         return new ValidationResult(errors.Count == 0, errors.ToImmutable());
+    }
+
+    private static int CountNodesRecursive(ImmutableArray<SceneNode> nodes)
+    {
+        if (nodes.IsDefaultOrEmpty)
+        {
+            return 0;
+        }
+
+        int count = 0;
+        foreach (SceneNode? node in nodes)
+        {
+            count++;
+            if (node is GroupNode group)
+            {
+                count += CountNodesRecursive(group.Children);
+            }
+        }
+
+        return count;
     }
 
     private static void ValidatePrintSettings(PrintTicketSpec? settings, ImmutableArray<string>.Builder errors)

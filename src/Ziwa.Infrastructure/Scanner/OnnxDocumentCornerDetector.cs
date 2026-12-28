@@ -17,7 +17,7 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
     public const string BundledModelExpectedSha256 = "f4117b786e3a18470f3865c93f3c2bd69d9b998edd60f385574a5c665e79594e";
 
     private readonly DocumentScannerOptions _options;
-    private readonly object _sessionLock = new();
+    private readonly ReaderWriterLockSlim _sessionLock = new();
     private InferenceSession? _bundledSession;
     private bool _bundledCheckAttempted;
     private InferenceSession? _externalSession;
@@ -42,28 +42,44 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
             return null;
         }
 
-        (InferenceSession? session, bool usedExternal) = ResolveSession();
-        if (session is null) { return null; }
+        EnsureSessionReady();
+        _sessionLock.EnterReadLock();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            string? externalPath = string.IsNullOrWhiteSpace(_options.ModelsDirectory)
+                ? null
+                : Path.Combine(_options.ModelsDirectory, _options.ExternalModelFileName);
+            bool usedExternal = _externalSession is not null &&
+                externalPath is not null &&
+                string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal);
+            InferenceSession? session = usedExternal ? _externalSession : _bundledSession;
+            if (session is null) { return null; }
 
-        int imgW = sourceBitmap.Width;
-        int imgH = sourceBitmap.Height;
+            int imgW = sourceBitmap.Width;
+            int imgH = sourceBitmap.Height;
 
-        NeuralDocumentDetection? firstPass = RunSinglePass(session, usedExternal, sourceBitmap, 0, 0, imgW, imgH, cancellationToken);
-        bool needsPaddingPass = firstPass is null
-            || firstPass.MinCornerPeak < 0.45
-            || (IsNearBorder(firstPass.Quad, imgW, imgH, marginRatio: 0.02) && firstPass.Confidence < 0.65);
+            NeuralDocumentDetection? firstPass = RunSinglePass(session, usedExternal, sourceBitmap, 0, 0, imgW, imgH, cancellationToken);
+            bool needsPaddingPass = firstPass is null
+                || firstPass.MinCornerPeak < 0.45
+                || (IsNearBorder(firstPass.Quad, imgW, imgH, marginRatio: 0.02) && firstPass.Confidence < 0.65);
 
-        if (!needsPaddingPass) { return firstPass; }
+            if (!needsPaddingPass) { return firstPass; }
 
-        cancellationToken.ThrowIfCancellationRequested();
-        int padX = Math.Max(8, (int)Math.Round(imgW * 0.12));
-        int padY = Math.Max(8, (int)Math.Round(imgH * 0.12));
-        using SKBitmap padded = CreateEdgeClampedPaddedBitmap(sourceBitmap, padX, padY);
-        NeuralDocumentDetection? secondPass = RunSinglePass(session, usedExternal, padded, padX, padY, imgW, imgH, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            int padX = Math.Max(8, (int)Math.Round(imgW * 0.12));
+            int padY = Math.Max(8, (int)Math.Round(imgH * 0.12));
+            using SKBitmap padded = CreateEdgeClampedPaddedBitmap(sourceBitmap, padX, padY);
+            NeuralDocumentDetection? secondPass = RunSinglePass(session, usedExternal, padded, padX, padY, imgW, imgH, cancellationToken);
 
-        if (firstPass is null) { return secondPass; }
-        if (secondPass is null) { return firstPass; }
-        return secondPass.Confidence > firstPass.Confidence + 0.03 ? secondPass : firstPass;
+            if (firstPass is null) { return secondPass; }
+            if (secondPass is null) { return firstPass; }
+            return secondPass.Confidence > firstPass.Confidence + 0.03 ? secondPass : firstPass;
+        }
+        finally
+        {
+            _sessionLock.ExitReadLock();
+        }
     }
 
     internal static bool VerifyModelSha256(string filePath, string expectedHex)
@@ -74,17 +90,32 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
         return string.Equals(actualHex, expectedHex, StringComparison.OrdinalIgnoreCase);
     }
 
-    private (InferenceSession? Session, bool UsedExternal) ResolveSession()
+    private void EnsureSessionReady()
     {
         string? externalPath = string.IsNullOrWhiteSpace(_options.ModelsDirectory)
             ? null
             : Path.Combine(_options.ModelsDirectory, _options.ExternalModelFileName);
+        bool externalExists = !string.IsNullOrWhiteSpace(externalPath) && File.Exists(externalPath);
 
-        lock (_sessionLock)
+        _sessionLock.EnterReadLock();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (externalExists
+                ? _externalSession is not null && string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal)
+                : _bundledCheckAttempted)
+            {
+                return;
+            }
+        }
+        finally { _sessionLock.ExitReadLock(); }
+
+        _sessionLock.EnterWriteLock();
+        try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (!string.IsNullOrWhiteSpace(externalPath) && File.Exists(externalPath))
+            if (externalExists && externalPath is not null)
             {
                 if (_externalSession is null || !string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal))
                 {
@@ -102,7 +133,7 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
                     }
                 }
 
-                if (_externalSession is not null) { return (_externalSession, true); }
+                if (_externalSession is not null) { return; }
             }
 
             if (!_bundledCheckAttempted)
@@ -130,9 +161,8 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
                     }
                 }
             }
-
-            return (_bundledSession, false);
         }
+        finally { _sessionLock.ExitWriteLock(); }
     }
 
     private static bool IsNearBorder(DocumentQuadPx quad, int width, int height, double marginRatio)
@@ -174,7 +204,8 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
 
     public void Dispose()
     {
-        lock (_sessionLock)
+        _sessionLock.EnterWriteLock();
+        try
         {
             if (_disposed) { return; }
             _disposed = true;
@@ -184,5 +215,6 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
             _externalSession = null;
             _externalModelPath = null;
         }
+        finally { _sessionLock.ExitWriteLock(); }
     }
 }

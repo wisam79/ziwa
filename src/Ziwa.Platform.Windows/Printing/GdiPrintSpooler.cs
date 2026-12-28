@@ -128,7 +128,8 @@ public sealed class GdiPrintSpooler : IPrintSpooler
         int copies = Math.Clamp(ticket.Copies, 1, 999);
         ImmutableArray<int> pageIndices = MultiPageOperations.ResolvePageIndices(document, ticket.PageRange, ticket.SpecificPageIndices);
 
-        using SafeGdiDcHandle hdc = CreateConfiguredPrinterDc(ticket.PrinterName, ticket.Orientation, copies);
+        // Software collation loop below emits `copies` sets; keep driver dmCopies=1 to prevent copies * copies printing.
+        using SafeGdiDcHandle hdc = CreateConfiguredPrinterDc(ticket.PrinterName, ticket.Orientation, copies: 1);
         HardwarePrintCapabilities capabilities = ReadCapabilitiesFromDc(ticket.PrinterName, hdc);
 
         var preparedPages = new List<(PrintRasterBuffer Buffer, PhysicalPrintCalibrationPlan Plan)>(pageIndices.Length);

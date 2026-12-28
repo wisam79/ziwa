@@ -56,6 +56,13 @@ public sealed partial class DocumentSession
             return;
         }
 
+        bool clearsActiveCrop = ActiveCropSlotId is not null ||
+            (ActiveCropNodeId is { } activeCropId && !filtered.Contains(activeCropId));
+        if (clearsActiveCrop)
+        {
+            SettleActiveCropBeforeTransition(notify: false);
+        }
+
         SelectedNodeIds = filtered;
         SelectedCollageSlotId = null;
         ActiveCropSlotId = null;
@@ -93,6 +100,11 @@ public sealed partial class DocumentSession
             return;
         }
 
+        if (ActiveCropNodeId is not null || (ActiveCropSlotId is not null && ActiveCropSlotId != slotId))
+        {
+            SettleActiveCropBeforeTransition(notify: false);
+        }
+
         SelectedNodeIds = [];
         ActiveCropNodeId = null;
         if (ActiveCropSlotId != slotId)
@@ -116,6 +128,7 @@ public sealed partial class DocumentSession
                 return;
             }
 
+            SettleActiveCropBeforeTransition(notify: false);
             SelectedNodeIds = [id];
             SelectedCollageSlotId = null;
             ActiveCropNodeId = null;
@@ -145,6 +158,7 @@ public sealed partial class DocumentSession
             return;
         }
 
+        SettleActiveCropBeforeTransition(notify: false);
         SelectedNodeIds = [];
         SelectedCollageSlotId = null;
         ActiveCropNodeId = null;
@@ -167,6 +181,11 @@ public sealed partial class DocumentSession
             return;
         }
 
+        if (ActiveCropNodeId != imageNodeId || ActiveCropSlotId is not null)
+        {
+            SettleActiveCropBeforeTransition(notify: false);
+        }
+
         SelectedNodeIds = [imageNodeId];
         SelectedCollageSlotId = null;
         ActiveCropNodeId = imageNodeId;
@@ -183,6 +202,11 @@ public sealed partial class DocumentSession
         if (slot is null || slot.AssignedAssetId is not { IsEmpty: false })
         {
             return;
+        }
+
+        if (ActiveCropNodeId is not null || ActiveCropSlotId != slotId)
+        {
+            SettleActiveCropBeforeTransition(notify: false);
         }
 
         SelectedNodeIds = [];
@@ -233,6 +257,7 @@ public sealed partial class DocumentSession
             return;
         }
 
+        SettleActiveCropBeforeTransition(notify: false);
         SelectedNodeIds = [textNodeId];
         SelectedCollageSlotId = null;
         ActiveTextEditNodeId = textNodeId;
@@ -240,6 +265,39 @@ public sealed partial class DocumentSession
         ActiveCropSlotId = null;
         EditingStickerNodeId = null;
         SessionChanged?.Invoke();
+    }
+
+    private void SettleActiveCropBeforeTransition(bool notify)
+    {
+        if (ActiveCropNodeId is null && ActiveCropSlotId is null)
+        {
+            return;
+        }
+
+        ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
+        if (InteractionPreview is not null)
+        {
+            if (notify)
+            {
+                CommitInteraction();
+                return;
+            }
+
+            ZiwaDocument after = InteractionPreview;
+            ZiwaDocument before = CommittedDocument;
+            InteractionPreview = null;
+            string description = _pendingInteractionDescription ?? "قص الصورة الموضعي";
+            _pendingInteractionDescription = null;
+            if (!ReferenceEquals(before, after) && !Equals(before, after))
+            {
+                ValidateOrThrow(after);
+                _history.Push(description, before, after);
+                CommittedDocument = after;
+                Revision++;
+                PruneSelection();
+            }
+        }
     }
 
     public void ExitTextEditMode()

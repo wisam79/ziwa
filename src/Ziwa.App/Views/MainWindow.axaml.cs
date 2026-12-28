@@ -179,7 +179,7 @@ public partial class MainWindow : Window
 
     private void OnInlineCanvasTextKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not MainWindowViewModel vm)
+        if (_activeDialog is not null || DataContext is not MainWindowViewModel { IsProjectEditable: true } vm)
         {
             return;
         }
@@ -324,6 +324,14 @@ public partial class MainWindow : Window
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
+        if (_activeDialog is not null || DataContext is not MainWindowViewModel { IsProjectEditable: true })
+        {
+            e.DragEffects = DragDropEffects.None;
+            ViewportHost.ClearExternalDragPreview();
+            e.Handled = true;
+            return;
+        }
+
         IEnumerable<IStorageItem>? items = e.DataTransfer.TryGetFiles();
         bool hasFiles = items is not null && items.Any();
         e.DragEffects = hasFiles
@@ -379,7 +387,7 @@ public partial class MainWindow : Window
     {
         e.Handled = true;
         ViewportHost.ClearExternalDragPreview();
-        if (DataContext is not MainWindowViewModel vm)
+        if (_activeDialog is not null || DataContext is not MainWindowViewModel { IsProjectEditable: true } vm)
         {
             return;
         }

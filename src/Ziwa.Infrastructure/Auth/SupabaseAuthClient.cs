@@ -54,14 +54,36 @@ public sealed partial class SupabaseAuthClient : ISupabaseAuthClient, IDisposabl
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        PersistedAuthSession? cached = await _localStore.LoadAsync(cancellationToken);
-        if (cached is null || string.IsNullOrWhiteSpace(cached.AccessToken))
+        long generationSnapshot = Interlocked.Read(ref _transitionGeneration);
+        await _sessionMutex.WaitAsync(cancellationToken);
+        try
         {
-            SetProfileAndCloudSession(UserAccountProfile.Anonymous, accessToken: null);
+            PersistedAuthSession? cached = await _localStore.LoadAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Interlocked.Read(ref _transitionGeneration) != generationSnapshot)
+            {
+                return _currentProfile;
+            }
+
+            if (cached is null || string.IsNullOrWhiteSpace(cached.AccessToken))
+            {
+                SetProfileAndCloudSession(UserAccountProfile.Anonymous, accessToken: null);
+                return _currentProfile;
+            }
+
+            SetProfileAndCloudSession(ApplyLocalExpiryCheck(cached.Profile), cached.AccessToken);
+        }
+        finally
+        {
+            _sessionMutex.Release();
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        if (Interlocked.Read(ref _transitionGeneration) != generationSnapshot)
+        {
             return _currentProfile;
         }
 
-        SetProfileAndCloudSession(ApplyLocalExpiryCheck(cached.Profile), cached.AccessToken);
         return await CheckSessionStatusAsync(cancellationToken);
     }
 

@@ -56,21 +56,31 @@ public sealed partial class ProjectWorkspace
 
     private void UpdateDirty() => IsDirty = _savedFingerprint is null || _savedFingerprint != ProjectDocumentSerializer.EditableContentFingerprint(_session.CommittedDocument);
 
+    private readonly Lock _autosaveLock = new();
+
     private void ScheduleAutosave()
     {
-        if (_disposed || !_started) { return; }
-        _lastPendingChange = _timeProvider.GetTimestamp();
-        _firstPendingChange ??= _lastPendingChange;
-        if (_autosave is not null) { return; }
-        _autosave = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        _ = AutosaveAfterDelayAsync(_autosave);
+        lock (_autosaveLock)
+        {
+            if (_disposed || !_started) { return; }
+            _lastPendingChange = _timeProvider.GetTimestamp();
+            _firstPendingChange ??= _lastPendingChange;
+            if (_autosave is not null) { return; }
+            _autosave = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+            _ = AutosaveAfterDelayAsync(_autosave);
+        }
     }
 
     private void StopAutosave()
     {
-        _firstPendingChange = null;
-        var pending = _autosave;
-        _autosave = null;
+        CancellationTokenSource? pending;
+        lock (_autosaveLock)
+        {
+            _firstPendingChange = null;
+            pending = _autosave;
+            _autosave = null;
+        }
+
         pending?.Cancel();
     }
 
@@ -79,10 +89,23 @@ public sealed partial class ProjectWorkspace
         CancellationToken token = worker.Token;
         try
         {
-            while (!token.IsCancellationRequested && _firstPendingChange is { } first)
+            while (!token.IsCancellationRequested)
             {
+                long first;
+                long last;
+                lock (_autosaveLock)
+                {
+                    if (_firstPendingChange is not { } pendingFirst)
+                    {
+                        break;
+                    }
+
+                    first = pendingFirst;
+                    last = _lastPendingChange;
+                }
+
                 long now = _timeProvider.GetTimestamp();
-                TimeSpan idle = _autosaveDelay - _timeProvider.GetElapsedTime(_lastPendingChange, now);
+                TimeSpan idle = _autosaveDelay - _timeProvider.GetElapsedTime(last, now);
                 TimeSpan deadline = MaxAutosaveDelay - _timeProvider.GetElapsedTime(first, now);
                 TimeSpan remaining = idle < deadline ? idle : deadline;
                 if (remaining > TimeSpan.Zero)
@@ -93,13 +116,21 @@ public sealed partial class ProjectWorkspace
 
                 bool captured = await RunAsync(ct =>
                 {
-                    _firstPendingChange = null;
+                    lock (_autosaveLock)
+                    {
+                        _firstPendingChange = null;
+                    }
+
                     return CaptureRecoveryCoreAsync(ct);
                 }, token, showBusy: false);
                 if (!captured)
                 {
                     token.ThrowIfCancellationRequested();
-                    _firstPendingChange ??= _timeProvider.GetTimestamp();
+                    lock (_autosaveLock)
+                    {
+                        _firstPendingChange ??= _timeProvider.GetTimestamp();
+                    }
+
                     await Task.Delay(_autosaveDelay, _timeProvider, token);
                 }
             }
@@ -110,8 +141,25 @@ public sealed partial class ProjectWorkspace
         }
         finally
         {
-            if (ReferenceEquals(_autosave, worker)) { _autosave = null; }
+            CancellationTokenSource? restartWorker = null;
+            lock (_autosaveLock)
+            {
+                if (ReferenceEquals(_autosave, worker))
+                {
+                    _autosave = null;
+                    if (_firstPendingChange is not null && !_disposed && _started && !token.IsCancellationRequested)
+                    {
+                        restartWorker = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+                        _autosave = restartWorker;
+                    }
+                }
+            }
+
             worker.Dispose();
+            if (restartWorker is not null)
+            {
+                _ = AutosaveAfterDelayAsync(restartWorker);
+            }
         }
     }
 

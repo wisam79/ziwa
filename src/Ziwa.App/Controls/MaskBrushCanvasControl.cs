@@ -20,6 +20,9 @@ public sealed partial class MaskBrushCanvasControl : Control
     public static readonly StyledProperty<SKBitmap?> CutoutBitmapProperty =
         AvaloniaProperty.Register<MaskBrushCanvasControl, SKBitmap?>(nameof(CutoutBitmap));
 
+    public static readonly StyledProperty<int> MaskRevisionProperty =
+        AvaloniaProperty.Register<MaskBrushCanvasControl, int>(nameof(MaskRevision), defaultValue: 0);
+
     public static readonly StyledProperty<MaskPreviewMode> PreviewModeProperty =
         AvaloniaProperty.Register<MaskBrushCanvasControl, MaskPreviewMode>(
             nameof(PreviewMode),
@@ -67,6 +70,7 @@ public sealed partial class MaskBrushCanvasControl : Control
             MaskSessionProperty,
             OriginalBitmapProperty,
             CutoutBitmapProperty,
+            MaskRevisionProperty,
             PreviewModeProperty,
             SplitRatioProperty,
             BrushModeProperty,
@@ -87,6 +91,7 @@ public sealed partial class MaskBrushCanvasControl : Control
     public EditableAlphaMask? MaskSession { get => GetValue(MaskSessionProperty); set => SetValue(MaskSessionProperty, value); }
     public SKBitmap? OriginalBitmap { get => GetValue(OriginalBitmapProperty); set => SetValue(OriginalBitmapProperty, value); }
     public SKBitmap? CutoutBitmap { get => GetValue(CutoutBitmapProperty); set => SetValue(CutoutBitmapProperty, value); }
+    public int MaskRevision { get => GetValue(MaskRevisionProperty); set => SetValue(MaskRevisionProperty, value); }
     public MaskPreviewMode PreviewMode { get => GetValue(PreviewModeProperty); set => SetValue(PreviewModeProperty, value); }
     public double SplitRatio { get => GetValue(SplitRatioProperty); set => SetValue(SplitRatioProperty, value); }
     public MaskBrushMode BrushMode { get => GetValue(BrushModeProperty); set => SetValue(BrushModeProperty, value); }

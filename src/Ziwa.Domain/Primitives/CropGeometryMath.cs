@@ -106,7 +106,9 @@ public static class CropGeometryMath
         double minSizeMm = 4.0)
     {
         if (imageWidthPx <= 0 || imageHeightPx <= 0 ||
-            originalFrameMm.Width <= 0.0 || originalFrameMm.Height <= 0.0)
+            originalFrameMm.Width <= 0.0 || originalFrameMm.Height <= 0.0 ||
+            !double.IsFinite(proposedLocalFrameMm.X) || !double.IsFinite(proposedLocalFrameMm.Y) ||
+            !double.IsFinite(proposedLocalFrameMm.Width) || !double.IsFinite(proposedLocalFrameMm.Height))
         {
             return (originalFrameMm, originalCrop);
         }
@@ -122,10 +124,14 @@ public static class CropGeometryMath
         double safeMinW = System.Math.Min(ghostMm.Width, System.Math.Max(minSizeMm, ghostMm.Width / MaxZoom));
         double safeMinH = System.Math.Min(ghostMm.Height, System.Math.Max(minSizeMm, ghostMm.Height / MaxZoom));
 
-        double left = System.Math.Clamp(proposedLocalFrameMm.X, ghostMm.X, ghostMm.Right - safeMinW);
-        double top = System.Math.Clamp(proposedLocalFrameMm.Y, ghostMm.Y, ghostMm.Bottom - safeMinH);
-        double right = System.Math.Clamp(proposedLocalFrameMm.Right, left + safeMinW, ghostMm.Right);
-        double bottom = System.Math.Clamp(proposedLocalFrameMm.Bottom, top + safeMinH, ghostMm.Bottom);
+        double maxLeft = System.Math.Max(ghostMm.X, ghostMm.Right - safeMinW);
+        double maxTop = System.Math.Max(ghostMm.Y, ghostMm.Bottom - safeMinH);
+        double left = System.Math.Clamp(proposedLocalFrameMm.X, ghostMm.X, maxLeft);
+        double top = System.Math.Clamp(proposedLocalFrameMm.Y, ghostMm.Y, maxTop);
+        double minRight = System.Math.Min(ghostMm.Right, left + safeMinW);
+        double minBottom = System.Math.Min(ghostMm.Bottom, top + safeMinH);
+        double right = System.Math.Clamp(proposedLocalFrameMm.Right, minRight, ghostMm.Right);
+        double bottom = System.Math.Clamp(proposedLocalFrameMm.Bottom, minBottom, ghostMm.Bottom);
 
         double newW = System.Math.Max(safeMinW, right - left);
         double newH = System.Math.Max(safeMinH, bottom - top);

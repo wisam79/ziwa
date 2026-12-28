@@ -279,7 +279,7 @@ public sealed partial class MainWindowViewModel
             "تصدير 300 DPI",
             "Ctrl+E",
             "ملف",
-            () => true,
+            () => !IsPrintExportBusy,
             async ct =>
             {
                 string? outputPath = await ResolveExportDestinationAsync(
@@ -293,14 +293,24 @@ public sealed partial class MainWindowViewModel
                     return;
                 }
 
-                ExportArtifactResult result = await _exportService.ExportActivePageAsync(
-                    outputPath,
-                    Document.PrintSettings.ExportDpi,
-                    asJpeg: false,
-                    ct);
+                double exportDpi = Document.PrintSettings.ExportDpi;
+                await RunPrintExportOperationAsync(
+                    $"جارٍ تصدير PNG بدقة {exportDpi:0} DPI...",
+                    "تم إلغاء تصدير PNG",
+                    async token =>
+                    {
+                        ExportArtifactResult result = await Task.Run(
+                            () => _exportService.ExportActivePageAsync(
+                                outputPath,
+                                exportDpi,
+                                asJpeg: false,
+                                token),
+                            token);
 
-                StatusMessage = $"تم التصدير ذرياً: {result.PixelWidth}×{result.PixelHeight} px @ {result.Dpi:0} DPI";
-                ShowToast("التصدير السريع", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
+                        StatusMessage = $"تم التصدير ذرياً: {result.PixelWidth}×{result.PixelHeight} px @ {result.Dpi:0} DPI";
+                        ShowToast("التصدير السريع", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
+                    },
+                    ct);
             }));
 
         _commandRegistry.Register(new CommandDefinition(

@@ -155,12 +155,10 @@ public static partial class FreeformSceneOperations
             }
 
             (double nx, double ny) = HitTestEngine.RotatePoint(n.BoundsMm.CenterX, n.BoundsMm.CenterY, cx, cy, angleDeg);
-            var rotatedBounds = n.BoundsMm with
-            {
-                X = nx - (n.BoundsMm.Width * 0.5),
-                Y = ny - (n.BoundsMm.Height * 0.5),
-            };
-            return n with { BoundsMm = rotatedBounds, RotationDeg = n.RotationDeg + angleDeg };
+            double dx = nx - n.BoundsMm.CenterX;
+            double dy = ny - n.BoundsMm.CenterY;
+            SceneNode moved = TranslateNodeRecursive(n, dx, dy);
+            return moved with { RotationDeg = n.RotationDeg + angleDeg };
         }).ToImmutableArray();
 
         return ReplaceActivePageNodes(doc, updated);

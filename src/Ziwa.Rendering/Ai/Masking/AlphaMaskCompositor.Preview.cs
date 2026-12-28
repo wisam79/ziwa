@@ -214,7 +214,10 @@ public static partial class AlphaMaskCompositor
     {
         ArgumentNullException.ThrowIfNull(source);
         var copy = new SKBitmap(new SKImageInfo(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
-        if (!source.CopyTo(copy, SKColorType.Rgba8888))
+        SKImageInfo targetInfo = copy.Info;
+        bool converted = source.PeekPixels() is { } srcPixmap &&
+            srcPixmap.ReadPixels(targetInfo, copy.GetPixels(), copy.RowBytes, 0, 0);
+        if (!converted)
         {
             using var canvas = new SKCanvas(copy);
             canvas.Clear(SKColors.Transparent);
@@ -255,7 +258,10 @@ public static partial class AlphaMaskCompositor
         }
 
         var copy = new SKBitmap(new SKImageInfo(source.Width, source.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
-        if (!source.CopyTo(copy, SKColorType.Rgba8888))
+        SKImageInfo targetInfo = copy.Info;
+        bool converted = source.PeekPixels() is { } srcPixmap &&
+            srcPixmap.ReadPixels(targetInfo, copy.GetPixels(), copy.RowBytes, 0, 0);
+        if (!converted)
         {
             using var canvas = new SKCanvas(copy);
             canvas.Clear(SKColors.Transparent);

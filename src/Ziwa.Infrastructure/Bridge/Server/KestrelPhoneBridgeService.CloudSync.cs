@@ -116,10 +116,6 @@ public sealed partial class KestrelPhoneBridgeService
             catch (ObjectDisposedException)
             {
             }
-            finally
-            {
-                ctsToCancel.Dispose();
-            }
         }
 
         if (shouldEmit && !string.IsNullOrWhiteSpace(message))
@@ -184,6 +180,7 @@ public sealed partial class KestrelPhoneBridgeService
                 socket = await _webSocketFactory(wsUri, dialCts.Token).ConfigureAwait(false);
                 backoff = TimeSpan.FromSeconds(1);
 
+                using var sendLock = new SemaphoreSlim(1, 1);
                 string joinJson = JsonSerializer.Serialize(new
                 {
                     topic,
@@ -198,12 +195,13 @@ public sealed partial class KestrelPhoneBridgeService
                     @ref = "1",
                     join_ref = "1",
                 });
-                await SendWebSocketTextAsync(socket, joinJson, ct).ConfigureAwait(false);
+                await SendWebSocketTextAsync(socket, sendLock, joinJson, ct).ConfigureAwait(false);
 
-                Task heartbeatTask = RunRealtimeHeartbeatAsync(socket, _options.RealtimeHeartbeatInterval, hbCts.Token);
+                var pendingAcks = new List<Task>();
+                Task heartbeatTask = RunRealtimeHeartbeatAsync(socket, sendLock, _options.RealtimeHeartbeatInterval, hbCts.Token);
                 try
                 {
-                    await ReadRealtimeFramesAsync(socket, topic, objectPrefix, userJwt, capturedGeneration, ct).ConfigureAwait(false);
+                    await ReadRealtimeFramesAsync(socket, sendLock, pendingAcks, topic, objectPrefix, userJwt, capturedGeneration, ct).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -214,6 +212,43 @@ public sealed partial class KestrelPhoneBridgeService
                     }
                     catch (OperationCanceledException)
                     {
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger?.LogWarning("PhoneBridge", $"Realtime heartbeat failed: {exception.GetType().Name}: {exception.Message}");
+                    }
+
+                    if (pendingAcks.Count > 0)
+                    {
+                        try
+                        {
+                            await Task.WhenAll(pendingAcks).ConfigureAwait(false);
+                        }
+                        catch (Exception exception)
+                        {
+                            _logger?.LogWarning("PhoneBridge", $"Pending paired-ack tasks failed: {exception.GetType().Name}");
+                        }
+                    }
+
+                    if (socket.State == WebSocketState.Open)
+                    {
+                        await sendLock.WaitAsync(CancellationToken.None).ConfigureAwait(false);
+                        try
+                        {
+                            if (socket.State == WebSocketState.Open)
+                            {
+                                using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", closeCts.Token).ConfigureAwait(false);
+                            }
+                        }
+                        catch (Exception exception)
+                        {
+                            _logger?.LogWarning("PhoneBridge", $"WebSocket close failed: {exception.GetType().Name}");
+                        }
+                        finally
+                        {
+                            sendLock.Release();
+                        }
                     }
                 }
             }
@@ -240,29 +275,15 @@ public sealed partial class KestrelPhoneBridgeService
             }
             finally
             {
-                if (socket is not null)
-                {
-                    if (socket.State == WebSocketState.Open)
-                    {
-                        try
-                        {
-                            using var closeCts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-                            await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", closeCts.Token).ConfigureAwait(false);
-                        }
-                        catch (Exception exception)
-                        {
-                            _logger?.LogWarning("PhoneBridge", $"WebSocket close failed: {exception.GetType().Name}");
-                        }
-                    }
-
-                    socket.Dispose();
-                }
+                socket?.Dispose();
             }
         }
     }
 
     private async Task ReadRealtimeFramesAsync(
         WebSocket socket,
+        SemaphoreSlim sendLock,
+        List<Task> pendingAcks,
         string topic,
         string objectPrefix,
         string userJwt,
@@ -290,12 +311,15 @@ public sealed partial class KestrelPhoneBridgeService
                 continue;
             }
 
-            HandleRealtimeEnvelope(socket, topic, frameBuffer.GetBuffer().AsSpan(0, (int)frameBuffer.Length), objectPrefix, userJwt, capturedGeneration, ct);
+            pendingAcks.RemoveAll(static t => t.IsCompleted);
+            HandleRealtimeEnvelope(socket, sendLock, pendingAcks, topic, frameBuffer.GetBuffer().AsSpan(0, (int)frameBuffer.Length), objectPrefix, userJwt, capturedGeneration, ct);
         }
     }
 
     private void HandleRealtimeEnvelope(
         WebSocket socket,
+        SemaphoreSlim sendLock,
+        List<Task> pendingAcks,
         string topic,
         ReadOnlySpan<byte> jsonUtf8,
         string objectPrefix,
@@ -318,7 +342,7 @@ public sealed partial class KestrelPhoneBridgeService
                 if (!string.IsNullOrWhiteSpace(device))
                 {
                     RecordDevicePaired(capturedGeneration, device.Trim());
-                    _ = TrySendPairedAckAsync(socket, topic, ct);
+                    pendingAcks.Add(TrySendPairedAckAsync(socket, sendLock, topic, ct));
                 }
             }
             else if (string.Equals(broadcastEvent, "photo-ready", StringComparison.Ordinal))
@@ -326,7 +350,7 @@ public sealed partial class KestrelPhoneBridgeService
                 string? path = innerPayloadEl.TryGetProperty("path", out JsonElement pathEl) ? pathEl.GetString() : null;
                 if (PhoneBridgeUrlPolicy.IsSafeCloudObjectPath(path, objectPrefix))
                 {
-                    StartBackgroundLoop(() => DownloadAndCommitCloudPhotoAsync(path!, userJwt, capturedGeneration, ct), "cloud-download");
+                    StartBackgroundLoop(() => DownloadAndCommitCloudPhotoAsync(path!, objectPrefix, userJwt, capturedGeneration, ct), "cloud-download");
                 }
             }
         }
@@ -335,7 +359,7 @@ public sealed partial class KestrelPhoneBridgeService
         }
     }
 
-    private async Task TrySendPairedAckAsync(WebSocket socket, string topic, CancellationToken ct)
+    private async Task TrySendPairedAckAsync(WebSocket socket, SemaphoreSlim sendLock, string topic, CancellationToken ct)
     {
         if (socket.State != WebSocketState.Open || ct.IsCancellationRequested) { return; }
         try
@@ -347,7 +371,7 @@ public sealed partial class KestrelPhoneBridgeService
                 payload = new { type = "broadcast", @event = "paired-ack", payload = new { device = "Ziwa Studio" } },
                 @ref = "ack",
             });
-            await SendWebSocketTextAsync(socket, ackJson, ct).ConfigureAwait(false);
+            await SendWebSocketTextAsync(socket, sendLock, ackJson, ct).ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -355,14 +379,14 @@ public sealed partial class KestrelPhoneBridgeService
         }
     }
 
-    private async Task RunRealtimeHeartbeatAsync(WebSocket socket, TimeSpan interval, CancellationToken ct)
+    private async Task RunRealtimeHeartbeatAsync(WebSocket socket, SemaphoreSlim sendLock, TimeSpan interval, CancellationToken ct)
     {
         using var timer = new PeriodicTimer(interval);
         while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
         {
             if (socket.State != WebSocketState.Open) { break; }
             string hbJson = JsonSerializer.Serialize(new { topic = "phoenix", @event = "heartbeat", payload = new { }, @ref = "hb" });
-            await SendWebSocketTextAsync(socket, hbJson, ct).ConfigureAwait(false);
+            await SendWebSocketTextAsync(socket, sendLock, hbJson, ct).ConfigureAwait(false);
         }
     }
 }

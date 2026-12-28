@@ -62,10 +62,21 @@ public sealed class CmykTiffExporter
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        if (targetProfile.ColorSpace != ColorSpace.CMYK)
+        {
+            throw new InvalidDataException($"Selected ICC profile color space must be CMYK, got '{targetProfile.ColorSpace}'.");
+        }
+
         var settings = new PixelReadSettings((uint)widthPx, (uint)heightPx, StorageType.Char, PixelMapping.RGBA);
         using var image = new MagickImage(rgbaBytes.AsSpan(), settings);
 
-        image.TransformColorSpace(ColorProfiles.SRGB, targetProfile);
+        if (!image.TransformColorSpace(ColorProfiles.SRGB, targetProfile))
+        {
+            throw new InvalidOperationException("Failed to transform rendered page from sRGB to target CMYK ICC profile.");
+        }
+
+        image.Alpha(AlphaAction.Remove);
+        image.Alpha(AlphaAction.Off);
         image.ColorSpace = ColorSpace.CMYK;
         image.SetProfile(targetProfile);
 

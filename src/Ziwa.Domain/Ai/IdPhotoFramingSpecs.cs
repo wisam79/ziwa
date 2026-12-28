@@ -186,4 +186,28 @@ public static class IdPhotoFramingCatalog
 
         return new CropSpec(zoom, panX, panY);
     }
+
+    public static CropSpec InverseMapPanToSourceSpace(
+        CropSpec orientedCrop,
+        int quarterTurns,
+        bool flipHorizontal,
+        bool flipVertical)
+    {
+        double r1x = flipHorizontal ? -orientedCrop.PanX : orientedCrop.PanX;
+        double r1y = flipVertical ? -orientedCrop.PanY : orientedCrop.PanY;
+        int turns = ((quarterTurns % 4) + 4) % 4;
+        (double rawPanX, double rawPanY) = turns switch
+        {
+            1 => (r1y, -r1x),
+            2 => (-r1x, -r1y),
+            3 => (-r1y, r1x),
+            _ => (r1x, r1y),
+        };
+
+        return orientedCrop with
+        {
+            PanX = DomainMath.Clamp(rawPanX, -1.0, 1.0),
+            PanY = DomainMath.Clamp(rawPanY, -1.0, 1.0),
+        };
+    }
 }

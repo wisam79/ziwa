@@ -56,6 +56,8 @@ public sealed partial class MainWindowViewModel
             .ToArray();
 
     public SKBitmap? ScannerSourceBitmap => _scannerSourceBitmap;
+    public int ScannerSourceFullWidthPx => _scannerSourceFullWidthPx;
+    public int ScannerSourceFullHeightPx => _scannerSourceFullHeightPx;
     public SKBitmap? ScannerRectifiedPreviewBitmap => _scannerRectifiedPreviewBitmap;
 
     public bool IsScannerProcessing => _scannerCoordinator?.IsProcessing == true;

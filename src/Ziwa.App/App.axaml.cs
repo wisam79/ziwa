@@ -16,7 +16,9 @@ public sealed class App : global::Avalonia.Application
 {
     private ServiceProvider? _serviceProvider;
     private ISingleInstanceCoordinator? _activeSingleInstance;
+    private Action<string?>? _singleInstanceHandler;
     private AppCrashBoundary? _crashBoundary;
+    private bool _isExiting;
 
     internal static string[] StartupArgs { get; set; } = [];
     internal static ISingleInstanceCoordinator? PrimarySingleInstanceCoordinator { get; set; }
@@ -78,24 +80,23 @@ public sealed class App : global::Avalonia.Application
 
             if (_activeSingleInstance is not null)
             {
-                _activeSingleInstance.SecondaryInstanceActivated += openPath =>
+                _singleInstanceHandler = openPath =>
                 {
-                    Dispatcher.UIThread.Post(async () =>
-                    {
-                        if (mainWindow.WindowState == WindowState.Minimized)
-                        {
-                            mainWindow.WindowState = WindowState.Normal;
-                        }
-
-                        mainWindow.Activate();
-                        await viewModel.OpenExternalProjectFileAsync(openPath);
-                    });
+                    Dispatcher.UIThread.Post(() => _ = HandleSecondaryInstanceActivationAsync(mainWindow, viewModel, openPath));
                 };
+                _activeSingleInstance.SecondaryInstanceActivated += _singleInstanceHandler;
                 _activeSingleInstance.StartListening();
             }
 
             desktop.Exit += (_, _) =>
             {
+                _isExiting = true;
+                if (_activeSingleInstance is not null && _singleInstanceHandler is not null)
+                {
+                    _activeSingleInstance.SecondaryInstanceActivated -= _singleInstanceHandler;
+                    _singleInstanceHandler = null;
+                }
+
                 _activeSingleInstance?.Dispose();
                 ShutdownServiceProvider();
                 _crashBoundary?.Dispose();
@@ -104,6 +105,32 @@ public sealed class App : global::Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private async Task HandleSecondaryInstanceActivationAsync(
+        MainWindow mainWindow,
+        MainWindowViewModel viewModel,
+        string? openPath)
+    {
+        if (_isExiting || _serviceProvider is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (mainWindow.WindowState == WindowState.Minimized)
+            {
+                mainWindow.WindowState = WindowState.Normal;
+            }
+
+            mainWindow.Activate();
+            await viewModel.OpenExternalProjectFileAsync(openPath);
+        }
+        catch (Exception exception)
+        {
+            _crashBoundary?.Report(exception, "SingleInstanceActivation");
+        }
     }
 
     /// <summary>

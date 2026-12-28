@@ -13,7 +13,7 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
 {
     private readonly AssetStore _assetStore;
     private readonly OfflineAiOptions _options;
-    private readonly object _sessionLock = new();
+    private readonly ReaderWriterLockSlim _sessionLock = new();
     private InferenceSession? _embeddedSession;
     private InferenceSession? _externalSession;
     private string? _externalSessionPath;
@@ -53,96 +53,122 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
             int fullW = logicalBitmap.Width;
             int fullH = logicalBitmap.Height;
 
-            (InferenceSession session, bool usedExternal) = ResolveSession();
-            string inputName = session.InputMetadata.Keys.First();
-            NodeMetadata inputMeta = session.InputMetadata[inputName];
-            int[] dims = inputMeta.Dimensions;
-            int channels = dims.Length >= 2 && dims[1] > 0 ? dims[1] : (usedExternal ? 3 : 4);
-
-            int infW;
-            int infH;
-            if (dims.Length >= 4 && dims[2] > 0 && dims[3] > 0)
-            {
-                infW = dims[3];
-                infH = dims[2];
-            }
-            else
-            {
-                const int targetMaxEdge = 160;
-                double scale = Math.Max(fullW, fullH) > targetMaxEdge
-                    ? (double)targetMaxEdge / Math.Max(fullW, fullH)
-                    : 1.0;
-                infW = Math.Max(24, (int)Math.Round(fullW * scale));
-                infH = Math.Max(24, (int)Math.Round(fullH * scale));
-            }
-
-            using SKBitmap resized = logicalBitmap.Resize(
-                new SKImageInfo(infW, infH, SKColorType.Rgba8888, SKAlphaType.Unpremul),
-                SKFilterQuality.Medium)
-                ?? throw new InvalidOperationException("Failed to resize image for face detection.");
-
-            byte[] infRgba = new byte[checked(infW * infH * 4)];
-            AlphaMaskCompositor.ReadRgbaPixels(resized, infRgba);
-
-            var inputTensor = new DenseTensor<float>([1, channels, infH, infW]);
-            if (usedExternal && channels == 3)
-            {
-                FillExternalRgbTensor(inputTensor, infRgba, infW, infH);
-            }
-            else
-            {
-                FillFaceFeatureTensor(inputTensor, infRgba, infW, infH);
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            using var runOptions = new RunOptions();
-            using CancellationTokenRegistration cancelReg = cancellationToken.Register(() =>
-            {
-                try
-                {
-                    runOptions.Terminate = true;
-                }
-                catch (ObjectDisposedException)
-                {
-                }
-            });
-
+            EnsureSessionReady();
+            _sessionLock.EnterReadLock();
             try
             {
-                using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = session.Run(
-                    [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
-                    session.OutputMetadata.Keys.ToArray(),
-                    runOptions);
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                string externalPath = _options.FaceDetectorModelPath;
+                bool usedExternal = _externalSession is not null &&
+                    string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal);
+                InferenceSession session = usedExternal
+                    ? _externalSession!
+                    : _embeddedSession ?? throw new ObjectDisposedException(nameof(OnnxFaceFramingService));
+
+                string inputName = session.InputMetadata.Keys.First();
+                NodeMetadata inputMeta = session.InputMetadata[inputName];
+                int[] dims = inputMeta.Dimensions;
+                int channels = dims.Length >= 2 && dims[1] > 0 ? dims[1] : (usedExternal ? 3 : 4);
+
+                int infW;
+                int infH;
+                if (dims.Length >= 4 && dims[2] > 0 && dims[3] > 0)
+                {
+                    infW = dims[3];
+                    infH = dims[2];
+                }
+                else
+                {
+                    const int targetMaxEdge = 160;
+                    double scale = Math.Max(fullW, fullH) > targetMaxEdge
+                        ? (double)targetMaxEdge / Math.Max(fullW, fullH)
+                        : 1.0;
+                    infW = Math.Max(24, (int)Math.Round(fullW * scale));
+                    infH = Math.Max(24, (int)Math.Round(fullH * scale));
+                }
+
+                using SKBitmap resized = logicalBitmap.Resize(
+                    new SKImageInfo(infW, infH, SKColorType.Rgba8888, SKAlphaType.Unpremul),
+                    SKFilterQuality.Medium)
+                    ?? throw new InvalidOperationException("Failed to resize image for face detection.");
+
+                byte[] infRgba = new byte[checked(infW * infH * 4)];
+                AlphaMaskCompositor.ReadRgbaPixels(resized, infRgba);
+
+                var inputTensor = new DenseTensor<float>([1, channels, infH, infW]);
+                if (usedExternal && channels == 3)
+                {
+                    FillExternalRgbTensor(inputTensor, infRgba, infW, infH);
+                }
+                else
+                {
+                    FillFaceFeatureTensor(inputTensor, infRgba, infW, infH);
+                }
 
                 cancellationToken.ThrowIfCancellationRequested();
 
-                Tensor<float> heatmapTensor = outputs[0].AsTensor<float>();
-                int outH = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[2] : infH;
-                int outW = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[3] : infW;
-                FaceRectPx? faceBox = ExtractPrimaryFaceBox(heatmapTensor, outW, outH, fullW, fullH);
+                using var runOptions = new RunOptions();
+                using CancellationTokenRegistration cancelReg = cancellationToken.Register(() =>
+                {
+                    try { runOptions.Terminate = true; }
+                    catch (ObjectDisposedException) { }
+                });
 
-                return new FaceDetectionOutcome(
-                    FaceFound: faceBox is not null,
-                    FaceBox: faceBox,
-                    ImageWidthPx: fullW,
-                    ImageHeightPx: fullH,
-                    UsedExternalModel: usedExternal);
+                try
+                {
+                    using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = session.Run(
+                        [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
+                        session.OutputMetadata.Keys.ToArray(),
+                        runOptions);
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    Tensor<float> heatmapTensor = outputs[0].AsTensor<float>();
+                    int outH = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[2] : infH;
+                    int outW = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[3] : infW;
+                    FaceRectPx? faceBox = ExtractPrimaryFaceBox(heatmapTensor, outW, outH, fullW, fullH);
+
+                    return new FaceDetectionOutcome(
+                        FaceFound: faceBox is not null,
+                        FaceBox: faceBox,
+                        ImageWidthPx: fullW,
+                        ImageHeightPx: fullH,
+                        UsedExternalModel: usedExternal);
+                }
+                catch (OnnxRuntimeException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(cancellationToken);
+                }
             }
-            catch (OnnxRuntimeException) when (cancellationToken.IsCancellationRequested)
+            finally
             {
-                throw new OperationCanceledException(cancellationToken);
+                _sessionLock.ExitReadLock();
             }
         }, cancellationToken).ConfigureAwait(false);
     }
 
-    private (InferenceSession Session, bool UsedExternal) ResolveSession()
+    private void EnsureSessionReady()
     {
         string externalPath = _options.FaceDetectorModelPath;
-        lock (_sessionLock)
+        bool externalExists = File.Exists(externalPath);
+        _sessionLock.EnterReadLock();
+        try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (File.Exists(externalPath))
+            if (externalExists
+                ? _externalSession is not null && string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal)
+                : _embeddedSession is not null)
+            {
+                return;
+            }
+        }
+        finally { _sessionLock.ExitReadLock(); }
+
+        _sessionLock.EnterWriteLock();
+        try
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (externalExists)
             {
                 if (_externalSession is null || !string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal))
                 {
@@ -152,7 +178,7 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
                     _externalSessionPath = externalPath;
                 }
 
-                return (_externalSession, true);
+                return;
             }
 
             if (_embeddedSession is null)
@@ -160,9 +186,8 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
                 using var opts = CreateSessionOptions();
                 _embeddedSession = new InferenceSession(EmbeddedOnnxModelBuilder.BuildFaceDetectorModelBytes(), opts);
             }
-
-            return (_embeddedSession, false);
         }
+        finally { _sessionLock.ExitWriteLock(); }
     }
 
     private static void FillExternalRgbTensor(DenseTensor<float> tensor, ReadOnlySpan<byte> rgba, int w, int h)
@@ -419,18 +444,16 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
 
     public void Dispose()
     {
-        lock (_sessionLock)
+        _sessionLock.EnterWriteLock();
+        try
         {
-            if (_disposed)
-            {
-                return;
-            }
-
+            if (_disposed) { return; }
             _disposed = true;
             _embeddedSession?.Dispose();
             _embeddedSession = null;
             _externalSession?.Dispose();
             _externalSession = null;
         }
+        finally { _sessionLock.ExitWriteLock(); }
     }
 }

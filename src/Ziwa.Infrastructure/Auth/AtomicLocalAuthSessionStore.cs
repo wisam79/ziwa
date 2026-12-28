@@ -73,7 +73,7 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
 
         try
         {
-            await EnsureKeysAsync(cancellationToken).ConfigureAwait(false);
+            await EnsureKeysAsync(recreateOnCorruption: false, cancellationToken).ConfigureAwait(false);
             ReadOnlySpan<byte> nonce = envelope.AsSpan(0, NonceSize);
             ReadOnlySpan<byte> tag = envelope.AsSpan(NonceSize, TagSize);
             ReadOnlySpan<byte> cipher = envelope.AsSpan(NonceSize + TagSize);
@@ -117,7 +117,7 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
     public async Task SaveAsync(PersistedAuthSession session, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
-        await EnsureKeysAsync(cancellationToken).ConfigureAwait(false);
+        await EnsureKeysAsync(recreateOnCorruption: true, cancellationToken).ConfigureAwait(false);
         Directory.CreateDirectory(_authDirectory);
 
         byte[] plain = JsonSerializer.SerializeToUtf8Bytes(session, JsonOptions);
@@ -166,86 +166,60 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
         return Task.CompletedTask;
     }
 
-    private async Task EnsureKeysAsync(CancellationToken ct)
+    private async Task EnsureKeysAsync(bool recreateOnCorruption, CancellationToken ct)
     {
-        if (_encryptionKey is not null && _signingKey is not null)
-        {
-            return;
-        }
+        if (_encryptionKey is not null && _signingKey is not null) { return; }
 
         SemaphoreSlim gate = KeyGates.GetOrAdd(_masterKeyFilePath, static _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (_encryptionKey is not null && _signingKey is not null)
-            {
-                return;
-            }
-
-            byte[] master = await LoadOrCreateMasterKeyAsync(ct).ConfigureAwait(false);
+            if (_encryptionKey is not null && _signingKey is not null) { return; }
+            byte[] master = await LoadOrCreateMasterKeyAsync(recreateOnCorruption, ct).ConfigureAwait(false);
             try
             {
                 _encryptionKey = HMACSHA256.HashData(master, "ziwa-auth-enc-v1"u8);
                 _signingKey = HMACSHA256.HashData(master, "ziwa-auth-sig-v1"u8);
             }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(master);
-            }
+            finally { CryptographicOperations.ZeroMemory(master); }
         }
-        finally
-        {
-            gate.Release();
-        }
+        finally { gate.Release(); }
     }
 
-    private async Task<byte[]> LoadOrCreateMasterKeyAsync(CancellationToken ct)
+    private async Task<byte[]> LoadOrCreateMasterKeyAsync(bool recreateOnCorruption, CancellationToken ct)
     {
         Directory.CreateDirectory(_authDirectory);
         if (File.Exists(_masterKeyFilePath))
         {
-            byte[] storedExisting = await File.ReadAllBytesAsync(_masterKeyFilePath, ct).ConfigureAwait(false);
-            return UnprotectMasterKey(storedExisting);
+            try
+            {
+                return UnprotectMasterKey(await File.ReadAllBytesAsync(_masterKeyFilePath, ct).ConfigureAwait(false));
+            }
+            catch (CryptographicException) when (recreateOnCorruption)
+            {
+                TryDeleteFile(_masterKeyFilePath);
+                TryDeleteFile(_sessionFilePath);
+                TryDeleteFile(_signatureFilePath);
+            }
         }
 
         byte[] master = RandomNumberGenerator.GetBytes(MasterKeySize);
         byte[] stored = ProtectMasterKey(master);
         try
         {
-            await using var fs = new FileStream(
+            await _atomicWriter.WriteAtomicallyAsync(
                 _masterKeyFilePath,
-                FileMode.CreateNew,
-                FileAccess.Write,
-                FileShare.None,
-                4096,
-                useAsync: true);
-            await fs.WriteAsync(stored, ct).ConfigureAwait(false);
-            await fs.FlushAsync(ct).ConfigureAwait(false);
-            fs.Flush(flushToDisk: true);
+                (stream, token) => stream.WriteAsync(stored, token).AsTask(),
+                ct).ConfigureAwait(false);
             if (!OperatingSystem.IsWindows())
             {
-                try
-                {
-                    File.SetUnixFileMode(_masterKeyFilePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-                }
-                catch (PlatformNotSupportedException)
-                {
-                }
+                try { File.SetUnixFileMode(_masterKeyFilePath, UnixFileMode.UserRead | UnixFileMode.UserWrite); }
+                catch (PlatformNotSupportedException) { }
             }
 
             return master;
         }
-        catch (IOException) when (File.Exists(_masterKeyFilePath))
-        {
-            CryptographicOperations.ZeroMemory(master);
-            byte[] storedExisting = await File.ReadAllBytesAsync(_masterKeyFilePath, ct).ConfigureAwait(false);
-            return UnprotectMasterKey(storedExisting);
-        }
-        catch
-        {
-            CryptographicOperations.ZeroMemory(master);
-            throw;
-        }
+        catch { CryptographicOperations.ZeroMemory(master); throw; }
     }
 
     private static byte[] ProtectMasterKey(byte[] masterKey)

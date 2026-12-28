@@ -274,9 +274,17 @@ public sealed partial class MainWindowViewModel
                     SelectedNodes[0] is ImageNode img &&
                     _assetRegistrar?.TryGetAssetDimensions(img.CurrentAssetId) is { WidthPx: > 0, HeightPx: > 0 } dims)
                 {
-                    _session.ApplyCommand(
-                        "ملاءمة نسبة الصورة الأصلية",
-                        doc => FreeformSceneOperations.FitImageToNaturalAspect(doc, img.Id, dims.WidthPx, dims.HeightPx));
+                    if (_session.ActiveCropNodeId == img.Id)
+                    {
+                        _session.UpdateTransientPreview(doc => FreeformSceneOperations.FitImageToNaturalAspect(doc, img.Id, dims.WidthPx, dims.HeightPx));
+                    }
+                    else
+                    {
+                        _session.ApplyCommand(
+                            "ملاءمة نسبة الصورة الأصلية",
+                            doc => FreeformSceneOperations.FitImageToNaturalAspect(doc, img.Id, dims.WidthPx, dims.HeightPx));
+                    }
+
                     StatusMessage = "ضُبط الإطار على الأصل";
                 }
 

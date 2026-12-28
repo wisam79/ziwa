@@ -26,17 +26,15 @@ internal static class AiPhotoTargetResolver
         if (session.SelectedCollageSlotId is { } slotId &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == slotId) is { AssignedAssetId: { IsEmpty: false } slotAsset } slot)
         {
-            bool swapsAxes = slot.QuarterTurns is 1 or 3;
-            double logicalW = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
-            double logicalH = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+            // Keep visual slot bounds unswapped; OnnxFaceFramingService already orients the bitmap into visual space.
             target = new AiPhotoTarget(
                 PageId: page.Id,
                 NodeId: null,
                 SlotId: slot.Id,
                 CurrentAssetId: slotAsset,
                 OriginalAssetId: slot.OriginalAssetId ?? slotAsset,
-                FrameWidthMm: logicalW,
-                FrameHeightMm: logicalH,
+                FrameWidthMm: slot.BoundsMm.Width,
+                FrameHeightMm: slot.BoundsMm.Height,
                 QuarterTurns: slot.QuarterTurns,
                 FlipHorizontal: slot.FlipHorizontal,
                 FlipVertical: slot.FlipVertical,
@@ -58,8 +56,8 @@ internal static class AiPhotoTargetResolver
                     FrameWidthMm: img.BoundsMm.Width,
                     FrameHeightMm: img.BoundsMm.Height,
                     QuarterTurns: 0,
-                    FlipHorizontal: false,
-                    FlipVertical: false,
+                    FlipHorizontal: img.FlipHorizontal,
+                    FlipVertical: img.FlipVertical,
                     DisplayName: img.Name);
                 return true;
             }

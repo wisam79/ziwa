@@ -41,8 +41,9 @@ public sealed partial class KestrelPhoneBridgeService
                 PruneProcessedCloudCache();
 
                 using var req = new HttpRequestMessage(HttpMethod.Post, listUri);
+                string activeJwt = ResolveCurrentCloudJwt(userJwt);
                 req.Headers.TryAddWithoutValidation("apikey", publishableKey);
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", activeJwt);
                 req.Content = new StringContent(
                     JsonSerializer.Serialize(new { prefix = objectPrefix + "/", limit = 10 }),
                     Encoding.UTF8,
@@ -77,7 +78,7 @@ public sealed partial class KestrelPhoneBridgeService
                             {
                                 if (_processedCloudObjects.TryAdd(objectPath, DateTimeOffset.UtcNow))
                                 {
-                                    await HandleCloudHandshakeObjectAsync(supabaseUri, publishableKey, objectPath, userJwt, capturedGeneration, ct).ConfigureAwait(false);
+                                    await HandleCloudHandshakeObjectAsync(supabaseUri, publishableKey, objectPath, objectPrefix, activeJwt, capturedGeneration, ct).ConfigureAwait(false);
                                 }
 
                                 continue;
@@ -85,11 +86,11 @@ public sealed partial class KestrelPhoneBridgeService
 
                             if (name.StartsWith('.'))
                             {
-                                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+                                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
                                 continue;
                             }
 
-                            await DownloadAndCommitCloudPhotoAsync(objectPath, userJwt, capturedGeneration, ct).ConfigureAwait(false);
+                            await DownloadAndCommitCloudPhotoAsync(objectPath, objectPrefix, activeJwt, capturedGeneration, ct).ConfigureAwait(false);
                         }
                     }
                 }
@@ -114,20 +115,72 @@ public sealed partial class KestrelPhoneBridgeService
         }
     }
 
+    private string ResolveCurrentCloudJwt(string fallbackJwt)
+    {
+        CloudAuthSessionSnapshot? snapshot = ResolveValidCloudSession();
+        if (snapshot is not null && !string.IsNullOrWhiteSpace(snapshot.AccessToken))
+        {
+            return snapshot.AccessToken;
+        }
+
+        lock (_stateSync)
+        {
+            if (!string.IsNullOrWhiteSpace(_cloudAccessToken))
+            {
+                return _cloudAccessToken;
+            }
+        }
+
+        return fallbackJwt;
+    }
+
+    private static bool TryBuildValidatedStorageUri(Uri supabaseUri, string objectPath, string expectedPrefix, out Uri validatedUri)
+    {
+        validatedUri = default!;
+        if (!PhoneBridgeUrlPolicy.IsSafeCloudObjectPath(objectPath, expectedPrefix))
+        {
+            return false;
+        }
+
+        string normalizedPrefix = expectedPrefix.TrimEnd('/');
+        string relative = objectPath.Trim()[(normalizedPrefix.Length + 1)..];
+        string encodedPath = string.Join(
+            '/',
+            normalizedPrefix.Split('/').Concat(relative.Split('/')).Select(Uri.EscapeDataString));
+
+        Uri candidate = new(supabaseUri, $"/storage/v1/object/phone-bridge/{encodedPath}");
+        string expectedAbsolutePrefix = $"/storage/v1/object/phone-bridge/{normalizedPrefix}/";
+        if (!string.IsNullOrEmpty(candidate.Query) ||
+            !string.IsNullOrEmpty(candidate.Fragment) ||
+            !candidate.AbsolutePath.StartsWith(expectedAbsolutePrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        validatedUri = candidate;
+        return true;
+    }
+
     private async Task HandleCloudHandshakeObjectAsync(
         Uri supabaseUri,
         string publishableKey,
         string objectPath,
+        string expectedPrefix,
         string userJwt,
         long capturedGeneration,
         CancellationToken ct)
     {
+        string activeJwt = ResolveCurrentCloudJwt(userJwt);
+        if (!TryBuildValidatedStorageUri(supabaseUri, objectPath, expectedPrefix, out Uri downUri))
+        {
+            return;
+        }
+
         try
         {
-            Uri downUri = new(supabaseUri, $"/storage/v1/object/phone-bridge/{objectPath}");
             using var req = new HttpRequestMessage(HttpMethod.Get, downUri);
             req.Headers.TryAddWithoutValidation("apikey", publishableKey);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", activeJwt);
 
             using HttpResponseMessage resp = await _httpClient.SendAsync(req, ct).ConfigureAwait(false);
             if (resp.IsSuccessStatusCode)
@@ -150,12 +203,13 @@ public sealed partial class KestrelPhoneBridgeService
         }
         finally
         {
-            await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+            await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
         }
     }
 
     private async Task DownloadAndCommitCloudPhotoAsync(
         string objectPath,
+        string expectedPrefix,
         string userJwt,
         long capturedGeneration,
         CancellationToken ct)
@@ -163,14 +217,15 @@ public sealed partial class KestrelPhoneBridgeService
         Uri? supabaseUri = _authOptions.ResolveValidatedBaseUri();
         string publishableKey = _authOptions.SupabasePublishableKey ?? string.Empty;
         if (supabaseUri is null || string.IsNullOrWhiteSpace(publishableKey)) { return; }
+        if (!TryBuildValidatedStorageUri(supabaseUri, objectPath, expectedPrefix, out Uri downUri)) { return; }
         if (!_processedCloudObjects.TryAdd(objectPath, DateTimeOffset.UtcNow)) { return; }
 
+        string activeJwt = ResolveCurrentCloudJwt(userJwt);
         try
         {
-            Uri downUri = new(supabaseUri, $"/storage/v1/object/phone-bridge/{objectPath}");
             using var req = new HttpRequestMessage(HttpMethod.Get, downUri);
             req.Headers.TryAddWithoutValidation("apikey", publishableKey);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userJwt);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", activeJwt);
 
             using HttpResponseMessage resp = await _httpClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
@@ -181,7 +236,7 @@ public sealed partial class KestrelPhoneBridgeService
 
             if (resp.Content.Headers.ContentLength is long cl && cl > _options.MaxUploadBytes)
             {
-                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
                 return;
             }
 
@@ -189,7 +244,7 @@ public sealed partial class KestrelPhoneBridgeService
             (bool withinLimit, byte[]? bytes) = await ReadBoundedBytesAsync(bodyStream, _options.MaxUploadBytes, ct).ConfigureAwait(false);
             if (!withinLimit)
             {
-                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
                 return;
             }
 
@@ -201,13 +256,23 @@ public sealed partial class KestrelPhoneBridgeService
 
             if (!IsSupportedImageMagicBytes(bytes) || !TryDecodeImageBounds(bytes, out int widthPx, out int heightPx))
             {
-                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
                 return;
             }
 
             if (!GenerationMatches(capturedGeneration)) { return; }
 
-            AssetId assetId = _assetStore.RegisterAsset(bytes);
+            AssetId assetId;
+            try
+            {
+                assetId = _assetStore.RegisterAsset(bytes);
+            }
+            catch (InvalidDataException)
+            {
+                await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
+                return;
+            }
+
             DateTimeOffset now = DateTimeOffset.UtcNow;
             string? displayName = Path.GetFileNameWithoutExtension(objectPath);
 
@@ -222,7 +287,7 @@ public sealed partial class KestrelPhoneBridgeService
                 StatusChanged?.Invoke(updatedStatus);
             }
 
-            await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], userJwt).ConfigureAwait(false);
+            await TryDeleteCloudObjectsAsync(supabaseUri, publishableKey, [objectPath], activeJwt).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

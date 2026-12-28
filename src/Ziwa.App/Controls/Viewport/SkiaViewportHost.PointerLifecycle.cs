@@ -16,7 +16,7 @@ public sealed partial class SkiaViewportHost
         base.OnPointerPressed(e);
         Focus();
 
-        if (_typePointer is not null)
+        if (_typePointer is not null || _dragMode != DragMode.None || _isPendingRightPan)
         {
             e.Handled = true;
             return;
@@ -72,10 +72,30 @@ public sealed partial class SkiaViewportHost
             return;
         }
 
-        if (e.ClickCount >= 2 && TryHandleDoubleClickPress(page, xMm, yMm))
+        if (e.ClickCount >= 2)
         {
-            e.Handled = true;
-            return;
+            if (Session.ActiveCropNodeId is { } activeCropId)
+            {
+                SceneNode? hit = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
+                if (hit?.Id != activeCropId)
+                {
+                    Session.CommitCropMode();
+                }
+            }
+            else if (Session.ActiveCropSlotId is { } activeSlotId)
+            {
+                CollageSlot? doubleClickSlot = HitTestCollageSlot(page, xMm, yMm);
+                if (doubleClickSlot?.Id != activeSlotId)
+                {
+                    Session.CommitCropMode();
+                }
+            }
+
+            if (TryHandleDoubleClickPress(page, xMm, yMm))
+            {
+                e.Handled = true;
+                return;
+            }
         }
 
         if (TryBeginActiveCropPress(page, xMm, yMm, out bool cropCapture))

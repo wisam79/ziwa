@@ -14,6 +14,8 @@ public sealed partial class ScannerQuadCanvasControl
     {
         private readonly SKRect _destRect;
         private readonly SKImage? _sourceImage;
+        private readonly int _fullImageWidthPx;
+        private readonly int _fullImageHeightPx;
         private readonly IReadOnlyList<DetectedDocumentRegion> _regions;
         private readonly int _selectedIndex;
         private readonly int _draggedCornerIndex;
@@ -27,6 +29,8 @@ public sealed partial class ScannerQuadCanvasControl
             Rect bounds,
             SKRect destRect,
             SKImage? sourceImage,
+            int fullImageWidthPx,
+            int fullImageHeightPx,
             IReadOnlyList<DetectedDocumentRegion> regions,
             int selectedIndex,
             int draggedCornerIndex,
@@ -39,6 +43,8 @@ public sealed partial class ScannerQuadCanvasControl
             Bounds = bounds;
             _destRect = destRect;
             _sourceImage = sourceImage;
+            _fullImageWidthPx = fullImageWidthPx;
+            _fullImageHeightPx = fullImageHeightPx;
             _regions = regions;
             _selectedIndex = selectedIndex;
             _draggedCornerIndex = draggedCornerIndex;
@@ -85,10 +91,12 @@ public sealed partial class ScannerQuadCanvasControl
                     SKColor strokeColor = isSelected ? _accent : _secondary;
                     DocumentQuadPx q = _regions[r].Quad;
 
+                    int fullW = _fullImageWidthPx > 0 ? _fullImageWidthPx : _sourceImage.Width;
+                    int fullH = _fullImageHeightPx > 0 ? _fullImageHeightPx : _sourceImage.Height;
                     SKPoint[] pts = new SKPoint[4];
                     for (int c = 0; c < 4; c++)
                     {
-                        Point d = ImageToDip(q.GetCorner(c), _destRect, _sourceImage.Width, _sourceImage.Height);
+                        Point d = ImageToDip(q.GetCorner(c), _destRect, fullW, fullH);
                         pts[c] = new SKPoint((float)d.X, (float)d.Y);
                     }
 
@@ -157,10 +165,22 @@ public sealed partial class ScannerQuadCanvasControl
             PointPx prevCorner = quad.GetCorner((_draggedCornerIndex + 3) % 4);
             PointPx nextCorner = quad.GetCorner((_draggedCornerIndex + 1) % 4);
 
+            float fullW = _fullImageWidthPx > 0 ? _fullImageWidthPx : _sourceImage.Width;
+            float fullH = _fullImageHeightPx > 0 ? _fullImageHeightPx : _sourceImage.Height;
+            float scaleX = _sourceImage.Width / fullW;
+            float scaleY = _sourceImage.Height / fullH;
+
+            float previewCornerX = (float)corner.X * scaleX;
+            float previewCornerY = (float)corner.Y * scaleY;
+            float previewPrevX = (float)prevCorner.X * scaleX;
+            float previewPrevY = (float)prevCorner.Y * scaleY;
+            float previewNextX = (float)nextCorner.X * scaleX;
+            float previewNextY = (float)nextCorner.Y * scaleY;
+
             float imgPerDip = Math.Max(_sourceImage.Width / Math.Max(1f, _destRect.Width), _sourceImage.Height / Math.Max(1f, _destRect.Height));
             float sampleHalfSpanPx = (loupeRadius * imgPerDip) / zoomFactor;
 
-            var srcRect = SKRect.Create((float)corner.X - sampleHalfSpanPx, (float)corner.Y - sampleHalfSpanPx, sampleHalfSpanPx * 2f, sampleHalfSpanPx * 2f);
+            var srcRect = SKRect.Create(previewCornerX - sampleHalfSpanPx, previewCornerY - sampleHalfSpanPx, sampleHalfSpanPx * 2f, sampleHalfSpanPx * 2f);
             var dstRect = SKRect.Create(cx - loupeRadius, cy - loupeRadius, loupeRadius * 2f, loupeRadius * 2f);
 
             int save = canvas.Save();
@@ -177,8 +197,8 @@ public sealed partial class ScannerQuadCanvasControl
                 canvas.DrawImage(_sourceImage, srcRect, dstRect, imgPaint);
 
                 float pxToLoupeScale = loupeRadius / Math.Max(0.01f, sampleHalfSpanPx);
-                var prevPt = new SKPoint(cx + ((float)(prevCorner.X - corner.X) * pxToLoupeScale), cy + ((float)(prevCorner.Y - corner.Y) * pxToLoupeScale));
-                var nextPt = new SKPoint(cx + ((float)(nextCorner.X - corner.X) * pxToLoupeScale), cy + ((float)(nextCorner.Y - corner.Y) * pxToLoupeScale));
+                var prevPt = new SKPoint(cx + ((previewPrevX - previewCornerX) * pxToLoupeScale), cy + ((previewPrevY - previewCornerY) * pxToLoupeScale));
+                var nextPt = new SKPoint(cx + ((previewNextX - previewCornerX) * pxToLoupeScale), cy + ((previewNextY - previewCornerY) * pxToLoupeScale));
 
                 using var edgePaint = new SKPaint { Style = SKPaintStyle.Stroke, Color = _accent, StrokeWidth = 2.0f, IsAntialias = true };
                 canvas.DrawLine(prevPt, new SKPoint(cx, cy), edgePaint);

@@ -99,15 +99,10 @@ public static partial class FreeformSceneOperations
             group.BoundsMm.CenterY,
             group.RotationDeg);
 
-        return child with
-        {
-            BoundsMm = child.BoundsMm with
-            {
-                X = cx - (child.BoundsMm.Width * 0.5),
-                Y = cy - (child.BoundsMm.Height * 0.5),
-            },
-            RotationDeg = child.RotationDeg + group.RotationDeg,
-        };
+        double dx = cx - child.BoundsMm.CenterX;
+        double dy = cy - child.BoundsMm.CenterY;
+        SceneNode moved = TranslateNodeRecursive(child, dx, dy);
+        return moved with { RotationDeg = child.RotationDeg + group.RotationDeg };
     }
 
     private static SceneNode CloneNodeWithNewIds(SceneNode node, double offsetMm, bool isRoot)

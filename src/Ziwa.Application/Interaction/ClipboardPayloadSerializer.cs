@@ -31,10 +31,16 @@ public static class ClipboardPayloadSerializer
     public static bool TryDeserializeAndClone(
         string? rawPayload,
         out ImmutableArray<SceneNode> clonedNodes,
-        double offsetMm = 5.0)
+        double offsetMm = 5.0,
+        Func<AssetId, bool>? assetExists = null)
     {
         clonedNodes = [];
         if (string.IsNullOrWhiteSpace(rawPayload))
+        {
+            return false;
+        }
+
+        if (System.Text.Encoding.UTF8.GetByteCount(rawPayload) > Persistence.ProjectDocumentSerializer.MaxDocumentBytes)
         {
             return false;
         }
@@ -66,9 +72,35 @@ public static class ClipboardPayloadSerializer
             return false;
         }
 
+        if (assetExists is not null && !AllReferencedAssetsExist(envelope.Nodes, assetExists))
+        {
+            return false;
+        }
+
         clonedNodes = envelope.Nodes
             .Select(n => CloneWithFreshIds(n, offsetMm))
             .ToImmutableArray();
+        return true;
+    }
+
+    private static bool AllReferencedAssetsExist(ImmutableArray<SceneNode> nodes, Func<AssetId, bool> assetExists)
+    {
+        foreach (SceneNode node in nodes)
+        {
+            switch (node)
+            {
+                case ImageNode img when !assetExists(img.CurrentAssetId) || !assetExists(img.OriginalAssetId):
+                    return false;
+                case ShapeNode { Fill: ImageShapeFill imgFill }
+                    when !assetExists(imgFill.CurrentAssetId) || !assetExists(imgFill.OriginalAssetId):
+                    return false;
+                case SvgNode svg when !assetExists(svg.SvgAssetId):
+                    return false;
+                case GroupNode group when !AllReferencedAssetsExist(group.Children, assetExists):
+                    return false;
+            }
+        }
+
         return true;
     }
 

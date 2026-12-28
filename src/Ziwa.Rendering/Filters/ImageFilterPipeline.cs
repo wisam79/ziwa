@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using SkiaSharp;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Primitives;
+using Ziwa.Rendering.Assets;
 
 namespace Ziwa.Rendering.Filters;
 
@@ -21,9 +22,27 @@ public sealed class ImageFilterPipeline : IDisposable
         ColorFilter = colorFilter;
         ImageFilter = imageFilter;
         _ownsImage = ownsImage;
+        _refHandle = null;
+    }
+
+    internal ImageFilterPipeline(
+        RefCountedSkImage refHandle,
+        SKRect sourceRect,
+        SKFilterQuality filterQuality,
+        SKColorFilter? colorFilter,
+        SKImageFilter? imageFilter)
+    {
+        Image = refHandle.Image;
+        SourceRect = sourceRect;
+        FilterQuality = filterQuality;
+        ColorFilter = colorFilter;
+        ImageFilter = imageFilter;
+        _ownsImage = false;
+        _refHandle = refHandle;
     }
 
     private readonly bool _ownsImage;
+    private readonly RefCountedSkImage? _refHandle;
 
     public SKImage Image { get; }
     public SKRect SourceRect { get; }
@@ -46,12 +65,10 @@ public sealed class ImageFilterPipeline : IDisposable
 
         SKColorFilter? colorFilter = BuildCombinedColorFilter(filters);
         double effectiveDpi = Math.Max(72.0, dpi);
-        float dpiScale = (float)(effectiveDpi / 96.0);
-        SKImageFilter? blurFilter = filters.BlurPx > 0.001
-            ? SKImageFilter.CreateBlur(
-                (float)Math.Clamp(filters.BlurPx * dpiScale, 0.01, 200.0),
-                (float)Math.Clamp(filters.BlurPx * dpiScale, 0.01, 200.0))
-            : null;
+        // Convert CSS/design blur px (at 96 DPI) into physical millimeters so blur matches across zoom, preview, PDF, export, and print.
+        double blurSigmaMm = filters.BlurPx > 0.001
+            ? filters.BlurPx * (DomainMath.MmPerInch / 96.0)
+            : 0.0;
 
         bool needsPixelPass = filters.PixelateBlockSize > 1 ||
             filters.LuminanceThreshold is not null ||
@@ -59,12 +76,17 @@ public sealed class ImageFilterPipeline : IDisposable
             filters.ScanFilter != DocumentScanFilterKind.None;
         if (!needsPixelPass)
         {
+            SKImageFilter? mmBlurFilter = blurSigmaMm > 0.0
+                ? SKImageFilter.CreateBlur(
+                    (float)Math.Clamp(blurSigmaMm, 0.01, 50.0),
+                    (float)Math.Clamp(blurSigmaMm, 0.01, 50.0))
+                : null;
             return new ImageFilterPipeline(
                 sourceImage,
                 sourceCropRect,
                 defaultFilterQuality,
                 colorFilter,
-                blurFilter,
+                mmBlurFilter,
                 ownsImage: false);
         }
 
@@ -82,6 +104,12 @@ public sealed class ImageFilterPipeline : IDisposable
             workW = Math.Max(1, destPxW / effectiveBlock);
             workH = Math.Max(1, destPxH / effectiveBlock);
         }
+
+        SKImageFilter? blurFilter = blurSigmaMm > 0.0
+            ? SKImageFilter.CreateBlur(
+                (float)Math.Clamp(blurSigmaMm * (workW / Math.Max(0.1, destWidthMm)), 0.01, 200.0),
+                (float)Math.Clamp(blurSigmaMm * (workH / Math.Max(0.1, destHeightMm)), 0.01, 200.0))
+            : null;
 
         bool keepCrispPixels = filters.PixelateBlockSize > 1 ||
             filters.LuminanceThreshold is not null ||
@@ -101,17 +129,16 @@ public sealed class ImageFilterPipeline : IDisposable
                 workH,
                 filters);
 
-            if (previewCache.TryGet(cacheKey, out SKImage? cached) && cached is not null)
+            if (previewCache.TryAcquire(cacheKey, out RefCountedSkImage? cached) && cached is not null)
             {
                 colorFilter?.Dispose();
                 blurFilter?.Dispose();
                 return new ImageFilterPipeline(
                     cached,
-                    SKRect.Create(0f, 0f, cached.Width, cached.Height),
+                    SKRect.Create(0f, 0f, cached.Image.Width, cached.Image.Height),
                     outputQuality,
                     colorFilter: null,
-                    imageFilter: null,
-                    ownsImage: false);
+                    imageFilter: null);
             }
         }
 
@@ -153,14 +180,13 @@ public sealed class ImageFilterPipeline : IDisposable
         SKImage processed = SKImage.FromBitmap(workBitmap);
         if (isInteractive && previewCache is not null)
         {
-            SKImage cached = previewCache.Put(cacheKey, processed, out bool ownedByCache);
+            RefCountedSkImage cached = previewCache.PutAndAcquire(cacheKey, processed, out _);
             return new ImageFilterPipeline(
                 cached,
-                SKRect.Create(0f, 0f, cached.Width, cached.Height),
+                SKRect.Create(0f, 0f, cached.Image.Width, cached.Image.Height),
                 outputQuality,
                 colorFilter: null,
-                imageFilter: null,
-                ownsImage: !ownedByCache);
+                imageFilter: null);
         }
 
         return new ImageFilterPipeline(
@@ -344,123 +370,13 @@ public sealed class ImageFilterPipeline : IDisposable
     {
         ColorFilter?.Dispose();
         ImageFilter?.Dispose();
-        if (_ownsImage)
+        if (_refHandle is not null)
+        {
+            _refHandle.Release();
+        }
+        else if (_ownsImage)
         {
             Image.Dispose();
         }
     }
-}
-
-public readonly record struct FilteredPreviewKey(
-    uint SourceImageUniqueId,
-    int CropLeftTenth,
-    int CropTopTenth,
-    int CropWidthTenth,
-    int CropHeightTenth,
-    int WorkWidth,
-    int WorkHeight,
-    ImageFilterSpec Filters);
-
-public sealed class FilteredPreviewCache : IDisposable
-{
-    private readonly long _maxBytes;
-    private readonly int _maxEntries;
-    private readonly Lock _gate = new();
-    private readonly Dictionary<FilteredPreviewKey, LinkedListNode<CacheEntry>> _entries = new();
-    private readonly LinkedList<CacheEntry> _lru = new();
-    private long _currentBytes;
-    private bool _disposed;
-
-    public FilteredPreviewCache(long maxBytes = 24L * 1024L * 1024L, int maxEntries = 16)
-    {
-        _maxBytes = Math.Max(1024L * 1024L, maxBytes);
-        _maxEntries = Math.Max(2, maxEntries);
-    }
-
-    public bool TryGet(FilteredPreviewKey key, out SKImage? image)
-    {
-        lock (_gate)
-        {
-            if (_disposed || !_entries.TryGetValue(key, out LinkedListNode<CacheEntry>? node))
-            {
-                image = null;
-                return false;
-            }
-
-            _lru.Remove(node);
-            _lru.AddFirst(node);
-            image = node.Value.Image;
-            return true;
-        }
-    }
-
-    public SKImage Put(FilteredPreviewKey key, SKImage image) => Put(key, image, out _);
-
-    internal SKImage Put(FilteredPreviewKey key, SKImage image, out bool ownedByCache)
-    {
-        long estimatedBytes = Math.Max(1L, (long)image.Width * image.Height * 4L);
-        lock (_gate)
-        {
-            if (_disposed)
-            {
-                // The cache no longer accepts entries, so ownership stays with the caller.
-                ownedByCache = false;
-                return image;
-            }
-
-            if (_entries.TryGetValue(key, out LinkedListNode<CacheEntry>? existing))
-            {
-                image.Dispose();
-                _lru.Remove(existing);
-                _lru.AddFirst(existing);
-                ownedByCache = true;
-                return existing.Value.Image;
-            }
-
-            var node = new LinkedListNode<CacheEntry>(new CacheEntry(key, image, estimatedBytes));
-            _lru.AddFirst(node);
-            _entries[key] = node;
-            _currentBytes += estimatedBytes;
-
-            while ((_currentBytes > _maxBytes || _lru.Count > _maxEntries) && _lru.Count > 1)
-            {
-                LinkedListNode<CacheEntry>? oldest = _lru.Last;
-                if (oldest is null)
-                {
-                    break;
-                }
-
-                _lru.RemoveLast();
-                _entries.Remove(oldest.Value.Key);
-                _currentBytes -= oldest.Value.ByteSize;
-                oldest.Value.Image.Dispose();
-            }
-
-            ownedByCache = true;
-            return image;
-        }
-    }
-
-    public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            foreach (CacheEntry entry in _lru)
-            {
-                entry.Image.Dispose();
-            }
-
-            _lru.Clear();
-            _entries.Clear();
-            _currentBytes = 0;
-        }
-    }
-
-    private sealed record CacheEntry(FilteredPreviewKey Key, SKImage Image, long ByteSize);
 }

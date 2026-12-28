@@ -101,7 +101,8 @@ public static class TiledRasterRenderer
                         canvas,
                         page,
                         includeCropMarks,
-                        includeRegistrationMarks);
+                        includeRegistrationMarks,
+                        includeBleed);
                 }
             }
             finally

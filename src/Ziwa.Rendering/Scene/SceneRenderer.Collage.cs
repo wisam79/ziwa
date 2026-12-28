@@ -63,7 +63,13 @@ public sealed partial class SceneRenderer
                 if (!useContain && Math.Abs(fineRotationDeg) > 0.0001)
                 {
                     double rad = fineRotationDeg * Math.PI / 180.0;
-                    coverExpand = Math.Abs(Math.Cos(rad)) + Math.Abs(Math.Sin(rad));
+                    double cos = Math.Abs(Math.Cos(rad));
+                    double sin = Math.Abs(Math.Sin(rad));
+                    double safeW = Math.Max(0.001, logicalSlotW);
+                    double safeH = Math.Max(0.001, logicalSlotH);
+                    coverExpand = Math.Max(
+                        cos + (sin * safeH / safeW),
+                        cos + (sin * safeW / safeH));
                 }
 
                 double drawW = logicalSlotW * coverExpand;

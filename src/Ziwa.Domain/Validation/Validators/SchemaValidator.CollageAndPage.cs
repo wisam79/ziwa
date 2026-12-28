@@ -100,6 +100,25 @@ public static partial class SchemaValidator
             if (!Enum.IsDefined(layout.Spec.SizingMode)) { errors.Add($"{prefix}.Spec.SizingMode is unsupported."); }
             if (!Enum.IsDefined(layout.Spec.Alignment)) { errors.Add($"{prefix}.Spec.Alignment is unsupported."); }
             if (!Enum.IsDefined(layout.Spec.MixedOrientation)) { errors.Add($"{prefix}.Spec.MixedOrientation is unsupported."); }
+            if (layout.Spec.Rows < 1 || layout.Spec.Columns < 1 ||
+                layout.Spec.Rows > CollageCellLayoutEngine.MaxCustomCells ||
+                layout.Spec.Columns > CollageCellLayoutEngine.MaxCustomCells)
+            {
+                errors.Add($"{prefix}.Spec.Rows and Columns must be within [1, {CollageCellLayoutEngine.MaxCustomCells}].");
+            }
+
+            if (!IsFinitePositive(layout.Spec.CellWidthMm) || layout.Spec.CellWidthMm > MaxPageDimensionMm ||
+                !IsFinitePositive(layout.Spec.CellHeightMm) || layout.Spec.CellHeightMm > MaxPageDimensionMm)
+            {
+                errors.Add($"{prefix}.Spec cell dimensions must be finite within (0, {MaxPageDimensionMm}].");
+            }
+
+            if (!IsFiniteNonNegative(layout.Spec.GapXMm) || layout.Spec.GapXMm > MaxPageDimensionMm ||
+                !IsFiniteNonNegative(layout.Spec.GapYMm) || layout.Spec.GapYMm > MaxPageDimensionMm ||
+                !IsFiniteNonNegative(layout.Spec.MarginMm) || layout.Spec.MarginMm > MaxPageDimensionMm)
+            {
+                errors.Add($"{prefix}.Spec gaps and margin must be finite within [0, {MaxPageDimensionMm}].");
+            }
 
             if (!layout.Spec.MixedBands.IsDefaultOrEmpty)
             {
@@ -207,9 +226,33 @@ public static partial class SchemaValidator
                 errors.Add($"{slotPrefix}.Opacity must be finite within [0, 1].");
             }
 
+            if (slot.AssignedAssetId is { } assigned &&
+                (assigned.IsEmpty || assigned.Value.StartsWith("svg-", StringComparison.Ordinal)))
+            {
+                errors.Add($"{slotPrefix}.AssignedAssetId must identify a non-empty raster asset.");
+            }
+
+            if (slot.OriginalAssetId is { } original &&
+                (original.IsEmpty || original.Value.StartsWith("svg-", StringComparison.Ordinal)))
+            {
+                errors.Add($"{slotPrefix}.OriginalAssetId must identify a non-empty raster asset.");
+            }
+
             ValidateFilters(slot.Filters, $"{slotPrefix}.Filters", errors);
             ValidateStroke(slot.Border, $"{slotPrefix}.Border", errors);
             ValidateShadow(slot.Shadow, $"{slotPrefix}.Shadow", errors);
+        }
+
+        if (!layout.PendingAssets.IsDefaultOrEmpty)
+        {
+            for (int i = 0; i < layout.PendingAssets.Length; i++)
+            {
+                AssetId pending = layout.PendingAssets[i];
+                if (pending.IsEmpty || pending.Value.StartsWith("svg-", StringComparison.Ordinal))
+                {
+                    errors.Add($"{prefix}.PendingAssets[{i}] must identify a non-empty raster asset.");
+                }
+            }
         }
     }
 }

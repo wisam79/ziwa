@@ -239,13 +239,18 @@ public sealed class OfflineAiCoordinator : IDisposable
                 return new AiOperationOutcome(false, "لم يُكتشف وجه واضح في الصورة — يمكنك ضبط الكادر يدوياً");
             }
 
-            CropSpec framingCrop = IdPhotoFramingCatalog.ComputeFramingCrop(
+            CropSpec orientedFramingCrop = IdPhotoFramingCatalog.ComputeFramingCrop(
                 detection.ImageWidthPx,
                 detection.ImageHeightPx,
                 target.FrameWidthMm,
                 target.FrameHeightMm,
                 faceBox,
                 preset);
+            CropSpec framingCrop = IdPhotoFramingCatalog.InverseMapPanToSourceSpace(
+                orientedFramingCrop,
+                target.QuarterTurns,
+                target.FlipHorizontal,
+                target.FlipVertical);
 
             bool applied;
             if (target.SlotId is { } slotId)

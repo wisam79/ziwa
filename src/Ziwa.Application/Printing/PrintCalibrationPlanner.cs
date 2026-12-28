@@ -102,8 +102,8 @@ public static class PrintCalibrationPlanner
         double leftMm = baseLeftMm + offsetXMm;
         double topMm = baseTopMm + offsetYMm;
 
-        int effOffsetX = ticket.Borderless ? 0 : capabilities.PhysicalOffsetXPx;
-        int effOffsetY = ticket.Borderless ? 0 : capabilities.PhysicalOffsetYPx;
+        int effOffsetX = capabilities.PhysicalOffsetXPx;
+        int effOffsetY = capabilities.PhysicalOffsetYPx;
 
         int destDcLeftPx = (int)Math.Round(DomainMath.MmToPx(leftMm, capabilities.DpiX), MidpointRounding.AwayFromZero) - effOffsetX;
         int destDcTopPx = (int)Math.Round(DomainMath.MmToPx(topMm, capabilities.DpiY), MidpointRounding.AwayFromZero) - effOffsetY;

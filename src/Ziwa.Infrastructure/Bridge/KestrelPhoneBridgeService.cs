@@ -234,10 +234,6 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
             catch (ObjectDisposedException)
             {
             }
-            finally
-            {
-                cloudCtsToCancel.Dispose();
-            }
         }
 
         if (appToStop is not null)
@@ -329,6 +325,10 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
         {
             if (_webApp is null) { return; }
             capturedGeneration = Interlocked.Read(ref _generation);
+            if (snapshot is not null)
+            {
+                _cloudAccessToken = snapshot.AccessToken.Trim();
+            }
         }
 
         if (snapshot is null)

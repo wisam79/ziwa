@@ -58,7 +58,12 @@ public sealed partial class KestrelPhoneBridgeService
         {
             using var data = SKData.CreateCopy(bytes);
             using var codec = SKCodec.Create(data);
-            if (codec is not null && codec.Info.Width > 0 && codec.Info.Height > 0)
+            if (codec is not null &&
+                codec.Info.Width > 0 &&
+                codec.Info.Height > 0 &&
+                codec.Info.Width <= Ziwa.Rendering.Assets.AssetStore.MaxImageEdgePx &&
+                codec.Info.Height <= Ziwa.Rendering.Assets.AssetStore.MaxImageEdgePx &&
+                (long)codec.Info.Width * codec.Info.Height <= Ziwa.Rendering.Assets.AssetStore.MaxImagePixels)
             {
                 widthPx = codec.Info.Width;
                 heightPx = codec.Info.Height;
@@ -157,10 +162,21 @@ public sealed partial class KestrelPhoneBridgeService
         return client;
     }
 
-    private static ValueTask SendWebSocketTextAsync(WebSocket socket, string json, CancellationToken ct)
+    private static async ValueTask SendWebSocketTextAsync(WebSocket socket, SemaphoreSlim sendLock, string json, CancellationToken ct)
     {
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        return socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, endOfMessage: true, ct);
+        await sendLock.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (socket.State == WebSocketState.Open)
+            {
+                await socket.SendAsync(bytes.AsMemory(), WebSocketMessageType.Text, endOfMessage: true, ct).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            sendLock.Release();
+        }
     }
 
     private static byte[] LoadEmbeddedCameraPageHtml()

@@ -56,7 +56,7 @@ public sealed partial class OpenCvDocumentScanner : IDocumentScannerService, IDi
             int detW = Math.Max(32, (int)Math.Round(fullW * scale));
             int detH = Math.Max(32, (int)Math.Round(fullH * scale));
 
-            using SKBitmap detBitmap = scale < 0.999
+            using SKBitmap detBitmap = detW != fullW || detH != fullH
                 ? fullBitmap.Resize(new SKImageInfo(detW, detH, SKColorType.Rgba8888, SKAlphaType.Unpremul), SKFilterQuality.Medium)
                   ?? throw new InvalidOperationException("Failed to resize scan image for detection.")
                 : fullBitmap.Copy() ?? throw new InvalidOperationException("Failed to copy scan image.");
@@ -94,7 +94,20 @@ public sealed partial class OpenCvDocumentScanner : IDocumentScannerService, IDi
             NeuralDocumentDetection? neuralFull = null;
             if (_options.EnableNeuralDetector)
             {
-                NeuralDocumentDetection? neuralDet = _neuralDetector.DetectPrimaryDocument(detBitmap, cancellationToken);
+                NeuralDocumentDetection? neuralDet = null;
+                try
+                {
+                    neuralDet = _neuralDetector.DetectPrimaryDocument(detBitmap, cancellationToken);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch
+                {
+                    // Fall back to classical OpenCV vision if an external ONNX model fails at inference time.
+                }
+
                 if (neuralDet is not null)
                 {
                     neuralFull = neuralDet with { Quad = ScaleQuad(neuralDet.Quad, invScaleX, invScaleY, fullW, fullH) };

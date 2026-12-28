@@ -264,12 +264,12 @@ public sealed class Phase3MultiPageAndPreflightTests
         Assert.Equal(expectedDcTop, plan.DestDcTopPx);
         Assert.False(plan.ClipsAtHardwareMargins);
 
-        // Borderless removes offset compensation
+        // Borderless uses full sheet bounds while still subtracting driver physical DC origin offset
         PhysicalPrintCalibrationPlan borderlessPlan = PrintCalibrationPlanner.ComputeCalibrationPlan(
             cardPage,
             caps,
             ticket with { Borderless = true });
-        Assert.Equal(expectedDcLeft + 60, borderlessPlan.DestDcLeftPx);
+        Assert.Equal(expectedDcLeft, borderlessPlan.DestDcLeftPx);
         Assert.Equal(0.0, borderlessPlan.PrintableLeftMm);
 
         // Oversized design triggers hardware margin clip warning

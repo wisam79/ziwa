@@ -32,13 +32,37 @@ public sealed partial class SupabaseAuthClient
             }
 
             string deviceId = ComputeDeviceHash();
+            var activatePayload = new { p_key = trimmedKey, p_device_id = deviceId };
+            Uri activateUri = new(baseUri, "/rest/v1/rpc/activate_license");
             (HttpStatusCode status, byte[] respBytes) = await SendAuthJsonAsync(
                 HttpMethod.Post,
-                new Uri(baseUri, "/rest/v1/rpc/activate_license"),
-                new { p_key = trimmedKey, p_device_id = deviceId },
+                activateUri,
+                activatePayload,
                 bearerToken: local.AccessToken,
                 retryTransport: false,
                 cancellationToken);
+
+            if (status == HttpStatusCode.Unauthorized)
+            {
+                RefreshOutcome refreshOutcome = await RefreshAccessTokenLockedAsync(baseUri, local, generationSnapshot, cancellationToken);
+                if (refreshOutcome.Status is RefreshStatus.Succeeded or RefreshStatus.AdoptedConcurrentRotation &&
+                    refreshOutcome.UpdatedSession is not null)
+                {
+                    local = refreshOutcome.UpdatedSession;
+                    (status, respBytes) = await SendAuthJsonAsync(
+                        HttpMethod.Post,
+                        activateUri,
+                        activatePayload,
+                        bearerToken: local.AccessToken,
+                        retryTransport: false,
+                        cancellationToken);
+                }
+                else if (refreshOutcome.Status == RefreshStatus.InvalidOrRevoked)
+                {
+                    await ClearSessionStateLockedAsync(cancellationToken);
+                    throw new AuthException(AuthErrorCode.SessionExpired, "انتهت صلاحية الجلسة — يرجى تسجيل الدخول مجدداً");
+                }
+            }
 
             if (status != HttpStatusCode.OK)
             {
@@ -84,25 +108,35 @@ public sealed partial class SupabaseAuthClient
             PersistedAuthSession? local = await _localStore.LoadAsync(cancellationToken);
             if (local is null || string.IsNullOrWhiteSpace(local.AccessToken) || !local.Profile.IsAuthenticated)
             {
+                if (Interlocked.Read(ref _transitionGeneration) != generationSnapshot)
+                {
+                    throw new AuthException(AuthErrorCode.SessionTransitionStale, "تم تغيير حالة الجلسة أثناء المزامنة");
+                }
+
                 SetProfileAndCloudSession(UserAccountProfile.Anonymous, accessToken: null);
                 return _currentProfile;
             }
 
             DateTimeOffset nowUtc = _clock();
             UserAccountProfile locallyChecked = ApplyLocalExpiryCheck(local.Profile, nowUtc);
-            if (!Equals(locallyChecked, local.Profile))
-            {
-                PersistedAuthSession expiredLocal = local with { Profile = locallyChecked };
-                await _localStore.SaveAsync(expiredLocal, cancellationToken);
-                SetProfileAndCloudSession(locallyChecked, expiredLocal.AccessToken);
-                return locallyChecked;
-            }
+            bool locallyExpired = !Equals(locallyChecked, local.Profile);
+            PersistedAuthSession fallbackSession = locallyExpired ? local with { Profile = locallyChecked } : local;
 
             Uri? baseUri = _options.ResolveValidatedBaseUri();
             if (baseUri is null)
             {
-                SetProfileAndCloudSession(local.Profile, local.AccessToken);
-                return local.Profile;
+                if (Interlocked.Read(ref _transitionGeneration) != generationSnapshot)
+                {
+                    throw new AuthException(AuthErrorCode.SessionTransitionStale, "تم تغيير حالة الجلسة أثناء المزامنة");
+                }
+
+                if (locallyExpired)
+                {
+                    await _localStore.SaveAsync(fallbackSession, cancellationToken);
+                }
+
+                SetProfileAndCloudSession(fallbackSession.Profile, fallbackSession.AccessToken);
+                return fallbackSession.Profile;
             }
 
             (ProfileFetchOutcome fetchOutcome, SupabaseProfileDto? profileDto) = await TryFetchProfileOnceAsync(
@@ -118,6 +152,7 @@ public sealed partial class SupabaseAuthClient
                     refreshOutcome.UpdatedSession is not null)
                 {
                     local = refreshOutcome.UpdatedSession;
+                    fallbackSession = locallyExpired ? local with { Profile = locallyChecked } : local;
                     (fetchOutcome, profileDto) = await TryFetchProfileOnceAsync(baseUri, local.AccessToken, local.Profile.UserId, cancellationToken);
                 }
                 else if (refreshOutcome.Status == RefreshStatus.InvalidOrRevoked)
@@ -127,8 +162,18 @@ public sealed partial class SupabaseAuthClient
                 }
                 else
                 {
-                    SetProfileAndCloudSession(local.Profile, local.AccessToken);
-                    return local.Profile;
+                    if (Interlocked.Read(ref _transitionGeneration) != generationSnapshot)
+                    {
+                        throw new AuthException(AuthErrorCode.SessionTransitionStale, "تم تغيير حالة الجلسة أثناء المزامنة");
+                    }
+
+                    if (locallyExpired)
+                    {
+                        await _localStore.SaveAsync(fallbackSession, cancellationToken);
+                    }
+
+                    SetProfileAndCloudSession(fallbackSession.Profile, fallbackSession.AccessToken);
+                    return fallbackSession.Profile;
                 }
             }
 
@@ -139,8 +184,13 @@ public sealed partial class SupabaseAuthClient
 
             if (fetchOutcome != ProfileFetchOutcome.Succeeded || profileDto is null)
             {
-                SetProfileAndCloudSession(local.Profile, local.AccessToken);
-                return local.Profile;
+                if (locallyExpired)
+                {
+                    await _localStore.SaveAsync(fallbackSession, cancellationToken);
+                }
+
+                SetProfileAndCloudSession(fallbackSession.Profile, fallbackSession.AccessToken);
+                return fallbackSession.Profile;
             }
 
             UserAccountProfile syncedProfile = local.Profile with

@@ -32,12 +32,22 @@ public sealed partial class DocumentSession
     {
         if (InteractionPreview is null)
         {
+            if (ActiveCropNodeId is not null || ActiveCropSlotId is not null)
+            {
+                ActiveCropNodeId = null;
+                ActiveCropSlotId = null;
+                SessionChanged?.Invoke();
+            }
+
             return false;
         }
 
         ZiwaDocument after = InteractionPreview;
         ZiwaDocument before = CommittedDocument;
+        ValidateOrThrow(after);
         InteractionPreview = null;
+        ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         string description = _pendingInteractionDescription ?? "تعديل تفاعلي";
         _pendingInteractionDescription = null;
 
@@ -57,12 +67,14 @@ public sealed partial class DocumentSession
 
     public void CancelInteraction()
     {
-        if (InteractionPreview is null)
+        if (InteractionPreview is null && ActiveCropNodeId is null && ActiveCropSlotId is null)
         {
             return;
         }
 
         InteractionPreview = null;
+        ActiveCropNodeId = null;
+        ActiveCropSlotId = null;
         _pendingInteractionDescription = null;
         SessionChanged?.Invoke();
     }

@@ -14,18 +14,31 @@ public sealed record AssetMetadata(AssetId Id, int WidthPx, int HeightPx, SKEnco
 public readonly struct AssetImageLease : IDisposable
 {
     private readonly bool _ownsDisposal;
+    private readonly RefCountedSkImage? _refHandle;
 
     public AssetImageLease(SKImage? image, bool ownsDisposal)
     {
         Image = image;
         _ownsDisposal = ownsDisposal;
+        _refHandle = null;
+    }
+
+    internal AssetImageLease(RefCountedSkImage refHandle)
+    {
+        Image = refHandle.Image;
+        _ownsDisposal = false;
+        _refHandle = refHandle;
     }
 
     public SKImage? Image { get; }
 
     public void Dispose()
     {
-        if (_ownsDisposal)
+        if (_refHandle is not null)
+        {
+            _refHandle.Release();
+        }
+        else if (_ownsDisposal)
         {
             Image?.Dispose();
         }
@@ -201,14 +214,14 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
 
         if (qualityMode == RenderQualityMode.InteractivePreview)
         {
-            if (_previewCache.TryGet(assetId, out SKImage? cached) && cached is not null)
+            if (_previewCache.TryAcquire(assetId, out RefCountedSkImage? cached) && cached is not null)
             {
-                return new AssetImageLease(cached, ownsDisposal: false);
+                return new AssetImageLease(cached);
             }
 
             SKImage decodedPreview = DecodeNormalized(stored.EncodedBytes, MaxPreviewEdgePx);
-            SKImage cachedInstance = _previewCache.Put(assetId, decodedPreview);
-            return new AssetImageLease(cachedInstance, ownsDisposal: false);
+            RefCountedSkImage cachedInstance = _previewCache.PutAndAcquire(assetId, decodedPreview);
+            return new AssetImageLease(cachedInstance);
         }
 
         SKImage fullRes = DecodeNormalized(stored.EncodedBytes, maxEdgePx: null);

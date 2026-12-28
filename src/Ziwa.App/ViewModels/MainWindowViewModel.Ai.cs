@@ -26,6 +26,7 @@ public sealed partial class MainWindowViewModel
     private SKBitmap? _maskEditorCutoutBitmap;
 
     [ObservableProperty] private bool _isMaskEditorOpen;
+    [ObservableProperty] private int _maskEditorRevision;
     [ObservableProperty] private string _maskEditorTargetTitle = string.Empty;
     [ObservableProperty] private MaskBrushMode _selectedMaskBrushMode = MaskBrushMode.Erase;
     [ObservableProperty] private MaskPreviewMode _selectedMaskPreviewMode = MaskPreviewMode.AfterCheckerboard;

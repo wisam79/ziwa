@@ -73,14 +73,14 @@ public static partial class SchemaValidator
 
     private static void ValidateImageNode(ImageNode image, string prefix, ImmutableArray<string>.Builder errors)
     {
-        if (image.CurrentAssetId.IsEmpty)
+        if (image.CurrentAssetId.IsEmpty || image.CurrentAssetId.Value.StartsWith("svg-", StringComparison.Ordinal))
         {
-            errors.Add($"{prefix}.CurrentAssetId cannot be empty.");
+            errors.Add($"{prefix}.CurrentAssetId must identify a non-empty raster asset.");
         }
 
-        if (image.OriginalAssetId.IsEmpty)
+        if (image.OriginalAssetId.IsEmpty || image.OriginalAssetId.Value.StartsWith("svg-", StringComparison.Ordinal))
         {
-            errors.Add($"{prefix}.OriginalAssetId cannot be empty.");
+            errors.Add($"{prefix}.OriginalAssetId must identify a non-empty raster asset.");
         }
 
         if (!Enum.IsDefined(image.Mask)) { errors.Add($"{prefix}.Mask is unsupported."); }
@@ -111,14 +111,14 @@ public static partial class SchemaValidator
                     errors.Add($"{prefix}.Fill.AngleDeg must be finite.");
                     break;
                 case ImageShapeFill imgFill:
-                    if (imgFill.CurrentAssetId.IsEmpty)
+                    if (imgFill.CurrentAssetId.IsEmpty || imgFill.CurrentAssetId.Value.StartsWith("svg-", StringComparison.Ordinal))
                     {
-                        errors.Add($"{prefix}.Fill.CurrentAssetId cannot be empty.");
+                        errors.Add($"{prefix}.Fill.CurrentAssetId must identify a non-empty raster asset.");
                     }
 
-                    if (imgFill.OriginalAssetId.IsEmpty)
+                    if (imgFill.OriginalAssetId.IsEmpty || imgFill.OriginalAssetId.Value.StartsWith("svg-", StringComparison.Ordinal))
                     {
-                        errors.Add($"{prefix}.Fill.OriginalAssetId cannot be empty.");
+                        errors.Add($"{prefix}.Fill.OriginalAssetId must identify a non-empty raster asset.");
                     }
 
                     ValidateCrop(imgFill.Crop, $"{prefix}.Fill.Crop", errors);
@@ -217,9 +217,9 @@ public static partial class SchemaValidator
 
     private static void ValidateSvgNode(SvgNode svg, string prefix, ImmutableArray<string>.Builder errors)
     {
-        if (svg.SvgAssetId.IsEmpty)
+        if (svg.SvgAssetId.IsEmpty || !svg.SvgAssetId.Value.StartsWith("svg-", StringComparison.Ordinal))
         {
-            errors.Add($"{prefix}.SvgAssetId cannot be empty.");
+            errors.Add($"{prefix}.SvgAssetId must identify a valid vector asset.");
         }
 
         ValidateShadow(svg.Shadow, $"{prefix}.Shadow", errors);
