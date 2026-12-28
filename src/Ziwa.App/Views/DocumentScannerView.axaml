@@ -6,8 +6,7 @@
              x:Class="Ziwa.App.Views.DocumentScannerView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <controls:StudioDialogShell Title="ماسح المستندات والبطاقات"
-                              Subtitle="اسحب زوايا الإطار لتطابق حواف المستند."
+  <controls:StudioDialogShell Title="ماسح المستندات"
                               CloseCommand="{Binding CloseDocumentScannerCommand}"
                               IsCloseEnabled="{Binding IsScannerToolsEnabled}"
                               CloseToolTip="إغلاق نافذة الماسح الضوئي (Esc)"
@@ -21,7 +20,7 @@
               Classes="studioSubtle"
               IsEnabled="{Binding IsScannerToolsEnabled}"
               Command="{Binding LoadScannerImageFromFileCommand}"
-              Content="فتح صورة أخرى…"
+              Content="فتح صورة…"
               ToolTip.Tip="اختيار صورة ممسوحة من الجهاز"
               AutomationProperties.Name="فتح صورة أخرى في الماسح" />
     </controls:StudioDialogShell.HeaderExtraContent>
@@ -37,13 +36,13 @@
         <Button x:Name="SplitCardHorizontalButton"
                 Classes="studioSubtle"
                 Command="{Binding SplitScanCardHorizontalCommand}"
-                Content="تقسيم (أعلى / أسفل)"
+                Content="تقسيم أفقي"
                 ToolTip.Tip="تقسيم الإطار المحدد أفقياً إلى بطاقتي وجه وظهر"
                 AutomationProperties.Name="تقسيم بطاقة أفقياً" />
         <Button x:Name="SplitCardVerticalButton"
                 Classes="studioSubtle"
                 Command="{Binding SplitScanCardVerticalCommand}"
-                Content="تقسيم (يمين / يسار)"
+                Content="تقسيم عمودي"
                 ToolTip.Tip="تقسيم الإطار المحدد عمودياً إلى بطاقتين متجاورتين"
                 AutomationProperties.Name="تقسيم بطاقة عمودياً" />
         <Border Classes="workspaceDivider" VerticalAlignment="Center" />
@@ -82,7 +81,7 @@
         <Button x:Name="ApplyScanFilterAllButton"
                 Classes="studioSubtle"
                 Command="{Binding ApplyScanFilterToAllRegionsCommand}"
-                Content="تطبيق على الكل"
+                Content="للكل"
                 ToolTip.Tip="تطبيق الفلتر المختار على جميع الإطارات المكتشفة"
                 AutomationProperties.Name="تعميم فلتر المستند" />
       </WrapPanel>
@@ -128,7 +127,7 @@
 
         <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="6">
           <TextBlock Grid.Row="0"
-                     Text="معاينة المستند"
+                     Text="المعاينة"
                      FontSize="13"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
@@ -162,7 +161,7 @@
             <Button x:Name="CancelScannerOperationButton"
                     Classes="studioDestructive"
                     Command="{Binding CancelScannerOperationCommand}"
-                    Content="إلغاء المعالجة"
+                    Content="إلغاء"
                     ToolTip.Tip="إلغاء معالجة الماسح الضوئي فوراً"
                     AutomationProperties.Name="إلغاء معالجة الماسح" />
           </StackPanel>
@@ -171,18 +170,18 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsScannerToolsEnabled}">
           <CheckBox x:Name="InsertAllRegionsCheckBox"
                     IsChecked="{Binding InsertAllScannedRegions}"
-                    Content="إدراج كل الإطارات"
+                    Content="الكل"
                     VerticalAlignment="Center" />
           <Button x:Name="InsertScannedToCollageButton"
                   Classes="studioSubtle"
                   Command="{Binding InsertScannedToCollageCommand}"
-                  Content="إدراج في خانات الكولاج"
+                  Content="للكولاج"
                   ToolTip.Tip="استعدال البطاقات وإدراجها في خانات الكولاج بخطوة تراجع واحدة"
                   AutomationProperties.Name="إدراج المستندات في الكولاج" />
           <Button x:Name="InsertScannedToFreeformButton"
                   Classes="studioPrimary"
                   Command="{Binding InsertScannedToFreeformCommand}"
-                  Content="إدراج في الورقة الحرة"
+                  Content="للورقة"
                   ToolTip.Tip="استعدال المستندات وإدراجها في الورقة الحرة بخطوة تراجع واحدة"
                   AutomationProperties.Name="إدراج المستندات في الورقة الحرة" />
         </StackPanel>

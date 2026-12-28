@@ -5,7 +5,7 @@
              x:Class="Ziwa.App.Views.AccountLicenseView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <controls:StudioDialogShell Title="الحساب، الاشتراك، والحصة السحابية"
+  <controls:StudioDialogShell Title="الحساب والترخيص"
                               CloseCommand="{Binding CloseAccountDialogCommand}"
                               IsCloseEnabled="{Binding IsAccountIdle}"
                               CloseToolTip="إغلاق نافذة الحساب والترخيص (Esc)"
@@ -83,7 +83,7 @@
 
           <!-- تفعيل مفتاح ترخيص -->
           <StackPanel Spacing="6">
-            <TextBlock Text="تفعيل مفتاح ترخيص"
+            <TextBlock Text="مفتاح الترخيص"
                        FontSize="12"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
@@ -100,7 +100,7 @@
                       IsEnabled="{Binding IsAccountIdle}"
                       ToolTip.Tip="تفعيل مفتاح الترخيص وتمديد الاشتراك عبر Supabase"
                       AutomationProperties.Name="تفعيل مفتاح الترخيص"
-                      Content="تفعيل المفتاح" />
+                      Content="تفعيل" />
             </Grid>
           </StackPanel>
 
@@ -111,13 +111,13 @@
                     IsEnabled="{Binding IsAccountIdle}"
                     ToolTip.Tip="مزامنة حالة الاشتراك والحصة والجلسة النشطة"
                     AutomationProperties.Name="مزامنة الحساب"
-                    Content="مزامنة الحالة" />
+                    Content="مزامنة" />
             <Button x:Name="LogoutAccountButton"
                     Classes="studioDestructive"
                     Command="{Binding LogoutAccountCommand}"
                     ToolTip.Tip="تسجيل الخروج وتصفير الجلسة المحلية والحصة"
                     AutomationProperties.Name="تسجيل الخروج"
-                    Content="تسجيل الخروج" />
+                    Content="خروج" />
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>
@@ -184,19 +184,19 @@
                       IsEnabled="{Binding IsAccountIdle}"
                       ToolTip.Tip="تسجيل الدخول باستخدام Supabase Auth"
                       AutomationProperties.Name="تسجيل الدخول بالبريد"
-                      Content="تسجيل الدخول" />
+                      Content="دخول" />
               <Button x:Name="GoogleOAuthButton"
                       Classes="studioSubtle"
                       Command="{Binding LoginWithGoogleCommand}"
                       IsEnabled="{Binding IsAccountIdle}"
                       ToolTip.Tip="تسجيل الدخول عبر حساب Google باستخدام Loopback OAuth الآمن"
                       AutomationProperties.Name="الدخول عبر Google"
-                      Content="الدخول عبر Google" />
+                      Content="Google" />
             </StackPanel>
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding IsRegisterFlowMode}">
-            <TextBlock Text="كلمة المرور (8 أحرف على الأقل تتضمن حروفاً وأرقاماً)" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <TextBlock Text="كلمة المرور (8+ أحرف وأرقام)" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             <TextBox x:Name="RegisterPasswordTextBox" PasswordChar="●" Text="{Binding AccountPasswordInput}" Watermark="كلمة مرور قوية" />
             <Button x:Name="SubmitRegisterButton"
                     Classes="studioPrimary"
@@ -204,7 +204,7 @@
                     IsEnabled="{Binding IsAccountIdle}"
                     ToolTip.Tip="إنشاء حساب جديد وإرسال رمز التفعيل"
                     AutomationProperties.Name="إنشاء حساب جديد"
-                    Content="إنشاء الحساب" />
+                    Content="إنشاء" />
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding IsVerifyOtpFlowMode}">
@@ -217,7 +217,7 @@
                       IsEnabled="{Binding IsAccountIdle}"
                       ToolTip.Tip="تأكيد الحساب برمز التحقق"
                       AutomationProperties.Name="تأكيد رمز OTP"
-                      Content="تأكيد الرمز" />
+                      Content="تأكيد" />
               <Button x:Name="ResendOtpButton"
                       Classes="studioSubtle"
                       Command="{Binding ResendOtpCommand}"
@@ -235,7 +235,7 @@
                     IsEnabled="{Binding IsAccountIdle}"
                     ToolTip.Tip="إرسال رمز الاستعادة إلى البريد الإلكتروني"
                     AutomationProperties.Name="طلب رمز استعادة كلمة المرور"
-                    Content="إرسال رمز الاستعادة" />
+                    Content="إرسال الرمز" />
             <TextBlock Text="رمز الاستعادة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             <TextBox x:Name="RecoveryOtpTextBox" FlowDirection="LeftToRight" Text="{Binding AccountOtpInput}" Watermark="رمز الاستعادة" />
             <TextBlock Text="كلمة المرور الجديدة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
@@ -246,7 +246,7 @@
                     IsEnabled="{Binding IsAccountIdle}"
                     ToolTip.Tip="تأكيد رمز الاستعادة وتعيين كلمة المرور الجديدة"
                     AutomationProperties.Name="تحديث كلمة المرور"
-                    Content="تعيين كلمة المرور الجديدة" />
+                    Content="تحديث كلمة المرور" />
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>

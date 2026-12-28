@@ -14,7 +14,7 @@
                               DialogMaxHeight="740">
     <StackPanel Spacing="12">
       <!-- البدء السريع من قالب -->
-      <controls:StudioCard Header="مشروع جديد من قالب" IsEnabled="{Binding IsProjectEditable}">
+      <controls:StudioCard Header="قالب جديد" IsEnabled="{Binding IsProjectEditable}">
         <UniformGrid Columns="4" ColumnSpacing="8" Classes.presetsOpen="{Binding IsProjectLibraryOpen}">
           <UniformGrid.Styles>
             <!-- Button hotkeys register on the window; release them when the library closes. -->
@@ -82,7 +82,7 @@
         </UniformGrid>
       </controls:StudioCard>
 
-      <controls:StudioCard Header="عمل قابل للتعافي بعد إغلاق غير طبيعي"
+      <controls:StudioCard Header="ملفات التعافي"
                            IsVisible="{Binding HasRecoveries}"
                            AccentKind="Warning">
         <StackPanel Spacing="8">
@@ -97,22 +97,35 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
-            <Button Classes="studioPrimary" Content="استعادة العمل" Command="{Binding RestoreSelectedRecoveryCommand}"
+            <Button Classes="studioPrimary" Content="استعادة" Command="{Binding RestoreSelectedRecoveryCommand}"
                     ToolTip.Tip="استعادة اللقطة دون استبدال ملف المشروع الأصلي" AutomationProperties.Name="استعادة العمل" />
-            <Button Classes="studioDestructive" Content="تجاهل لقطة التعافي…" Command="{Binding AskDiscardRecoveryCommand}"
+            <Button Classes="studioDestructive" Content="تجاهل…" Command="{Binding AskDiscardRecoveryCommand}"
                     ToolTip.Tip="طلب حذف لقطة التعافي المختارة بعد التأكيد" AutomationProperties.Name="طلب تجاهل لقطة التعافي" />
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>
 
-      <Grid ColumnDefinitions="*,250" ColumnSpacing="10">
+      <Grid ColumnDefinitions="*,300" ColumnSpacing="10">
         <TextBlock Grid.Column="0" Text="{Binding ProjectLibraryCountText}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        <TextBox x:Name="ProjectLibrarySearchBox"
-                 Grid.Column="1"
-                 Text="{Binding ProjectLibrarySearchQuery}"
-                 Watermark="ابحث باسم المشروع أو المسار..."
-                 ToolTip.Tip="تصفية قائمة المشاريع المحفوظة"
-                 AutomationProperties.Name="بحث في مكتبة المشاريع" />
+        <Border Grid.Column="1" Classes="searchWell">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+            <PathIcon Grid.Column="0"
+                      Data="{StaticResource IconSearch}"
+                      Width="14"
+                      Height="14"
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                      IsHitTestVisible="False" />
+            <TextBox x:Name="ProjectLibrarySearchBox"
+                     Grid.Column="1"
+                     Classes="chromeless"
+                     Padding="2,5"
+                     Text="{Binding ProjectLibrarySearchQuery}"
+                     Watermark="بحث…"
+                     ToolTip.Tip="تصفية قائمة المشاريع المحفوظة"
+                     AutomationProperties.Name="بحث في مكتبة المشاريع" />
+          </Grid>
+        </Border>
       </Grid>
 
       <Grid>
@@ -140,21 +153,41 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
-        <TextBlock IsVisible="{Binding HasNoFilteredProjects}"
-                   Text="لا توجد مشاريع مطابقة أو محفوظة بعد — اختر قالباً للبدء أو افتح ملف .ziwa"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center"
-                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <StackPanel IsVisible="{Binding HasNoFilteredProjects}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8"
+                    Margin="16">
+          <Border Width="40" Height="40"
+                  CornerRadius="{StaticResource PillCornerRadius}"
+                  Background="{DynamicResource ZiwaSubtleFillBrush}"
+                  BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                  BorderThickness="{StaticResource HairlineBorderThickness}"
+                  HorizontalAlignment="Center">
+            <PathIcon Data="{StaticResource IconFolder}"
+                      Width="18"
+                      Height="18"
+                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      IsHitTestVisible="False" />
+          </Border>
+          <TextBlock Text="لا توجد مشاريع"
+                     FontSize="12"
+                     TextWrapping="Wrap"
+                     TextAlignment="Center"
+                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        </StackPanel>
       </Grid>
 
       <controls:StudioCard IsVisible="{Binding IsRecoveryDiscardConfirmationOpen}" AccentKind="Destructive">
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding RecoveryDiscardTitle}" FontWeight="SemiBold" />
-          <TextBlock Text="سيُحذف ملف التعافي المختار نهائياً. هذا لا يحذف ملف المشروع المحفوظ." TextWrapping="Wrap" />
+          <TextBlock Text="سيُحذف ملف التعافي فقط دون المساس بالمشروع المحفوظ." TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
-            <Button Classes="studioDestructive" Content="حذف لقطة التعافي نهائياً" Command="{Binding ConfirmDiscardRecoveryCommand}"
+            <Button Classes="studioDestructive" Content="حذف نهائي" Command="{Binding ConfirmDiscardRecoveryCommand}"
                     ToolTip.Tip="تأكيد حذف لقطة التعافي المختارة" AutomationProperties.Name="تأكيد حذف لقطة التعافي نهائياً" />
-            <Button Classes="studioSubtle" Content="إلغاء الحذف" Command="{Binding CancelDiscardRecoveryCommand}"
+            <Button Classes="studioSubtle" Content="إلغاء" Command="{Binding CancelDiscardRecoveryCommand}"
                     ToolTip.Tip="الاحتفاظ بلقطة التعافي" AutomationProperties.Name="إلغاء حذف لقطة التعافي" />
           </StackPanel>
         </StackPanel>
@@ -163,33 +196,37 @@
 
     <controls:StudioDialogShell.FooterContent>
       <StackPanel Spacing="8">
-        <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8" IsEnabled="{Binding IsProjectEditable}">
-          <Button x:Name="OpenSelectedProjectButton"
-                  Classes="studioPrimary"
-                  Content="فتح المشروع المحدد"
-                  Command="{Binding OpenSelectedProjectCommand}"
-                  IsEnabled="{Binding HasSelectedProject}"
-                  ToolTip.Tip="فتح المشروع المحدد مع حماية العمل غير المحفوظ"
-                  AutomationProperties.Name="فتح المشروع المحدد" />
-          <Button x:Name="RemoveSelectedProjectButton"
-                  Classes="studioSubtle"
-                  Content="إزالة من القائمة"
-                  Command="{Binding RemoveSelectedProjectFromLibraryCommand}"
-                  IsEnabled="{Binding HasSelectedProject}"
-                  ToolTip.Tip="إزالة المرجع من فهرس المكتبة دون حذف الملف من القرص"
-                  AutomationProperties.Name="إزالة المشروع من القائمة" />
-          <Button Classes="studioSubtle" Content="فتح ملف آخر…" Command="{Binding OpenProjectCommand}"
-                  ToolTip.Tip="اختيار ملف .ziwa" AutomationProperties.Name="فتح ملف مشروع آخر" />
-          <Button Classes="studioSubtle" Content="تصدير نسخة احتياطية…" Command="{Binding ExportLibraryBackupCommand}"
-                  ToolTip.Tip="نسخ المكتبة ومشاريعها إلى حزمة احتياطية" AutomationProperties.Name="تصدير نسخة احتياطية" />
-          <Button Classes="studioSubtle" Content="استيراد نسخة احتياطية…" Command="{Binding ImportLibraryBackupCommand}"
-                  ToolTip.Tip="استيراد مشاريع إلى مجلد مستقل دون استبدال الموجود" AutomationProperties.Name="استيراد نسخة احتياطية" />
-        </WrapPanel>
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" IsEnabled="{Binding IsProjectEditable}">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+            <Button x:Name="OpenSelectedProjectButton"
+                    Classes="studioPrimary"
+                    Content="فتح"
+                    Command="{Binding OpenSelectedProjectCommand}"
+                    IsEnabled="{Binding HasSelectedProject}"
+                    ToolTip.Tip="فتح المشروع المحدد مع حماية العمل غير المحفوظ"
+                    AutomationProperties.Name="فتح المشروع المحدد" />
+            <Button x:Name="RemoveSelectedProjectButton"
+                    Classes="studioSubtle"
+                    Content="إزالة"
+                    Command="{Binding RemoveSelectedProjectFromLibraryCommand}"
+                    IsEnabled="{Binding HasSelectedProject}"
+                    ToolTip.Tip="إزالة المرجع من فهرس المكتبة دون حذف الملف من القرص"
+                    AutomationProperties.Name="إزالة المشروع من القائمة" />
+          </StackPanel>
+          <WrapPanel Grid.Column="2" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+            <Button Classes="studioSubtle" Content="فتح ملف…" Command="{Binding OpenProjectCommand}"
+                    ToolTip.Tip="اختيار ملف &#x200E;.ziwa&#x200E;" AutomationProperties.Name="فتح ملف مشروع آخر" />
+            <Button Classes="studioSubtle" Content="تصدير…" Command="{Binding ExportLibraryBackupCommand}"
+                    ToolTip.Tip="نسخ المكتبة ومشاريعها إلى حزمة احتياطية" AutomationProperties.Name="تصدير نسخة احتياطية" />
+            <Button Classes="studioSubtle" Content="استيراد…" Command="{Binding ImportLibraryBackupCommand}"
+                    ToolTip.Tip="استيراد مشاريع إلى مجلد مستقل دون استبدال الموجود" AutomationProperties.Name="استيراد نسخة احتياطية" />
+          </WrapPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsProjectBusy}">
           <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" TextWrapping="Wrap" VerticalAlignment="Center"
                      FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <Button Grid.Column="1" Classes="studioDestructive" IsVisible="{Binding IsProjectBusy}" Command="{Binding CancelProjectOperationCommand}"
-                  Content="إلغاء العملية" ToolTip.Tip="إلغاء عملية المشروع الحالية" AutomationProperties.Name="إلغاء عملية المكتبة" />
+          <Button Grid.Column="1" Classes="studioDestructive" Command="{Binding CancelProjectOperationCommand}"
+                  Content="إلغاء" ToolTip.Tip="إلغاء عملية المشروع الحالية" AutomationProperties.Name="إلغاء عملية المكتبة" />
         </Grid>
       </StackPanel>
     </controls:StudioDialogShell.FooterContent>

@@ -298,6 +298,89 @@ public sealed class InspectorNavigationHeadlessTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task CollageSlotSelection_ActivatesSlotCellTabAndHidesTextContent()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
+        try
+        {
+            window.Show();
+            Layout(window);
+
+            await vm.StartIdPhotoSheetCommand.ExecuteAsync(null);
+            Layout(window);
+            vm.Session.SelectCollageSlot(vm.ActivePage.CollageLayout!.Slots[0].Id);
+            Layout(window);
+
+            var props = Visible<InspectorPropertiesView>(window);
+            var tabs = Visible<TabControl>(props, "PropertiesTabs");
+            var slotCellTab = Assert.Single(tabs.Items.OfType<TabItem>(), t => t.Name == "SlotCellTab");
+            var textContentCard = props.GetVisualDescendants().OfType<StudioCard>().FirstOrDefault(c => c.Name == "TextContentCard");
+
+            Assert.True(slotCellTab.IsVisible);
+            Assert.True(slotCellTab.IsSelected);
+            Assert.Same(slotCellTab, tabs.SelectedItem);
+            Assert.False(textContentCard?.IsEffectivelyVisible == true);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void FreeformPage_HasDefaultCollagePresetOptionSelected()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
+        try
+        {
+            window.Show();
+            vm.InspectorTabIndex = 2;
+            Layout(window);
+
+            Assert.NotNull(vm.SelectedCollagePresetOption);
+            var combo = Visible<ComboBox>(window, "InactiveCollagePresetComboBox");
+            Assert.NotNull(combo.SelectedItem);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void ImageAndTextSelection_AutoSelectsFirstVisiblePropertiesTab()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
+        try
+        {
+            window.Show();
+            Layout(window);
+
+            var image = vm.ActivePage.Nodes.OfType<ImageNode>().First();
+            vm.Session.SetSelection([image.Id]);
+            Layout(window);
+            var props = Visible<InspectorPropertiesView>(window);
+            var tabs = Visible<TabControl>(props, "PropertiesTabs");
+            Assert.Equal("FiltersTab", Assert.IsType<TabItem>(tabs.SelectedItem).Name);
+
+            var text = vm.ActivePage.Nodes.OfType<TextNode>().First();
+            vm.Session.SetSelection([text.Id]);
+            Layout(window);
+            Assert.Equal("TextContentTab", Assert.IsType<TabItem>(tabs.SelectedItem).Name);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static Button LayerAction(ItemsControl list, ICommand command, NodeId id) =>
         Assert.Single(list.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible &&
             b.Command == command && b.CommandParameter is SceneLayerItemViewModel row && row.Id == id);

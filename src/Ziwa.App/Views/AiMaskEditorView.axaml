@@ -5,7 +5,7 @@
              x:Class="Ziwa.App.Views.AiMaskEditorView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <controls:StudioDialogShell Title="تعديل قناع العزل"
+  <controls:StudioDialogShell Title="تعديل القناع"
                               Subtitle="{Binding MaskEditorTargetTitle}"
                               CloseCommand="{Binding CloseMaskEditorCommand}"
                               CloseToolTip="إغلاق محرر القناع دون اعتماد التغييرات (Esc)"
@@ -20,14 +20,14 @@
                 Classes="studioSegment"
                 Classes.active="{Binding IsEraseBrushActive}"
                 Command="{Binding SetEraseMaskBrushCommand}"
-                Content="فرشاة المسح"
+                Content="مسح"
                 ToolTip.Tip="مسح أجزاء من الخلفية"
                 AutomationProperties.Name="فرشاة المسح" />
         <Button x:Name="RestoreBrushModeButton"
                 Classes="studioSegment"
                 Classes.active="{Binding IsRestoreBrushActive}"
                 Command="{Binding SetRestoreMaskBrushCommand}"
-                Content="فرشاة الاستعادة"
+                Content="استعادة"
                 ToolTip.Tip="استعادة أجزاء من الصورة الأصلية"
                 AutomationProperties.Name="فرشاة الاستعادة" />
         <Border Classes="workspaceDivider" VerticalAlignment="Center" />
@@ -49,19 +49,19 @@
         <Button x:Name="InvertMaskButton"
                 Classes="studioSubtle"
                 Command="{Binding InvertMaskCommand}"
-                Content="عكس القناع"
+                Content="عكس"
                 ToolTip.Tip="عكس مناطق الإظهار والإخفاء في القناع"
                 AutomationProperties.Name="عكس القناع" />
         <Button x:Name="ResetAutoMaskButton"
                 Classes="studioSubtle"
                 Command="{Binding ResetMaskToAutoCommand}"
-                Content="استعادة القناع التلقائي"
+                Content="تلقائي"
                 ToolTip.Tip="استعادة القناع الناتج عن العزل التلقائي"
                 AutomationProperties.Name="إعادة القناع التلقائي" />
         <Button x:Name="ResetMaskViewButton"
                 Classes="studioSubtle"
                 Click="OnResetMaskViewClick"
-                Content="ملاءمة الصورة"
+                Content="ملاءمة"
                 ToolTip.Tip="إعادة التكبير والموضع للعرض الكامل (R)"
                 AutomationProperties.Name="إعادة ضبط عرض القناع" />
         <ComboBox x:Name="MaskPreviewModeComboBox"
@@ -100,18 +100,18 @@
 
       <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="14">
         <controls:StudioSliderRow Grid.Column="0"
-                                  Label="حجم الفرشاة"
+                                  Label="الحجم"
                                   Minimum="4" Maximum="160" TickFrequency="2" DefaultValue="28"
                                   DisplayFormat="0" Unit="px"
                                   Value="{Binding MaskBrushRadiusPx}" />
         <controls:StudioSliderRow Grid.Column="1"
-                                  Label="نعومة الحافة"
+                                  Label="النعومة"
                                   Minimum="0.05" Maximum="1.0" TickFrequency="0.05" DefaultValue="0.5"
                                   DisplayScale="100" DisplayFormat="0" Unit="%"
                                   Value="{Binding MaskBrushSoftness}" />
         <controls:StudioSliderRow Grid.Column="2"
                                   IsVisible="{Binding IsSplitMaskPreview}"
-                                  Label="فاصل المعاينة"
+                                  Label="الفاصل"
                                   Minimum="0.05" Maximum="0.95" TickFrequency="0.02" DefaultValue="0.5"
                                   DisplayScale="100" DisplayFormat="0" Unit="%"
                                   Value="{Binding MaskSplitRatio}" />
@@ -135,7 +135,7 @@
           <Button x:Name="ApplyMaskEditorButton"
                   Classes="studioPrimary"
                   Command="{Binding ApplyMaskEditorCommand}"
-                  Content="اعتماد القناع"
+                  Content="تطبيق"
                   ToolTip.Tip="اعتماد القناع المعدّل وحفظ الأصل للاستعادة"
                   AutomationProperties.Name="اعتماد القناع المعدل" />
         </StackPanel>

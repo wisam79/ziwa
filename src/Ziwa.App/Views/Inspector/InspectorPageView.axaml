@@ -37,7 +37,7 @@
         </ItemsControl>
       </controls:StudioCard>
 
-      <controls:StudioCard Header="مقاس الورقة والنزيف">
+      <controls:StudioCard Header="الورقة">
         <StackPanel Spacing="8">
           <ComboBox ItemsSource="{Binding AvailablePaperPresets}" SelectedItem="{Binding SelectedPaperPreset}" HorizontalAlignment="Stretch"
                     ToolTip.Tip="اختيار مقاس ورق جاهز" AutomationProperties.Name="مقاسات الورق الجاهزة">
@@ -66,7 +66,7 @@
                     Command="{Binding ApplyPageGeometryCommand}"
                     ToolTip.Tip="تطبيق المقاس والنزيف"
                     AutomationProperties.Name="تطبيق مقاس الورقة"
-                    Content="تطبيق المقاس" />
+                    Content="تطبيق" />
           </Grid>
           <WrapPanel ItemSpacing="6" LineSpacing="4">
             <Border Classes="statusPill">
@@ -88,7 +88,7 @@
 
       <controls:StudioCard x:Name="EnableCollageCard"
                            IsVisible="{Binding !IsCollageMode}"
-                           Header="تخطيط الكولاج">
+                           Header="الكولاج">
         <StackPanel Spacing="8">
           <ComboBox x:Name="InactiveCollagePresetComboBox"
                     ItemsSource="{Binding AvailableCollagePresetOptions}"
@@ -108,12 +108,12 @@
                   Command="{Binding EnableCollageOnPageCommand}"
                   ToolTip.Tip="تفعيل شبكة الكولاج"
                   AutomationProperties.Name="تفعيل شبكة الكولاج"
-                  Content="تفعيل الكولاج" />
+                  Content="تفعيل" />
         </StackPanel>
       </controls:StudioCard>
 
       <controls:StudioCard IsVisible="{Binding IsCollageMode}"
-                           Header="شبكة الكولاج"
+                           Header="الكولاج"
                            Subtitle="{Binding CollageSheetSummaryText}">
         <StackPanel Spacing="10">
           <!-- معرض القوالب المرئي مع تصنيف ثنائي -->
@@ -125,14 +125,14 @@
                       Command="{Binding SelectCreativePresetsCategoryCommand}"
                       ToolTip.Tip="عرض قوالب الكولاج الإبداعي والشبكات"
                       AutomationProperties.Name="قوالب إبداعي وشبكات"
-                      Content="إبداعي وشبكات" />
+                      Content="إبداعي" />
               <Button x:Name="CollageCategoryIdentityButton"
                       Classes="studioSegment"
                       Classes.active="{Binding IsIdentityPresetCategorySelected}"
                       Command="{Binding SelectIdentityPresetsCategoryCommand}"
                       ToolTip.Tip="عرض قوالب صور الهوية والطباعة"
                       AutomationProperties.Name="قوالب هوية وطباعة"
-                      Content="هوية وطباعة" />
+                      Content="هوية" />
             </UniformGrid>
             <ItemsControl x:Name="CollagePresetGallery"
                           ItemsSource="{Binding FilteredCollagePresetOptions}">
@@ -244,9 +244,7 @@
           </StackPanel>
 
           <!-- أدوات التوزيع وتوازن الخلايا -->
-          <StackPanel Spacing="4">
-            <TextBlock Text="توزيع وتوازن الخلايا" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="5">
+          <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="5">
               <Button x:Name="EqualizeCollageCellsButton"
                       Classes="studioSubtle"
                       Command="{Binding EqualizeCollageCellsCommand}"
@@ -307,14 +305,13 @@
                       ToolTip.Tip="خلط الصور عشوائياً بين الخانات"
                       AutomationProperties.Name="خلط صور الكولاج"
                       Content="خلط الصور" />
-            </WrapPanel>
-          </StackPanel>
+          </WrapPanel>
 
           <!-- مقاسات ومحاذاة دقيقة (مطوية افتراضياً للهدوء البصري) -->
-          <Expander x:Name="CollageExactSizesExpander" Header="مقاسات ومحاذاة دقيقة" IsExpanded="False">
+          <Expander x:Name="CollageExactSizesExpander" Header="إعدادات دقيقة" IsExpanded="False">
             <StackPanel Spacing="8">
               <StackPanel Spacing="3">
-                <TextBlock Text="قائمة كل القوالب" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Text="القالب" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 <ComboBox x:Name="CollagePresetComboBox"
                           ItemsSource="{Binding AvailableCollagePresetOptions}"
                           SelectedItem="{Binding SelectedCollagePresetOption}"
@@ -385,7 +382,7 @@
               </Grid>
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
-                  <TextBlock Text="محاذاة الشبكة (9 نقاط)" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <TextBlock Text="المحاذاة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                   <ComboBox x:Name="CollageAlignmentComboBox"
                             ItemsSource="{Binding AvailableCollageAlignmentOptions}"
                             SelectedItem="{Binding SelectedCollageAlignmentOption}"
@@ -478,7 +475,7 @@
                     Command="{Binding ApplyCollageGridAdjustmentsCommand}"
                     ToolTip.Tip="تطبيق شبكة منتظمة حسب الصفوف والأعمدة والمقاسات"
                     AutomationProperties.Name="تطبيق شبكة الكولاج"
-                    Content="تطبيق الشبكة" />
+                    Content="تطبيق" />
             <Button x:Name="ApplyCollageSpecAllPagesButton"
                     Classes="studioSubtle"
                     Command="{Binding ApplyCollageSpecToAllPagesCommand}"
@@ -515,7 +512,7 @@
                     Command="{Binding DisableCollageGridCommand}"
                     ToolTip.Tip="إزالة شبكة الكولاج من الصفحة"
                     AutomationProperties.Name="إلغاء شبكة الكولاج"
-                    Content="إلغاء الشبكة" />
+                    Content="إلغاء" />
           </WrapPanel>
 
           <StackPanel Spacing="6" IsVisible="{Binding HasPendingCollageAssets}">
@@ -526,25 +523,25 @@
                       Command="{Binding AutoDistributePendingCollageAssetsCommand}"
                       ToolTip.Tip="توزيع الصور المنتظرة"
                       AutomationProperties.Name="توزيع الصور المنتظرة"
-                      Content="توزيع المنتظرة" />
+                      Content="توزيع" />
               <Button x:Name="DistributePendingAcrossPagesButton"
                       Classes="studioPrimary"
                       Command="{Binding DistributePendingAcrossPagesCommand}"
                       ToolTip.Tip="توزيع على صفحات إضافية"
                       AutomationProperties.Name="توزيع الفائض على صفحات جديدة"
-                      Content="صفحات إضافية" />
+                      Content="صفحات جديدة" />
               <Button x:Name="ClearPendingCollageButton"
                       Classes="studioSubtle"
                       Command="{Binding ClearPendingCollageAssetsCommand}"
                       ToolTip.Tip="مسح الصور المنتظرة في القائمة"
                       AutomationProperties.Name="مسح قائمة الانتظار"
-                      Content="مسح الانتظار" />
+                      Content="مسح" />
             </WrapPanel>
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>
 
-      <controls:StudioCard Header="اسم المشروع">
+      <controls:StudioCard Header="المشروع">
         <Grid ColumnDefinitions="*,6,Auto">
           <TextBox x:Name="DocumentTitleInputBox" Grid.Column="0"
                    Text="{Binding EditableDocumentTitle}"
@@ -556,7 +553,7 @@
                   Command="{Binding RenameDocumentCommand}"
                   ToolTip.Tip="حفظ الاسم الجديد للمشروع"
                   AutomationProperties.Name="تسمية المشروع"
-                  Content="حفظ الاسم" />
+                  Content="حفظ" />
         </Grid>
       </controls:StudioCard>
     </StackPanel>

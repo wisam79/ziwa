@@ -32,6 +32,10 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
 
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
@@ -49,6 +53,10 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
 
+  <Style Selector="ComboBox:focus /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+
   <Style Selector="ComboBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
@@ -63,6 +71,31 @@
 
   <Style Selector="CheckBox /template/ Border#NormalRectangle">
     <Setter Property="CornerRadius" Value="{StaticResource CheckBoxCornerRadius}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox:pointerover /template/ Border#NormalRectangle">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox:checked /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox:checked:pointerover /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryHoverBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox:checked:pressed /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryPressedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryPressedBrush}" />
+  </Style>
+
+  <Style Selector="CheckBox:checked /template/ Path#CheckGlyph">
+    <Setter Property="Fill" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
   </Style>
 
   <Style Selector="NumericUpDown.compact">
@@ -141,6 +174,15 @@
   <Style Selector="ColorPicker /template/ DropDownButton:pointerover">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
+  <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+  </Style>
+  <Style Selector="Slider:pointerover /template/ RepeatButton#PART_DecreaseButton">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryHoverBrush}" />
+  </Style>
+  <Style Selector="Slider /template/ RepeatButton#PART_IncreaseButton">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+  </Style>
   <Style Selector="Slider /template/ Thumb">
     <Setter Property="Width" Value="14" />
     <Setter Property="Height" Value="14" />
@@ -193,6 +235,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <Style Selector="Button.studioPrimary PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
+  </Style>
 
   <Style Selector="Button.studioSubtle">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -232,6 +277,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <Style Selector="Button.studioTinted PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
 
   <Style Selector="Button.studioDestructive">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -251,6 +299,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
+  <Style Selector="Button.studioDestructive PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
+  </Style>
 
   <Style Selector="Button.studioSegment">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -269,6 +320,9 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.studioSegment.active PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
   <Style Selector="Button.studioSegment:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
@@ -297,6 +351,9 @@
   <Style Selector="ToggleButton.studioSegment:checked">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="ToggleButton.studioSegment:checked PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
 
   <!-- Unified Flyout Menu Item -->
@@ -361,6 +418,9 @@
   <Style Selector="Button.quickBarPrimary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryPressedBrush}" />
   </Style>
+  <Style Selector="Button.quickBarPrimary PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
+  </Style>
 
   <Style Selector="Button.quickBarDestructive">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -376,6 +436,9 @@
   </Style>
   <Style Selector="Button.quickBarDestructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+  </Style>
+  <Style Selector="Button.quickBarDestructive PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
   </Style>
 
   <Style Selector="Button.quickBarIcon">
@@ -407,6 +470,10 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaWarningSubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaWarningBrush}" />
     <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+  </Style>
+  <Style Selector="Border.statusPill.warning > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaWarningBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Border.statusPill.saved">
     <Setter Property="Background" Value="{DynamicResource ZiwaSuccessSubtleBrush}" />

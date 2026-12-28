@@ -5,32 +5,53 @@
              x:Class="Ziwa.App.Views.Inspector.InspectorLayersView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
-  <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="12,4,12,12">
-    <controls:StudioCard Header="طبقات الصفحة">
-      <controls:StudioCard.HeaderBadge>
-        <Border Classes="statusPill accent" ToolTip.Tip="الطبقات المطابقة">
-          <TextBlock x:Name="LayerCountBadge" Text="{Binding LayerCountBadgeText}" FlowDirection="LeftToRight"
-                     FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
-        </Border>
-      </controls:StudioCard.HeaderBadge>
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-        <TextBox x:Name="LayerSearchBox" Text="{Binding LayerSearchQuery, Mode=TwoWay}"
-                 Watermark="بحث بالاسم" AutomationProperties.Name="بحث في طبقات الصفحة" />
-        <Button x:Name="ClearLayerSearchButton" Grid.Column="1" Classes="workspaceAction iconOnly" VerticalAlignment="Center"
-                Command="{Binding ClearLayerSearchCommand}" IsEnabled="{Binding LayerSearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                ToolTip.Tip="مسح بحث الطبقات" AutomationProperties.Name="مسح بحث الطبقات">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconWindowClose}" IsHitTestVisible="False" />
-        </Button>
-      </Grid>
-    </controls:StudioCard>
+  <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="12,6,12,12">
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
+      <Border Grid.Column="0" Classes="searchWell">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+          <PathIcon Grid.Column="0"
+                    Data="{StaticResource IconSearch}"
+                    Width="13"
+                    Height="13"
+                    VerticalAlignment="Center"
+                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                    IsHitTestVisible="False" />
+          <TextBox x:Name="LayerSearchBox"
+                   Grid.Column="1"
+                   Classes="chromeless"
+                   Padding="2,5"
+                   Text="{Binding LayerSearchQuery, Mode=TwoWay}"
+                   Watermark="بحث…"
+                   AutomationProperties.Name="بحث في طبقات الصفحة" />
+          <Button x:Name="ClearLayerSearchButton"
+                  Grid.Column="2"
+                  Classes="workspaceAction iconOnly statusAction"
+                  Width="28"
+                  Height="28"
+                  MinWidth="28"
+                  MinHeight="28"
+                  VerticalAlignment="Center"
+                  Command="{Binding ClearLayerSearchCommand}"
+                  IsEnabled="{Binding LayerSearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                  ToolTip.Tip="مسح بحث الطبقات"
+                  AutomationProperties.Name="مسح بحث الطبقات">
+            <PathIcon Data="{StaticResource IconWindowClose}" Width="10" Height="10" IsHitTestVisible="False" />
+          </Button>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Classes="statusPill accent" VerticalAlignment="Center" ToolTip.Tip="الطبقات المطابقة">
+        <TextBlock x:Name="LayerCountBadge" Text="{Binding LayerCountBadgeText}" FlowDirection="LeftToRight"
+                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
+      </Border>
+    </Grid>
     <ScrollViewer x:Name="LayerRowsScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                   AllowAutoHide="False">
       <StackPanel Spacing="5">
         <TextBlock x:Name="EmptyLayersMessage" IsVisible="{Binding HasNoFreeformLayers}"
-                   Text="لا توجد طبقات."
+                   Text="لا طبقات"
                    TextWrapping="Wrap" FontSize="12" Margin="2,6"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        <TextBlock x:Name="NoLayerMatchesMessage" IsVisible="{Binding HasNoLayerMatches}" Text="لا طبقات مطابقة."
+        <TextBlock x:Name="NoLayerMatchesMessage" IsVisible="{Binding HasNoLayerMatches}" Text="لا نتائج"
                    TextWrapping="Wrap" FontSize="12" Margin="2,6"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <ItemsControl x:Name="LayersListControl" ItemsSource="{Binding LayerItems}">
@@ -60,7 +81,7 @@
                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                           <TextBlock Text="{Binding KindBadgeAr}" FontSize="10.5" FontWeight="Medium"
-                                     Foreground="{DynamicResource ZiwaInfoBrush}" />
+                                     Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
                           <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="10.5"
                                      FlowDirection="LeftToRight" HorizontalAlignment="Right"
                                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />

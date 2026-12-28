@@ -1508,6 +1508,9 @@ public sealed partial class MainWindowViewModel
                 _syncedCollageSpec = null;
                 _syncedCollageSlotId = null;
                 ResetSelectedSlotStructureState();
+                SelectedCollagePresetOption ??= AvailableCollagePresetOptions.FirstOrDefault(p =>
+                    string.Equals(p.PresetId, "id-40x60", StringComparison.OrdinalIgnoreCase))
+                    ?? AvailableCollagePresetOptions[0];
             }
 
             if (SelectedNodes.Count == 1 && SelectedNodes[0] is TextNode txt)

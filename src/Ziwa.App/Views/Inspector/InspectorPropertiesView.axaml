@@ -62,9 +62,6 @@
         </Border>
         <TextBlock Text="{Binding SelectionSummary}" FontSize="12.5" FontWeight="SemiBold"
                    HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-        <TextBlock Text="اختر عنصراً"
-                   FontSize="11.5" TextAlignment="Center" TextWrapping="Wrap"
-                   HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Button x:Name="ShowInspectorPageButton" Classes="studioTinted" Margin="0,2,0,0"
                 HorizontalAlignment="Center" Command="{Binding ShowInspectorPageCommand}"
                 ToolTip.Tip="عرض مقاس الورقة وإعداداتها"
@@ -99,6 +96,7 @@
           </Border>
 
             <Border Classes="statusPill"
+                    Classes.warning="{Binding IsSelectedPhotoLowDpi}"
                     HorizontalAlignment="Right"
                     Padding="8,3"
                     IsVisible="{Binding CanRestoreOriginalTarget}">
@@ -119,7 +117,7 @@
             </TabControl.ItemsPanel>
             <TabItem x:Name="TextContentTab" Header="المحتوى" AutomationProperties.Name="محتوى النص" IsVisible="{Binding IsTextSelected}">
               <StackPanel Spacing="8">
-                  <controls:StudioCard x:Name="TextContentCard" Header="محتوى النص">
+                  <controls:StudioCard x:Name="TextContentCard">
                     <StackPanel Spacing="6">
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                         <Border Grid.Column="0" Classes="statusPill" HorizontalAlignment="Left" Padding="8,3">
@@ -149,7 +147,7 @@
                               Padding="8,5">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                           <TextBlock Grid.Column="0"
-                                     Text="نص فائض [+]"
+                                     Text="فائض [+]"
                                      FontSize="11"
                                      VerticalAlignment="Center"
                                      Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
@@ -159,7 +157,7 @@
                                   Command="{Binding FitTextFrameToContentCommand}"
                                   ToolTip.Tip="ملاءمة الإطار للنص الفائض"
                                   AutomationProperties.Name="ملاءمة الإطار للنص"
-                                  Content="ملاءمة الإطار" />
+                                  Content="ملاءمة" />
                         </Grid>
                       </Border>
                       <Button x:Name="InspectorEditTextButton" Classes="studioPrimary" HorizontalAlignment="Stretch"
@@ -172,7 +170,7 @@
             </TabItem>
             <TabItem x:Name="TextFontTab" Header="الخط" AutomationProperties.Name="الحروف والخط" IsVisible="{Binding IsTextSelected}">
               <StackPanel Spacing="8">
-                  <controls:StudioCard Header="الحروف والخط">
+                  <controls:StudioCard>
                     <StackPanel Spacing="8">
                       <!-- Live specimen: the picker reads in the real bundled face, not a system substitute. -->
                       <Border Background="{DynamicResource ZiwaCardBrush}"
@@ -366,9 +364,7 @@
             <TabItem x:Name="SlotCellTab" Header="الخلية" AutomationProperties.Name="بنية الخلية" IsVisible="{Binding IsCollageSlotSelected}">
               <StackPanel Spacing="8">
                   <controls:StudioCard x:Name="CollageSlotStructureCard"
-                                       IsVisible="{Binding IsCollageSlotSelected}"
-                                       Header="بنية وحجم الخلية"
-                                       Subtitle="{Binding SelectedCollageSlotHeaderText}">
+                                       IsVisible="{Binding IsCollageSlotSelected}">
                     <StackPanel Spacing="8">
                       <UniformGrid Columns="2" ColumnSpacing="5">
                         <Button x:Name="SplitSlotVerticalButton"
@@ -395,7 +391,7 @@
                                 ToolTip.Tip="دمج الخلية المحددة مع جارتها"
                                 AutomationProperties.Name="دمج الخلية مع جارتها">
                           <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-                            <TextBlock Text="دمج مع الجارة" VerticalAlignment="Center" />
+                            <TextBlock Text="دمج" VerticalAlignment="Center" />
                             <PathIcon Classes="workspaceIcon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
                           </StackPanel>
                           <Button.Flyout>
@@ -415,12 +411,12 @@
                                 IsEnabled="{Binding CanDeleteSelectedSlot}"
                                 ToolTip.Tip="حذف الخلية وتوسيع الجارة تلقائياً"
                                 AutomationProperties.Name="حذف خلية الكولاج"
-                                Content="حذف الخلية" />
+                                Content="حذف" />
                       </Grid>
                       <StackPanel Spacing="2" IsVisible="{Binding CanResizeSelectedSlotAny}">
                         <controls:StudioSliderRow x:Name="CollageSlotWidthPercentSlider"
                                                   IsVisible="{Binding CanResizeSelectedSlotWidth}"
-                                                  Label="نسبة العرض"
+                                                  Label="العرض"
                                                   Minimum="{Binding SelectedSlotWidthMinPercent}"
                                                   Maximum="{Binding SelectedSlotWidthMaxPercent}"
                                                   TickFrequency="0.5"
@@ -431,7 +427,7 @@
                                                   AutomationProperties.Name="نسبة عرض الخلية" />
                         <controls:StudioSliderRow x:Name="CollageSlotHeightPercentSlider"
                                                   IsVisible="{Binding CanResizeSelectedSlotHeight}"
-                                                  Label="نسبة الارتفاع"
+                                                  Label="الارتفاع"
                                                   Minimum="{Binding SelectedSlotHeightMinPercent}"
                                                   Maximum="{Binding SelectedSlotHeightMaxPercent}"
                                                   TickFrequency="0.5"
@@ -448,8 +444,7 @@
             <TabItem x:Name="SlotFillTab" Header="الملء" AutomationProperties.Name="ملء صورة الخانة" IsVisible="{Binding IsCollageSlotSelected}">
               <StackPanel Spacing="8">
                   <controls:StudioCard x:Name="CollageSlotQuickActionsCard"
-                                       IsVisible="{Binding IsCollageSlotSelected}"
-                                       Header="ملء صورة الخانة">
+                                       IsVisible="{Binding IsCollageSlotSelected}">
                     <StackPanel Spacing="8">
                       <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding IsCollageSlotWithImageSelected}">
                         <Button x:Name="SlotFitCoverButton"
@@ -458,18 +453,18 @@
                                 Command="{Binding SetSelectedSlotCoverModeCommand}"
                                 ToolTip.Tip="ملء الخانة مع القص"
                                 AutomationProperties.Name="وضع ملء الخانة"
-                                Content="ملء (قص)" />
+                                Content="ملء" />
                         <Button x:Name="SlotFitContainButton"
                                 Classes="studioSegment"
                                 Classes.active="{Binding IsSelectedSlotContainMode}"
                                 Command="{Binding SetSelectedSlotContainModeCommand}"
                                 ToolTip.Tip="إظهار الصورة كاملة"
                                 AutomationProperties.Name="وضع احتواء كامل الصورة"
-                                Content="احتواء كامل" />
+                                Content="احتواء" />
                       </UniformGrid>
                       <StackPanel Spacing="2" IsVisible="{Binding IsCollageSlotWithImageSelected}">
                         <controls:StudioSliderRow x:Name="CollageSlotRotationSlider"
-                                                  Label="تدوير دقيق"
+                                                  Label="تدوير"
                                                   Minimum="-45" Maximum="45" TickFrequency="0.5" DefaultValue="0"
                                                   DisplayFormat="0" Unit="°"
                                                   Value="{Binding CollageSlotRotationDeg}"
@@ -489,7 +484,7 @@
             </TabItem>
             <TabItem x:Name="FiltersTab" Header="المرشحات" AutomationProperties.Name="مرشحات الصورة وقناعها" IsVisible="{Binding IsPhotoToolsVisible}">
               <StackPanel Spacing="8">
-                  <controls:StudioCard x:Name="ImageFiltersCard" Header="مرشحات الصورة">
+                  <controls:StudioCard x:Name="ImageFiltersCard">
                     <StackPanel Spacing="8">
                       <ComboBox x:Name="FilterPresetComboBox"
                                 ItemsSource="{Binding AvailableFilterPresetOptions}"
@@ -537,32 +532,35 @@
                               Command="{Binding ApplyImageFiltersCommand}"
                               ToolTip.Tip="تطبيق المرشح"
                               AutomationProperties.Name="تطبيق المرشح"
-                              Content="تطبيق المرشح" />
-                      <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
+                              Content="تطبيق" />
+                      <UniformGrid Columns="2" ColumnSpacing="6">
                         <Button x:Name="ResetFilterButton"
                                 Classes="studioSubtle"
+                                HorizontalAlignment="Stretch"
                                 Command="{Binding ResetImageOrSlotFiltersCommand}"
                                 ToolTip.Tip="إعادة تعيين المرشحات"
                                 AutomationProperties.Name="إعادة تعيين المرشح"
-                                Content="إعادة تعيين" />
+                                Content="تصفير" />
                         <Button x:Name="RestoreOriginalImageButton"
                                 Classes="studioSubtle"
+                                HorizontalAlignment="Stretch"
                                 Command="{Binding RestoreOriginalImageCommand}"
                                 IsVisible="{Binding CanRestoreOriginalTarget}"
                                 ToolTip.Tip="استعادة الصورة الأصلية"
                                 AutomationProperties.Name="استعادة الأصل"
-                                Content="استعادة الأصل" />
-                        <Button x:Name="ApplyFilterAllSlotsButton"
-                                Classes="studioSubtle"
-                                Command="{Binding ApplyFiltersToAllSlotsCommand}"
-                                IsVisible="{Binding IsCollageMode}"
-                                ToolTip.Tip="تطبيق على كل الخانات"
-                                AutomationProperties.Name="تطبيق على كل الخانات"
-                                Content="للخانات" />
-                      </WrapPanel>
+                                Content="الأصل" />
+                      </UniformGrid>
+                      <Button x:Name="ApplyFilterAllSlotsButton"
+                              Classes="studioSubtle"
+                              HorizontalAlignment="Stretch"
+                              Command="{Binding ApplyFiltersToAllSlotsCommand}"
+                              IsVisible="{Binding IsCollageMode}"
+                              ToolTip.Tip="تطبيق على كل الخانات"
+                              AutomationProperties.Name="تطبيق على كل الخانات"
+                              Content="للكل" />
                     </StackPanel>
                   </controls:StudioCard>
-                  <Expander x:Name="ImageMaskExpander" Header="قناع الصورة" IsExpanded="False"
+                  <Expander x:Name="ImageMaskExpander" Header="القناع" IsExpanded="False"
                             ToolTip.Tip="اختيار قناع قص الصورة" AutomationProperties.Name="قناع الصورة">
                     <StackPanel Spacing="8">
                       <ComboBox x:Name="ImageMaskComboBox"
@@ -584,7 +582,7 @@
                               IsVisible="{Binding IsCollageMode}"
                               ToolTip.Tip="تطبيق القناع للخانات"
                               AutomationProperties.Name="تعميم القناع على كل الخانات"
-                              Content="لكل الخانات" />
+                              Content="للكل" />
                     </StackPanel>
                   </Expander>
               </StackPanel>
@@ -598,25 +596,24 @@
               </TabItem.IsVisible>
               <StackPanel Spacing="8">
                   <controls:StudioCard x:Name="ImageFrameAndShadowCard"
-                                       IsVisible="{Binding IsImageSelected}"
-                                       Header="إطار الصورة والظل">
+                                       IsVisible="{Binding IsImageSelected}">
                     <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                       <controls:StudioNumberField x:Name="ImageCornerRadiusField"
                                                   Grid.Row="0" Grid.Column="0"
-                                                  Label="تدوير الزوايا" Unit="مم"
+                                                  Label="الزوايا" Unit="مم"
                                                   Minimum="0" Maximum="50" Increment="0.5" FormatString="0.#"
                                                   Value="{Binding SelectedImageCornerRadiusMm}"
                                                   ToolTip.Tip="نصف قطر زوايا الصورة"
                                                   AccessibleName="استدارة زوايا الصورة" />
                       <controls:StudioNumberField x:Name="ImageBorderWidthField"
                                                   Grid.Row="0" Grid.Column="2"
-                                                  Label="سُمك الإطار" Unit="مم"
+                                                  Label="السُمك" Unit="مم"
                                                   Minimum="0" Maximum="20" Increment="0.2" FormatString="0.#"
                                                   Value="{Binding SelectedImageBorderWidthMm}"
                                                   ToolTip.Tip="سُمك الإطار (0 للإلغاء)"
                                                   AccessibleName="سُمك إطار الصورة" />
                       <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0" Text="لون الإطار:" FontSize="11" VerticalAlignment="Center"
+                        <TextBlock Grid.Column="0" Text="اللون" FontSize="11" VerticalAlignment="Center"
                                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         <ColorPicker x:Name="ImageBorderColorPicker"
                                      Grid.Column="1"
@@ -629,29 +626,29 @@
                                   IsChecked="{Binding SelectedImageHasShadow}"
                                   ToolTip.Tip="ظل ناعم للصورة"
                                   AutomationProperties.Name="ظل ناعم للصورة"
-                                  Content="ظل ناعم" />
+                                  Content="ظل" />
                       </Grid>
                     </Grid>
                   </controls:StudioCard>
-                <controls:StudioCard x:Name="CollageSlotFrameCard" IsVisible="{Binding IsCollageSlotSelected}" Header="إطار الخانة وخلفيتها">
+                <controls:StudioCard x:Name="CollageSlotFrameCard" IsVisible="{Binding IsCollageSlotSelected}">
                   <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                       <controls:StudioNumberField x:Name="CollageSlotCornerRadiusInput"
                                                   Grid.Row="0" Grid.Column="0"
-                                                  Label="تدوير الزوايا" Unit="مم"
+                                                  Label="الزوايا" Unit="مم"
                                                   Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
                                                   Value="{Binding CollageSlotCornerRadiusMm}"
                                                   ToolTip.Tip="نصف قطر زوايا الخانة"
                                                   AccessibleName="استدارة زوايا الخانة" />
                       <controls:StudioNumberField x:Name="CollageSlotBorderWidthInput"
                                                   Grid.Row="0" Grid.Column="2"
-                                                  Label="سمك الإطار" Unit="مم"
+                                                  Label="السُمك" Unit="مم"
                                                   Minimum="0" Maximum="10" Increment="0.2" FormatString="0.#"
                                                   Value="{Binding CollageSlotBorderWidthMm}"
                                                   ToolTip.Tip="سمك إطار الخانة (0 للإلغاء)"
                                                   AccessibleName="سمك إطار الخانة" />
                       <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
-                        <TextBlock Grid.Column="0" Text="لون الإطار:" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                        <TextBlock Grid.Column="0" Text="اللون" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         <ColorPicker x:Name="CollageSlotBorderColorPicker"
                                      Grid.Column="1"
                                      Color="{Binding CollageSlotBorderColor}"
@@ -663,7 +660,7 @@
                                   IsChecked="{Binding CollageSlotHasShadow}"
                                   ToolTip.Tip="ظل ناعم للخانة"
                                   AutomationProperties.Name="ظل ناعم للخانة"
-                                  Content="ظل ناعم" />
+                                  Content="ظل" />
                       </Grid>
                       <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto" ColumnSpacing="8">
                         <CheckBox x:Name="CollageSlotHasBackgroundCheckBox"
@@ -671,7 +668,7 @@
                                   IsChecked="{Binding CollageSlotHasBackground}"
                                   ToolTip.Tip="تلوين خلفية الخانة"
                                   AutomationProperties.Name="تفعيل خلفية الخانة"
-                                  Content="خلفية الخانة:" />
+                                  Content="الخلفية" />
                         <ColorPicker x:Name="CollageSlotBackgroundColorPicker"
                                      Grid.Column="1"
                                      Color="{Binding CollageSlotBackgroundColor}"
@@ -691,7 +688,7 @@
                               Command="{Binding SetSlotPresetBlueBgCommand}"
                               ToolTip.Tip="خلفية زرقاء رسمية"
                               AutomationProperties.Name="خلفية زرقاء رسمية"
-                              Content="أزرق رسمي" />
+                              Content="أزرق" />
                       <Button x:Name="SlotBgSkyPresetButton"
                               Classes="studioSubtle"
                               Command="{Binding SetSlotPresetSkyBgCommand}"
@@ -713,7 +710,7 @@
                               Command="{Binding ApplySlotStyleCommand}"
                               ToolTip.Tip="تطبيق نمط الخانة"
                               AutomationProperties.Name="تطبيق نمط الخانة"
-                              Content="تطبيق الإطار" />
+                              Content="تطبيق" />
                       <Button x:Name="ApplySlotStyleAllButton"
                               Grid.Column="2"
                               Classes="studioSubtle"
@@ -721,7 +718,7 @@
                               Command="{Binding ApplySlotStyleToAllCommand}"
                               ToolTip.Tip="تعميم الإطار للخانات"
                               AutomationProperties.Name="تعميم الإطار على كل الخانات"
-                              Content="لكل الخانات" />
+                              Content="للكل" />
                     </Grid>
                   </StackPanel>
                 </controls:StudioCard>
@@ -731,7 +728,7 @@
               <StackPanel Spacing="8">
                 <Expander x:Name="OfflineAiCard"
                           IsVisible="{Binding IsPhotoAiTargetVisible}"
-                          Header="معالجة محلية" IsExpanded="False">
+                          Header="محلي" IsExpanded="False">
                   <StackPanel Spacing="6">
                     <WrapPanel ItemSpacing="6" LineSpacing="6">
                       <Button x:Name="InspectorRemoveBgButton"
@@ -783,7 +780,7 @@
                 </Expander>
                 <controls:StudioCard x:Name="CloudAiCard"
                                      IsVisible="{Binding IsPhotoAiTargetVisible}"
-                                     Header="ترميم سحابي">
+                                     Header="سحابي">
                   <StackPanel Spacing="6">
                     <Border Background="{DynamicResource ZiwaSubtleFillBrush}"
                             CornerRadius="{StaticResource ControlCornerRadius}"
@@ -809,7 +806,6 @@
               <StackPanel Spacing="8">
                 <controls:StudioCard x:Name="StickerInspectorCard"
                                      IsVisible="{Binding IsStickerSelected}"
-                                     Header="الملصق"
                                      AccentKind="Focus">
                   <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -833,7 +829,7 @@
                               Command="{Binding EditSelectedStickerCommand}"
                               ToolTip.Tip="تعديل الملصق في مكانه"
                               AutomationProperties.Name="تعديل الملصق في مكانه"
-                              Content="تعديل الملصق" />
+                              Content="تعديل" />
                       <Button x:Name="InspectorRandomStickerPaletteButton"
                               Grid.Column="2"
                               Classes="studioSubtle"
@@ -841,7 +837,7 @@
                               Command="{Binding RandomizeSelectedStickerPaletteCommand}"
                               ToolTip.Tip="توليفة ألوان OKLCH"
                               AutomationProperties.Name="توليفة ألوان OKLCH"
-                              Content="توليفة ذكية" />
+                              Content="توليفة" />
                     </Grid>
                     <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
                       <Button x:Name="InspectorFillStickerSheetButton"
@@ -851,7 +847,7 @@
                               Command="{Binding FillPageWithSelectedStickerCommand}"
                               ToolTip.Tip="تعبئة الورقة بالملصق"
                               AutomationProperties.Name="تعبئة الورقة بالملصق"
-                              Content="تعبئة الورقة" />
+                              Content="تعبئة" />
                       <Button x:Name="InspectorInvertStickerColorsButton"
                               Grid.Column="2"
                               Classes="studioSubtle"
@@ -859,7 +855,7 @@
                               Command="{Binding InvertSelectedStickerPaletteCommand}"
                               ToolTip.Tip="عكس ألوان الملصق"
                               AutomationProperties.Name="عكس ألوان الملصق"
-                              Content="عكس الألوان" />
+                              Content="عكس" />
                     </Grid>
                   </StackPanel>
                 </controls:StudioCard>
@@ -867,7 +863,7 @@
             </TabItem>
             <TabItem x:Name="SvgTab" Header="الشعار" AutomationProperties.Name="لون الشعار" IsVisible="{Binding IsSvgSelected}">
               <StackPanel Spacing="8">
-                <controls:StudioCard IsVisible="{Binding IsSvgSelected}" Header="لون الشعار">
+                <controls:StudioCard IsVisible="{Binding IsSvgSelected}">
                   <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                     <ColorPicker x:Name="SvgTintColorPicker" Grid.Column="0" Color="{Binding SelectedSvgTintColor}"
                                  ToolTip.Tip="اختيار لون تلوين الشعار" AutomationProperties.Name="لون الشعار" />
@@ -878,7 +874,7 @@
                             Command="{Binding ToggleSvgTintCommand}"
                             ToolTip.Tip="تلوين الشعار المتجه بضغطة واحدة"
                             AutomationProperties.Name="تلوين الشعار"
-                            Content="تلوين سريع" />
+                            Content="تلوين" />
                     <Button x:Name="ClearSvgTintButton"
                             Grid.Column="2"
                             Classes="studioSubtle"
@@ -892,10 +888,10 @@
             </TabItem>
             <TabItem x:Name="ShapeTab" Header="الشكل" AutomationProperties.Name="مظهر الشكل" IsVisible="{Binding IsShapeSelected}">
               <StackPanel Spacing="8">
-                <controls:StudioCard IsVisible="{Binding IsShapeSelected}" Header="مظهر الشكل">
+                <controls:StudioCard IsVisible="{Binding IsShapeSelected}">
                   <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                      <TextBlock Text="لون التعبئة" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
+                      <TextBlock Text="التعبئة" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
                       <ColorPicker x:Name="ShapeFillColorPicker" Grid.Column="1" Color="{Binding SelectedShapeFillColor}"
                                    ToolTip.Tip="اختيار لون تعبئة الشكل" AutomationProperties.Name="لون الشكل" />
                     </Grid>
@@ -906,13 +902,13 @@
                                               Value="{Binding SelectedShapeOpacityPercent}" />
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
                       <StackPanel Grid.Column="0" Spacing="3">
-                        <TextBlock Text="لون الحدود" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                        <TextBlock Text="الحدود" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         <ColorPicker x:Name="ShapeStrokeColorPicker" Color="{Binding SelectedShapeStrokeColor}"
                                      ToolTip.Tip="لون حدود الشكل أو الخط" AutomationProperties.Name="لون حدود الشكل" />
                       </StackPanel>
                       <controls:StudioNumberField x:Name="ShapeStrokeWidthNumeric"
                                                   Grid.Column="1"
-                                                  Label="سُمك الحدود" Unit="مم"
+                                                  Label="السُمك" Unit="مم"
                                                   Minimum="0" Maximum="20" Increment="0.2" FormatString="0.#"
                                                   Value="{Binding SelectedShapeStrokeWidthMm}"
                                                   ToolTip.Tip="سُمك الحدود (0 للإلغاء)"
@@ -924,7 +920,7 @@
                             Command="{Binding ApplySelectedShapeStyleCommand}"
                             ToolTip.Tip="تطبيق نمط الشكل"
                             AutomationProperties.Name="تطبيق نمط الشكل"
-                            Content="تطبيق المظهر" />
+                            Content="تطبيق" />
                   </StackPanel>
                 </controls:StudioCard>
               </StackPanel>
@@ -938,7 +934,7 @@
                 </MultiBinding>
               </TabItem.IsVisible>
               <StackPanel Spacing="8">
-                <controls:StudioCard x:Name="GroupContextCard" Header="إجراءات التحديد">
+                <controls:StudioCard x:Name="GroupContextCard">
                   <controls:StudioCard.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
                       <Binding Path="CanGroup" />
@@ -974,8 +970,7 @@
             <TabItem x:Name="TransformTab" Header="الموقع" AutomationProperties.Name="الموقع والمحاذاة" IsVisible="{Binding HasSelection}">
               <StackPanel Spacing="8">
                 <controls:StudioCard x:Name="TransformAndAlignCard"
-                                     IsVisible="{Binding HasSelection}"
-                                     Header="الموقع والمحاذاة">
+                                     IsVisible="{Binding HasSelection}">
                   <StackPanel Spacing="8">
                     <!-- RTL button order; the glyphs point to physical page edges, not reading directions. -->
                     <Border Classes="toolGroup" HorizontalAlignment="Stretch">
@@ -1015,10 +1010,10 @@
 
                     <StackPanel Spacing="8" IsVisible="{Binding IsSingleNodeSelected}">
                       <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-                        <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="الموقع س (X)" Unit="مم"
+                        <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="X" Unit="مم"
                                                     Increment="0.5" FormatString="0.#" Value="{Binding SelectedNodeXMm}"
                                                     ToolTip.Tip="الإحداثي الأفقي بالمليمتر" AccessibleName="الإحداثي الأفقي X" />
-                        <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="الموقع ص (Y)" Unit="مم"
+                        <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="Y" Unit="مم"
                                                     Increment="0.5" FormatString="0.#" Value="{Binding SelectedNodeYMm}"
                                                     ToolTip.Tip="الإحداثي الرأسي بالمليمتر" AccessibleName="الإحداثي الرأسي Y" />
                         <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="العرض" Unit="مم"
@@ -1040,7 +1035,7 @@
                               Command="{Binding ApplyNumericTransformCommand}"
                               ToolTip.Tip="تطبيق الموقع والأبعاد والدوران والشفافية"
                               AutomationProperties.Name="تطبيق الأبعاد والموقع"
-                              Content="تطبيق الأبعاد" />
+                              Content="تطبيق" />
                     </StackPanel>
                   </StackPanel>
                 </controls:StudioCard>

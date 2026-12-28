@@ -47,6 +47,15 @@
 
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
+      <!-- Fluent System Accent Overrides (Light) -->
+      <Color x:Key="SystemAccentColor">#0F6B63</Color>
+      <Color x:Key="SystemAccentColorLight1">#14847A</Color>
+      <Color x:Key="SystemAccentColorLight2">#2AA196</Color>
+      <Color x:Key="SystemAccentColorLight3">#8CCFC4</Color>
+      <Color x:Key="SystemAccentColorDark1">#0B5852</Color>
+      <Color x:Key="SystemAccentColorDark2">#08463F</Color>
+      <Color x:Key="SystemAccentColorDark3">#05332E</Color>
+
       <!-- Apple HIG Light Surfaces -->
       <Color x:Key="ZiwaCanvasBackgroundColor">#E8E6E1</Color>
       <Color x:Key="ZiwaSurfaceColor">#F6F5F1</Color>
@@ -85,6 +94,17 @@
       <Color x:Key="ZiwaSuccessColor">#1F7A46</Color>
       <Color x:Key="ZiwaWarningColor">#925300</Color>
       <Color x:Key="ZiwaInfoColor">#1D6FA5</Color>
+
+      <!-- Fluent Slider Accent Overrides (Light) -->
+      <SolidColorBrush x:Key="SliderTrackValueFill" Color="{StaticResource ZiwaPrimaryActionColor}" />
+      <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="{StaticResource ZiwaPrimaryHoverColor}" />
+      <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="{StaticResource ZiwaPrimaryPressedColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackground" Color="{StaticResource ZiwaPrimaryActionColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="{StaticResource ZiwaPrimaryHoverColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="{StaticResource ZiwaPrimaryPressedColor}" />
+      <SolidColorBrush x:Key="SliderTrackFill" Color="{StaticResource ZiwaControlBorderColor}" />
+      <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="{StaticResource ZiwaSecondaryTextColor}" />
+      <SolidColorBrush x:Key="SliderTrackFillPressed" Color="{StaticResource ZiwaSecondaryTextColor}" />
 
       <!-- Brushes -->
       <SolidColorBrush x:Key="ZiwaCanvasBackgroundBrush" Color="{StaticResource ZiwaCanvasBackgroundColor}" />
@@ -128,6 +148,15 @@
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
+      <!-- Fluent System Accent Overrides (Dark) -->
+      <Color x:Key="SystemAccentColor">#0E8277</Color>
+      <Color x:Key="SystemAccentColorLight1">#14A093</Color>
+      <Color x:Key="SystemAccentColorLight2">#2EC4B4</Color>
+      <Color x:Key="SystemAccentColorLight3">#5EEAD4</Color>
+      <Color x:Key="SystemAccentColorDark1">#0B6C63</Color>
+      <Color x:Key="SystemAccentColorDark2">#08544D</Color>
+      <Color x:Key="SystemAccentColorDark3">#063D38</Color>
+
       <!-- Apple HIG Dark Surfaces -->
       <Color x:Key="ZiwaCanvasBackgroundColor">#111614</Color>
       <Color x:Key="ZiwaSurfaceColor">#171D1B</Color>
@@ -166,6 +195,17 @@
       <Color x:Key="ZiwaSuccessColor">#4ADE80</Color>
       <Color x:Key="ZiwaWarningColor">#F5B942</Color>
       <Color x:Key="ZiwaInfoColor">#6CB6F5</Color>
+
+      <!-- Fluent Slider Accent Overrides (Dark) -->
+      <SolidColorBrush x:Key="SliderTrackValueFill" Color="{StaticResource ZiwaPrimaryActionColor}" />
+      <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="{StaticResource ZiwaPrimaryHoverColor}" />
+      <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="{StaticResource ZiwaPrimaryPressedColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackground" Color="{StaticResource ZiwaPrimaryActionColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="{StaticResource ZiwaPrimaryHoverColor}" />
+      <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="{StaticResource ZiwaPrimaryPressedColor}" />
+      <SolidColorBrush x:Key="SliderTrackFill" Color="{StaticResource ZiwaControlBorderColor}" />
+      <SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="{StaticResource ZiwaSecondaryTextColor}" />
+      <SolidColorBrush x:Key="SliderTrackFillPressed" Color="{StaticResource ZiwaSecondaryTextColor}" />
 
       <!-- Brushes -->
       <SolidColorBrush x:Key="ZiwaCanvasBackgroundBrush" Color="{StaticResource ZiwaCanvasBackgroundColor}" />

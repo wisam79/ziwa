@@ -179,18 +179,10 @@
                   CornerRadius="{StaticResource OverlayCornerRadius}"
                   BoxShadow="{StaticResource ZiwaFloatingShadow}">
             <StackPanel Spacing="8">
-              <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Grid.Column="0"
-                           Text="تحرير النص"
-                           FontSize="12"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
-                <TextBlock Grid.Column="1"
-                           Text="Ctrl+Enter · Esc"
-                           FontSize="10.5"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              </Grid>
+              <TextBlock Text="تحرير النص"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               <TextBox x:Name="InlineCanvasTextBox"
                        Text="{Binding InlineTextEditDraft}"
                        FlowDirection="{Binding InlineTextFlowDirection}"

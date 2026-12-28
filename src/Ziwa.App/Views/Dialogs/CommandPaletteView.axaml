@@ -10,7 +10,14 @@
   <UserControl.Styles>
     <!-- الأوامر غير المتاحة تبقى ظاهرة لكن باهتة، ولا تُكرَّر عبارة «غير متاح» إلا على الصف النشط. -->
     <Style Selector="Grid.paletteRow.unavailable">
-      <Setter Property="Opacity" Value="0.55" />
+      <Setter Property="Opacity" Value="0.64" />
+    </Style>
+    <Style Selector="Grid.paletteRow.unavailable Border.statusPill.accent">
+      <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    </Style>
+    <Style Selector="Grid.paletteRow.unavailable Border.statusPill.accent > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
     </Style>
     <Style Selector="TextBlock.unavailableLabel">
       <Setter Property="Opacity" Value="0" />

@@ -21,13 +21,11 @@
                     Foreground="{DynamicResource ZiwaOnPrimaryActionBrush}"
                     IsHitTestVisible="False" />
         </Border>
-        <TextBlock Text="{Binding ProjectWindowTitle}"
+        <TextBlock Text="Ziwa Studio"
                    FontSize="12"
                    FontWeight="SemiBold"
                    Foreground="{DynamicResource ZiwaPrimaryTextBrush}"
-                   VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   MaxWidth="420" />
+                   VerticalAlignment="Center" />
         <Ellipse x:Name="TitleUnsavedDot"
                  Width="6"
                  Height="6"
