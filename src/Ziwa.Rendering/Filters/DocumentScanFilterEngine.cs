@@ -362,17 +362,58 @@ public static class DocumentScanFilterEngine
         int w,
         int h,
         int rowBytes,
+        CancellationToken cancellationToken) =>
+        ApplyUnsharpMask(buffer, w, h, rowBytes, amount: 0.85f, threshold: 4f, maxDelta: 65f, cancellationToken);
+
+    internal static void ApplyUnsharpMaskInPlace(
+        SKBitmap bitmap,
+        float amount,
+        float threshold = 3f,
+        float maxDelta = 72f,
+        CancellationToken cancellationToken = default)
+    {
+        if (amount <= 0.001f || bitmap.Width < 5 || bitmap.Height < 5)
+        {
+            return;
+        }
+
+        using SKPixmap? pixmap = bitmap.PeekPixels();
+        if (pixmap is null)
+        {
+            return;
+        }
+
+        IntPtr ptr = pixmap.GetPixels();
+        int rowBytes = pixmap.RowBytes;
+        int totalBytes = rowBytes * bitmap.Height;
+        if (ptr == IntPtr.Zero || totalBytes <= 0)
+        {
+            return;
+        }
+
+        byte[] buffer = new byte[totalBytes];
+        Marshal.Copy(ptr, buffer, 0, totalBytes);
+        ApplyUnsharpMask(buffer, bitmap.Width, bitmap.Height, rowBytes, amount, threshold, maxDelta, cancellationToken);
+        Marshal.Copy(buffer, 0, ptr, totalBytes);
+        bitmap.NotifyPixelsChanged();
+    }
+
+    internal static void ApplyUnsharpMask(
+        byte[] buffer,
+        int w,
+        int h,
+        int rowBytes,
+        float amount,
+        float threshold,
+        float maxDelta,
         CancellationToken cancellationToken)
     {
-        if (w < 5 || h < 5)
+        if (w < 5 || h < 5 || amount <= 0.001f)
         {
             return;
         }
 
         // Separable 5-tap Gaussian [1, 4, 6, 4, 1] / 16 Unsharp Mask
-        const float amount = 0.85f;
-        const float threshold = 4f;
-        const float maxDelta = 65f;
 
         float[] temp = new float[w * h * 3];
         for (int y = 0; y < h; y++)

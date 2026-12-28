@@ -95,6 +95,21 @@ public sealed partial class MainWindowViewModel
 
     partial void OnCanvasPointerYMmChanged(double? value) => OnPropertyChanged(nameof(CanvasPointerCoordsText));
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ActiveCropAspectLabel))]
+    private double? _activeCropAspectRatio;
+
+    public string ActiveCropAspectLabel => ActiveCropAspectRatio switch
+    {
+        null => "حر",
+        var r when Math.Abs(r.Value - 1.0) < 0.02 => "1:1",
+        var r when Math.Abs(r.Value - (4.0 / 3.0)) < 0.02 => "4:3",
+        var r when Math.Abs(r.Value - 0.75) < 0.02 => "3:4",
+        var r when Math.Abs(r.Value - (16.0 / 9.0)) < 0.03 => "16:9",
+        var r when Math.Abs(r.Value - (35.0 / 45.0)) < 0.02 => "35×45",
+        _ => "نسبة",
+    };
+
     public string CropZoomPercentText => TryGetActiveCropSpec(out _, out _, out CropSpec crop)
         ? $"{crop.Zoom * 100.0:0}%"
         : "100%";
@@ -145,6 +160,10 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsNotCropModeActive));
         OnPropertyChanged(nameof(IsSelectToolActive));
         OnPropertyChanged(nameof(CropZoomPercentText));
+        if (!IsCropModeActive && ActiveCropAspectRatio is not null)
+        {
+            ActiveCropAspectRatio = null;
+        }
         OnPropertyChanged(nameof(UndoToolTipText));
         OnPropertyChanged(nameof(RedoToolTipText));
     }
@@ -252,6 +271,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void ResetCropSpec()
     {
+        ActiveCropAspectRatio = null;
         if (!TryGetActiveCropSpec(out NodeId? nodeId, out SlotId? slotId, out _))
         {
             return;
@@ -264,6 +284,39 @@ public sealed partial class MainWindowViewModel
         else if (slotId is { } sid)
         {
             _session.UpdateTransientPreview(doc => CollageOperations.TransformSlotContent(doc, sid, crop: CropSpec.Identity));
+        }
+    }
+
+    [RelayCommand]
+    private void SetCropAspectRatio(string? ratioKey)
+    {
+        double? ratio = ratioKey switch
+        {
+            "1:1" => 1.0,
+            "4:3" => 4.0 / 3.0,
+            "3:4" => 3.0 / 4.0,
+            "16:9" => 16.0 / 9.0,
+            "35:45" => 35.0 / 45.0,
+            _ => null,
+        };
+
+        ActiveCropAspectRatio = ratio;
+        if (ratio is { } targetRatio &&
+            _session.ActiveCropNodeId is { } nid &&
+            ActivePage.Nodes.FirstOrDefault(n => n.Id == nid) is { } cropNode)
+        {
+            AssetId assetId = cropNode switch
+            {
+                ImageNode img => img.CurrentAssetId,
+                ShapeNode { Fill: ImageShapeFill fill } => fill.CurrentAssetId,
+                _ => AssetId.Empty,
+            };
+
+            if (!assetId.IsEmpty && _assetRegistrar?.TryGetAssetDimensions(assetId) is { WidthPx: > 0, HeightPx: > 0 } dims)
+            {
+                _session.UpdateTransientPreview(doc =>
+                    FreeformSceneOperations.ApplyImageCropAspectRatio(doc, nid, dims.WidthPx, dims.HeightPx, targetRatio));
+            }
         }
     }
 

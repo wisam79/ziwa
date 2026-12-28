@@ -80,6 +80,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private double _filterSaturation;
 
     [ObservableProperty]
+    private double _filterTemperature;
+
+    [ObservableProperty]
+    private double _filterSharpen;
+
+    [ObservableProperty]
     private double _filterBlurPx;
 
     [ObservableProperty]
@@ -551,6 +557,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
                     StatusMessage = "مُدّدت الصورة للورقة";
                 }
 
+                return Task.CompletedTask;
+            }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("image.autoEnhance"),
+            "تحسين تلقائي للصورة",
+            string.Empty,
+            "صور",
+            () => IsPhotoToolsVisible && _assetStore is not null,
+            _ =>
+            {
+                AutoEnhancePhoto();
                 return Task.CompletedTask;
             }));
 
@@ -1649,6 +1667,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             FilterBrightness = filters.Brightness;
             FilterContrast = filters.Contrast;
             FilterSaturation = filters.Saturation;
+            FilterTemperature = filters.Temperature;
+            FilterSharpen = filters.Sharpen;
             FilterBlurPx = filters.BlurPx;
             SelectedFilterPreset = filters.Preset;
         }
@@ -1664,7 +1684,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
             Contrast: FilterContrast,
             Saturation: FilterSaturation,
             BlurPx: FilterBlurPx,
-            Preset: SelectedFilterPreset);
+            Preset: SelectedFilterPreset,
+            Temperature: FilterTemperature,
+            Sharpen: FilterSharpen);
 
     private void RefreshFilteredCommands()
     {
@@ -1798,6 +1820,71 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand]
     private void ApplyImageFilters() => ApplyImageFiltersInternal(coalesceKey: null);
+
+    [RelayCommand]
+    private void AutoEnhancePhoto()
+    {
+        if (_assetStore is null)
+        {
+            return;
+        }
+
+        AssetId targetAsset = AssetId.Empty;
+        CropSpec targetCrop = CropSpec.Identity;
+        double slotW = 0.0;
+        double slotH = 0.0;
+
+        if (IsCollageSlotWithImageSelected && SelectedCollageSlot is { AssignedAssetId: { IsEmpty: false } sid } slot)
+        {
+            targetAsset = sid;
+            targetCrop = slot.EffectiveCrop;
+            bool swaps = slot.QuarterTurns is 1 or 3;
+            slotW = swaps ? slot.BoundsMm.Height : slot.BoundsMm.Width;
+            slotH = swaps ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+        }
+        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ImageNode img)
+        {
+            targetAsset = img.CurrentAssetId;
+            targetCrop = img.Crop;
+            slotW = img.BoundsMm.Width;
+            slotH = img.BoundsMm.Height;
+        }
+        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            targetAsset = imgFill.CurrentAssetId;
+            targetCrop = imgFill.Crop;
+            slotW = shape.BoundsMm.Width;
+            slotH = shape.BoundsMm.Height;
+        }
+
+        if (targetAsset.IsEmpty)
+        {
+            return;
+        }
+
+        using AssetImageLease lease = _assetStore.AcquireImage(targetAsset, Ziwa.Rendering.RenderQualityMode.InteractivePreview);
+        if (lease.Image is null)
+        {
+            return;
+        }
+
+        SkiaSharp.SKRect? cropRect = slotW > 0.0 && slotH > 0.0
+            ? Ziwa.Rendering.Geometry.CropViewportMath.ComputeCoverSourceRect(lease.Image.Width, lease.Image.Height, slotW, slotH, targetCrop)
+            : null;
+        ImageFilterSpec enhanced = Ziwa.Rendering.Filters.ImageAutoEnhanceAnalyzer.AnalyzeImage(lease.Image, cropRect);
+
+        SyncFilterFields(enhanced);
+        if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } selectedSlotId)
+        {
+            _session.ApplyCommand("تحسين تلقائي للخانة", doc => CollageOperations.ApplyFiltersToSlot(doc, selectedSlotId, enhanced));
+        }
+        else if (SelectedNodes.Count == 1 && SelectedNodes[0] is { } target)
+        {
+            _session.ApplyCommand("تحسين تلقائي للصورة", doc => FreeformSceneOperations.ApplyImageFilters(doc, target.Id, enhanced));
+        }
+
+        StatusMessage = "تحسين تلقائي";
+    }
 
     private void ApplyImageFiltersInternal(string? coalesceKey)
     {

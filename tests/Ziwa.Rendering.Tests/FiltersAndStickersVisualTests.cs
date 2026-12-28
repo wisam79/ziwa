@@ -76,6 +76,67 @@ public sealed class FiltersAndStickersVisualTests
     }
 
     [Fact]
+    public void TemperatureSharpenAndAutoEnhance_WorkAcrossPreviewAnd300Dpi()
+    {
+        using var store = new AssetStore();
+        using var registry = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(registry);
+        var renderer = new SceneRenderer(store, shaper, new TextOnCurveRenderer(registry, shaper));
+        var exporter = new PngJpegExporter(renderer);
+
+        AssetId neutralId = store.RegisterAsset(CreateGradientPhotoPng(120, 80));
+        var basePage = new PageModel(
+            PageId.New(),
+            "دفء وحدة",
+            60.0,
+            40.0,
+            0.0,
+            2.0,
+            new SolidBackground(ColorRgba.White),
+            [
+                new ImageNode(
+                    NodeId.New(),
+                    "صورة",
+                    new RectMm(5, 5, 50, 30),
+                    neutralId,
+                    neutralId,
+                    CropSpec.Identity,
+                    Filters: new ImageFilterSpec(Temperature: 0.6)),
+            ]);
+
+        byte[] warmBytes = exporter.ExportPageToBytes(basePage, 300.0, RasterExportFormat.Png);
+        using SKBitmap warmBmp = SKBitmap.Decode(warmBytes);
+        SKColor warmMid = warmBmp.GetPixel(warmBmp.Width / 2, warmBmp.Height / 2);
+        Assert.True(warmMid.Red > warmMid.Blue + 15, $"Expected warm tint R > B, got {warmMid}.");
+
+        // Cool tint shifts blue above red
+        var coolPage = basePage with
+        {
+            Nodes = [((ImageNode)basePage.Nodes[0]) with { Filters = new ImageFilterSpec(Temperature: -0.6) }],
+        };
+        byte[] coolBytes = exporter.ExportPageToBytes(coolPage, 300.0, RasterExportFormat.Png);
+        using SKBitmap coolBmp = SKBitmap.Decode(coolBytes);
+        SKColor coolMid = coolBmp.GetPixel(coolBmp.Width / 2, coolBmp.Height / 2);
+        Assert.True(coolMid.Blue > coolMid.Red + 15, $"Expected cool tint B > R, got {coolMid}.");
+
+        // Auto-enhance on a dark, low-contrast warm image lifts brightness, contrast, and cools cast gently
+        using var darkWarmBmp = new SKBitmap(new SKImageInfo(96, 64, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        using (var c = new SKCanvas(darkWarmBmp))
+        {
+            c.Clear(new SKColor(72, 58, 42, 255));
+            using var p = new SKPaint { Color = new SKColor(96, 78, 58, 255) };
+            c.DrawRect(24, 16, 48, 32, p);
+        }
+
+        using SKImage darkImg = SKImage.FromBitmap(darkWarmBmp);
+        ImageFilterSpec enhanced = Ziwa.Rendering.Filters.ImageAutoEnhanceAnalyzer.AnalyzeImage(darkImg);
+        Assert.True(enhanced.Brightness > 0.05);
+        Assert.True(enhanced.Contrast > 0.05);
+        Assert.True(enhanced.Temperature < 0.0);
+        Assert.True(enhanced.Sharpen > 0.0);
+    }
+
+    [Fact]
     public async Task ParametricStickersAndCollageSheet_RenderCrisplyAt300Dpi()
     {
         using var store = new AssetStore();

@@ -411,6 +411,89 @@ public static class FreeformSceneOperations
         return doc;
     }
 
+    public static ZiwaDocument UpdateImageCropFrame(
+        ZiwaDocument doc,
+        NodeId imageNodeId,
+        RectMm nextBoundsMm,
+        CropSpec nextCrop)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
+        if (node is null || node.IsLocked)
+        {
+            return doc;
+        }
+
+        if (!double.IsFinite(nextBoundsMm.X) || !double.IsFinite(nextBoundsMm.Y) ||
+            !double.IsFinite(nextBoundsMm.Width) || !double.IsFinite(nextBoundsMm.Height) ||
+            nextBoundsMm.Width < 2.0 || nextBoundsMm.Height < 2.0)
+        {
+            return doc;
+        }
+
+        var clampedCrop = new CropSpec(
+            DomainMath.Clamp(nextCrop.Zoom, CropGeometryMath.MinZoom, CropGeometryMath.MaxZoom),
+            DomainMath.Clamp(nextCrop.PanX, -1.0, 1.0),
+            DomainMath.Clamp(nextCrop.PanY, -1.0, 1.0));
+
+        if (node is ImageNode img)
+        {
+            return ReplaceNode(doc, img.Id, img with { BoundsMm = nextBoundsMm, Crop = clampedCrop });
+        }
+
+        if (node is ShapeNode { Fill: ImageShapeFill imgFill } shape)
+        {
+            return ReplaceNode(doc, shape.Id, shape with { BoundsMm = nextBoundsMm, Fill = imgFill with { Crop = clampedCrop } });
+        }
+
+        return doc;
+    }
+
+    public static ZiwaDocument ApplyImageCropAspectRatio(
+        ZiwaDocument doc,
+        NodeId imageNodeId,
+        int imageWidthPx,
+        int imageHeightPx,
+        double targetAspectRatio)
+    {
+        SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
+        if (node is null || node.IsLocked || imageWidthPx <= 0 || imageHeightPx <= 0)
+        {
+            return doc;
+        }
+
+        CropSpec crop;
+        bool flipH;
+        bool flipV;
+        if (node is ImageNode img)
+        {
+            crop = img.Crop;
+            flipH = img.FlipHorizontal;
+            flipV = img.FlipVertical;
+        }
+        else if (node is ShapeNode { Fill: ImageShapeFill imgFill })
+        {
+            crop = imgFill.Crop;
+            flipH = imgFill.FlipHorizontal;
+            flipV = imgFill.FlipVertical;
+        }
+        else
+        {
+            return doc;
+        }
+
+        (RectMm nextBounds, CropSpec nextCrop) = CropGeometryMath.ComputeAspectRatioCropFrame(
+            node.BoundsMm,
+            crop,
+            imageWidthPx,
+            imageHeightPx,
+            node.RotationDeg,
+            flipH,
+            flipV,
+            targetAspectRatio);
+
+        return UpdateImageCropFrame(doc, imageNodeId, nextBounds, nextCrop);
+    }
+
     public static ZiwaDocument RestoreOriginalImage(ZiwaDocument doc, NodeId imageNodeId)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == imageNodeId);
@@ -426,6 +509,7 @@ public static class FreeformSceneOperations
                 CurrentAssetId = img.OriginalAssetId,
                 Crop = CropSpec.Identity,
                 Mask = MaskShapeKind.None,
+                Filters = ImageFilterSpec.None,
                 FlipHorizontal = false,
                 FlipVertical = false,
             });
@@ -439,6 +523,7 @@ public static class FreeformSceneOperations
                 {
                     CurrentAssetId = imgFill.OriginalAssetId,
                     Crop = CropSpec.Identity,
+                    Filters = ImageFilterSpec.None,
                     FlipHorizontal = false,
                     FlipVertical = false,
                 },

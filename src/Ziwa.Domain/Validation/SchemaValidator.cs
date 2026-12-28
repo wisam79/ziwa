@@ -591,9 +591,11 @@ public static class SchemaValidator
         if (!Enum.IsDefined(filters.Preset)) { errors.Add($"{prefix}.Preset is unsupported."); }
         if (!Enum.IsDefined(filters.ScanFilter)) { errors.Add($"{prefix}.ScanFilter is unsupported."); }
         if (!double.IsFinite(filters.Brightness) || !double.IsFinite(filters.Contrast) ||
-            !double.IsFinite(filters.Saturation) || !IsFiniteNonNegative(filters.BlurPx))
+            !double.IsFinite(filters.Saturation) || !IsFiniteNonNegative(filters.BlurPx) ||
+            !double.IsFinite(filters.Temperature) || filters.Temperature < -1.0 || filters.Temperature > 1.0 ||
+            !IsFiniteNonNegative(filters.Sharpen) || filters.Sharpen > 1.0)
         {
-            errors.Add($"{prefix} adjustment values must be finite.");
+            errors.Add($"{prefix} adjustment values must be finite and within supported ranges.");
         }
 
         if (filters.LuminanceThreshold is double thr &&

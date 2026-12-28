@@ -203,6 +203,32 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
             InspectorUi.Layout(window);
             Assert.False(vm.IsCropModeActive);
             Assert.True(host.Viewport.Zoom > 0.1);
+
+            // Aspect-ratio crop preset ("1:1") produces exact square frame without shifting ghost; Esc rolls back both bounds & crop
+            ImageNode beforePreset = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
+            vm.EnterSelectedCropModeCommand.Execute(null);
+            vm.SetCropAspectRatioCommand.Execute("1:1");
+            InspectorUi.Layout(window);
+            ImageNode squarePreview = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
+            Assert.Equal(squarePreview.BoundsMm.Width, squarePreview.BoundsMm.Height, precision: 2);
+            vm.CancelCropModeCommand.Execute(null);
+            ImageNode rolledBack = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
+            Assert.Equal(beforePreset.BoundsMm, rolledBack.BoundsMm);
+            Assert.Equal(beforePreset.Crop, rolledBack.Crop);
+
+            // Temperature, sharpen, auto-enhance, and restore original clearing filters
+            vm.FilterTemperature = 0.35;
+            vm.FilterSharpen = 0.4;
+            InspectorUi.Layout(window);
+            ImageNode adjusted = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
+            Assert.Equal(0.35, adjusted.EffectiveFilters.Temperature, precision: 2);
+            Assert.Equal(0.4, adjusted.EffectiveFilters.Sharpen, precision: 2);
+
+            vm.AutoEnhancePhotoCommand.Execute(null);
+            vm.RestoreOriginalImageCommand.Execute(null);
+            ImageNode restored = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
+            Assert.False(restored.EffectiveFilters.HasActiveAdjustments);
+            Assert.Equal(CropSpec.Identity, restored.Crop);
         }
         finally
         {

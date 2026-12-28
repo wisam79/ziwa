@@ -85,10 +85,19 @@ public sealed class SkiaViewportHost : Control
     public static readonly StyledProperty<bool> IsTypeToolActiveProperty =
         AvaloniaProperty.Register<SkiaViewportHost, bool>(nameof(IsTypeToolActive));
 
+    public static readonly StyledProperty<double?> CropAspectRatioProperty =
+        AvaloniaProperty.Register<SkiaViewportHost, double?>(nameof(CropAspectRatio));
+
     public bool IsTypeToolActive
     {
         get => GetValue(IsTypeToolActiveProperty);
         set => SetValue(IsTypeToolActiveProperty, value);
+    }
+
+    public double? CropAspectRatio
+    {
+        get => GetValue(CropAspectRatioProperty);
+        set => SetValue(CropAspectRatioProperty, value);
     }
 
     public event Action<RectMm, bool, NodeId?>? TextPlacementRequested;
@@ -126,6 +135,13 @@ public sealed class SkiaViewportHost : Control
     private bool _isPendingRightPan;
     private Point _rightPressOriginDip;
     private RectMm _initialMoveBounds;
+    private RectMm _cropDragOrigBounds;
+    private CropSpec _cropDragOrigCrop = CropSpec.Identity;
+    private int _cropDragImgW;
+    private int _cropDragImgH;
+    private bool _cropDragFlipH;
+    private bool _cropDragFlipV;
+    private double _cropDragRotDeg;
     private HashSet<NodeId>? _dragSelectedSet;
     private SlotId _sourceSlotId;
     private SlotId? _hoveredSlotId;
@@ -779,10 +795,56 @@ public sealed class SkiaViewportHost : Control
 
         if (Session.ActiveCropNodeId is { } cropNodeId)
         {
+            if (TryGetCropTarget(page, cropNodeId, out SceneNode? cropNode, out CropSpec currentCrop, out AssetId cropAssetId, out bool flipH, out bool flipV) &&
+                cropNode is not null)
+            {
+                double cropScale = Math.Max(0.1, Viewport.DipPerMm);
+                double cropTolMm = Math.Max(HandleHitRadiusDip, 9.0) / cropScale;
+                double cropRotOffsetMm = RotateHandleOffsetDip / cropScale;
+                TransformHandleKind cropHandle = HitTestEngine.HitTestHandles(
+                    cropNode.BoundsMm,
+                    cropNode.RotationDeg,
+                    xMm,
+                    yMm,
+                    cropTolMm,
+                    cropRotOffsetMm);
+
+                if (cropHandle is not (TransformHandleKind.None or TransformHandleKind.Rotate))
+                {
+                    (int imgW, int imgH) = ResolveAssetDimensionsForCrop(cropAssetId);
+                    if (imgW > 0 && imgH > 0)
+                    {
+                        _cropDragOrigBounds = cropNode.BoundsMm;
+                        _cropDragOrigCrop = currentCrop;
+                        _cropDragImgW = imgW;
+                        _cropDragImgH = imgH;
+                        _cropDragFlipH = flipH;
+                        _cropDragFlipV = flipV;
+                        _cropDragRotDeg = cropNode.RotationDeg;
+                        _activeHandle = cropHandle;
+                        _dragMode = DragMode.CropHandleResize;
+                        SetCursorIfChanged(ResolveHandleCursor(cropHandle, cropNode.RotationDeg));
+                        e.Pointer.Capture(this);
+                        e.Handled = true;
+                        return;
+                    }
+                }
+
+                if (HitTestNodeBoundsLocal(cropNode, xMm, yMm))
+                {
+                    _dragMode = DragMode.CropPan;
+                    SetCursorIfChanged(SizeAllCursor);
+                    e.Pointer.Capture(this);
+                    e.Handled = true;
+                    return;
+                }
+            }
+
             SceneNode? cropTarget = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
             if (cropTarget?.Id == cropNodeId)
             {
                 _dragMode = DragMode.CropPan;
+                SetCursorIfChanged(SizeAllCursor);
                 e.Pointer.Capture(this);
                 e.Handled = true;
                 return;
@@ -1119,22 +1181,60 @@ public sealed class SkiaViewportHost : Control
                     break;
                 }
 
+            case DragMode.CropHandleResize:
+                {
+                    if (Session.ActiveCropNodeId is { } cropId && _cropDragImgW > 0 && _cropDragImgH > 0)
+                    {
+                        (double lx, double ly) = RotatePointAround(
+                            curXMm,
+                            curYMm,
+                            _cropDragOrigBounds.CenterX,
+                            _cropDragOrigBounds.CenterY,
+                            -_cropDragRotDeg);
+
+                        double? lockedRatio = CropAspectRatio;
+                        if (lockedRatio is null && shiftHeld && _activeHandle is TransformHandleKind.TopLeft or TransformHandleKind.TopRight or TransformHandleKind.BottomLeft or TransformHandleKind.BottomRight)
+                        {
+                            lockedRatio = _cropDragOrigBounds.Width / Math.Max(0.001, _cropDragOrigBounds.Height);
+                        }
+
+                        RectMm proposedLocal = ComputeProposedCropLocalFrame(_cropDragOrigBounds, _activeHandle, lx, ly, lockedRatio);
+                        (RectMm nextBounds, CropSpec nextCrop) = CropGeometryMath.ComputeCropFrameTrim(
+                            _cropDragOrigBounds,
+                            _cropDragOrigCrop,
+                            _cropDragImgW,
+                            _cropDragImgH,
+                            _cropDragRotDeg,
+                            _cropDragFlipH,
+                            _cropDragFlipV,
+                            proposedLocal);
+
+                        Session.UpdateTransientPreview(doc => FreeformSceneOperations.UpdateImageCropFrame(doc, cropId, nextBounds, nextCrop));
+                    }
+
+                    break;
+                }
+
             case DragMode.CropPan:
                 {
                     if (Session.ActiveCropNodeId is { } cropId &&
-                        TryGetCropTarget(Session.EffectiveDocument.ActivePage, cropId, out SceneNode? cropNode, out CropSpec currentCrop, out _, out bool flipH, out bool flipV) &&
+                        TryGetCropTarget(Session.EffectiveDocument.ActivePage, cropId, out SceneNode? cropNode, out CropSpec currentCrop, out AssetId cropAssetId, out bool flipH, out bool flipV) &&
                         cropNode is not null)
                     {
                         double dx = curXMm - _dragStartMm.XMm;
                         double dy = curYMm - _dragStartMm.YMm;
                         _dragStartMm = (curXMm, curYMm);
-                        double signX = flipH ? -1.0 : 1.0;
-                        double signY = flipV ? -1.0 : 1.0;
-                        CropSpec next = currentCrop with
-                        {
-                            PanX = Math.Clamp(currentCrop.PanX - ((dx * signX) / Math.Max(1.0, cropNode.BoundsMm.Width)), -1.0, 1.0),
-                            PanY = Math.Clamp(currentCrop.PanY - ((dy * signY) / Math.Max(1.0, cropNode.BoundsMm.Height)), -1.0, 1.0),
-                        };
+                        (int imgW, int imgH) = ResolveAssetDimensionsForCrop(cropAssetId);
+                        CropSpec next = CropGeometryMath.ComputeCursorLockedPan(
+                            cropNode.BoundsMm,
+                            currentCrop,
+                            imgW,
+                            imgH,
+                            cropNode.RotationDeg,
+                            flipH,
+                            flipV,
+                            dx,
+                            dy);
                         Session.UpdateTransientPreview(doc => FreeformSceneOperations.UpdateImageCrop(doc, cropId, next));
                     }
 
@@ -1150,12 +1250,7 @@ public sealed class SkiaViewportHost : Control
                         double dx = curXMm - _dragStartMm.XMm;
                         double dy = curYMm - _dragStartMm.YMm;
                         _dragStartMm = (curXMm, curYMm);
-                        (double dPanX, double dPanY) = ComputeSlotCropPanDelta(dx, dy, slot);
-                        CropSpec next = slot.EffectiveCrop with
-                        {
-                            PanX = Math.Clamp(slot.EffectiveCrop.PanX + dPanX, -1.0, 1.0),
-                            PanY = Math.Clamp(slot.EffectiveCrop.PanY + dPanY, -1.0, 1.0),
-                        };
+                        CropSpec next = ComputeCursorLockedSlotPan(slot, dx, dy);
                         Session.UpdateTransientPreview(doc => CollageOperations.TransformSlotContent(doc, _sourceSlotId, crop: next));
                     }
 
@@ -1289,6 +1384,8 @@ public sealed class SkiaViewportHost : Control
         {
             _dragMode = DragMode.None;
             _activeHandle = TransformHandleKind.None;
+            _cropDragImgW = 0;
+            _cropDragImgH = 0;
             _dragSelectedSet = null;
             _activeSnapGuides = [];
             _activeMarqueeMm = null;
@@ -1705,6 +1802,41 @@ public sealed class SkiaViewportHost : Control
 
         if (Session.ActiveCropNodeId is { } cropId)
         {
+            if (TryGetCropTarget(page, cropId, out SceneNode? cropNode, out _, out _, out _, out _) && cropNode is not null)
+            {
+                double cropScale = Math.Max(0.1, Viewport.DipPerMm);
+                double cropTolMm = Math.Max(HandleHitRadiusDip, 9.0) / cropScale;
+                double cropRotOffsetMm = RotateHandleOffsetDip / cropScale;
+                TransformHandleKind cropHover = HitTestEngine.HitTestHandles(
+                    cropNode.BoundsMm,
+                    cropNode.RotationDeg,
+                    curXMm,
+                    curYMm,
+                    cropTolMm,
+                    cropRotOffsetMm);
+                if (cropHover == TransformHandleKind.Rotate)
+                {
+                    cropHover = TransformHandleKind.None;
+                }
+
+                if (cropHover != TransformHandleKind.None)
+                {
+                    SetCursorIfChanged(ResolveHandleCursor(cropHover, cropNode.RotationDeg));
+                }
+                else
+                {
+                    SetCursorIfChanged(HitTestNodeBoundsLocal(cropNode, curXMm, curYMm) ? SizeAllCursor : Cursor.Default);
+                }
+
+                if (cropHover != _hoveredHandle)
+                {
+                    _hoveredHandle = cropHover;
+                    InvalidateVisual();
+                }
+
+                return;
+            }
+
             SceneNode? overCrop = HitTestEngine.HitTestTopmostNode(page, curXMm, curYMm);
             SetCursorIfChanged(overCrop?.Id == cropId ? SizeAllCursor : Cursor.Default);
             return;
@@ -2017,6 +2149,196 @@ public sealed class SkiaViewportHost : Control
         return best;
     }
 
+    private static bool HitTestNodeBoundsLocal(SceneNode node, double xMm, double yMm)
+    {
+        (double lx, double ly) = RotatePointAround(xMm, yMm, node.BoundsMm.CenterX, node.BoundsMm.CenterY, -node.RotationDeg);
+        return lx >= node.BoundsMm.X && lx <= node.BoundsMm.Right && ly >= node.BoundsMm.Y && ly <= node.BoundsMm.Bottom;
+    }
+
+    private static (double X, double Y) RotatePointAround(double px, double py, double cx, double cy, double angleDeg)
+    {
+        if (Math.Abs(angleDeg) <= 0.0001)
+        {
+            return (px, py);
+        }
+
+        double rad = angleDeg * (Math.PI / 180.0);
+        double cos = Math.Cos(rad);
+        double sin = Math.Sin(rad);
+        double dx = px - cx;
+        double dy = py - cy;
+        return (cx + (dx * cos) - (dy * sin), cy + (dx * sin) + (dy * cos));
+    }
+
+    private (int WidthPx, int HeightPx) ResolveAssetDimensionsForCrop(AssetId assetId)
+    {
+        if (AssetRegistrar?.TryGetAssetDimensions(assetId) is { WidthPx: > 0, HeightPx: > 0 } dims)
+        {
+            return (dims.WidthPx, dims.HeightPx);
+        }
+
+        if (SceneRenderer is not null)
+        {
+            using AssetImageLease lease = SceneRenderer.AcquirePreviewImage(assetId);
+            if (lease.Image is not null)
+            {
+                return (lease.Image.Width, lease.Image.Height);
+            }
+        }
+
+        return (0, 0);
+    }
+
+    private CropSpec ComputeCursorLockedSlotPan(CollageSlot slot, double pageDxMm, double pageDyMm)
+    {
+        if (slot.AssignedAssetId is { IsEmpty: false } assetId)
+        {
+            (int imgW, int imgH) = ResolveAssetDimensionsForCrop(assetId);
+            if (imgW > 0 && imgH > 0)
+            {
+                int turns = ((slot.QuarterTurns % 4) + 4) % 4;
+                bool swaps = turns is 1 or 3;
+                double logicalW = swaps ? slot.BoundsMm.Height : slot.BoundsMm.Width;
+                double logicalH = swaps ? slot.BoundsMm.Width : slot.BoundsMm.Height;
+                double totalRot = (turns * 90.0) + (double.IsFinite(slot.RotationDeg) ? slot.RotationDeg : 0.0);
+                var logicalFrame = new RectMm(0.0, 0.0, logicalW, logicalH);
+                return CropGeometryMath.ComputeCursorLockedPan(
+                    logicalFrame,
+                    slot.EffectiveCrop,
+                    imgW,
+                    imgH,
+                    totalRot,
+                    slot.FlipHorizontal,
+                    slot.FlipVertical,
+                    pageDxMm,
+                    pageDyMm);
+            }
+        }
+
+        (double dPanX, double dPanY) = ComputeSlotCropPanDelta(pageDxMm, pageDyMm, slot);
+        return slot.EffectiveCrop with
+        {
+            PanX = Math.Clamp(slot.EffectiveCrop.PanX + dPanX, -1.0, 1.0),
+            PanY = Math.Clamp(slot.EffectiveCrop.PanY + dPanY, -1.0, 1.0),
+        };
+    }
+
+    private static RectMm ComputeProposedCropLocalFrame(
+        RectMm orig,
+        TransformHandleKind handle,
+        double localX,
+        double localY,
+        double? lockedAspectRatio)
+    {
+        double left = orig.X;
+        double top = orig.Y;
+        double right = orig.Right;
+        double bottom = orig.Bottom;
+
+        switch (handle)
+        {
+            case TransformHandleKind.Left:
+                left = localX;
+                break;
+            case TransformHandleKind.Right:
+                right = localX;
+                break;
+            case TransformHandleKind.Top:
+                top = localY;
+                break;
+            case TransformHandleKind.Bottom:
+                bottom = localY;
+                break;
+            case TransformHandleKind.TopLeft:
+                left = localX;
+                top = localY;
+                break;
+            case TransformHandleKind.TopRight:
+                right = localX;
+                top = localY;
+                break;
+            case TransformHandleKind.BottomRight:
+                right = localX;
+                bottom = localY;
+                break;
+            case TransformHandleKind.BottomLeft:
+                left = localX;
+                bottom = localY;
+                break;
+        }
+
+        if (right < left + 2.0)
+        {
+            if (handle is TransformHandleKind.Left or TransformHandleKind.TopLeft or TransformHandleKind.BottomLeft)
+            {
+                left = right - 2.0;
+            }
+            else
+            {
+                right = left + 2.0;
+            }
+        }
+
+        if (bottom < top + 2.0)
+        {
+            if (handle is TransformHandleKind.Top or TransformHandleKind.TopLeft or TransformHandleKind.TopRight)
+            {
+                top = bottom - 2.0;
+            }
+            else
+            {
+                bottom = top + 2.0;
+            }
+        }
+
+        if (lockedAspectRatio is { } ar && double.IsFinite(ar) && ar > 0.05)
+        {
+            double w = right - left;
+            double h = bottom - top;
+            bool isHorizEdge = handle is TransformHandleKind.Left or TransformHandleKind.Right;
+            bool isVertEdge = handle is TransformHandleKind.Top or TransformHandleKind.Bottom;
+
+            if (isHorizEdge || (!isVertEdge && (w / Math.Max(0.001, h)) >= ar))
+            {
+                double newH = Math.Max(2.0, w / ar);
+                if (handle is TransformHandleKind.TopLeft or TransformHandleKind.TopRight)
+                {
+                    top = bottom - newH;
+                }
+                else if (handle is TransformHandleKind.BottomLeft or TransformHandleKind.BottomRight)
+                {
+                    bottom = top + newH;
+                }
+                else
+                {
+                    double cy = orig.CenterY;
+                    top = cy - (newH * 0.5);
+                    bottom = cy + (newH * 0.5);
+                }
+            }
+            else
+            {
+                double newW = Math.Max(2.0, h * ar);
+                if (handle is TransformHandleKind.TopLeft or TransformHandleKind.BottomLeft)
+                {
+                    left = right - newW;
+                }
+                else if (handle is TransformHandleKind.TopRight or TransformHandleKind.BottomRight)
+                {
+                    right = left + newW;
+                }
+                else
+                {
+                    double cx = orig.CenterX;
+                    left = cx - (newW * 0.5);
+                    right = cx + (newW * 0.5);
+                }
+            }
+        }
+
+        return new RectMm(left, top, right - left, bottom - top);
+    }
+
     private enum DragMode
     {
         None,
@@ -2025,6 +2347,7 @@ public sealed class SkiaViewportHost : Control
         ResizeSelection,
         RotateSelection,
         CropPan,
+        CropHandleResize,
         SlotCropPan,
         CollageSlotSwap,
         CollageDividerResize,
@@ -2484,7 +2807,7 @@ public sealed class SkiaViewportHost : Control
                                 IsAntialias = true,
                             };
                             canvas.DrawRect(slRect, slotCropPaint);
-                            DrawCropGuides(canvas, slRect, amberCrop);
+                            DrawCropGuides(canvas, slRect, amberCrop, TransformHandleKind.None);
                         }
                         else
                         {
@@ -2688,9 +3011,17 @@ public sealed class SkiaViewportHost : Control
                                     ghostRectDip.Height);
                             }
 
+                            using var scrimPaint = new SKPaint
+                            {
+                                Style = SKPaintStyle.Fill,
+                                Color = new SKColor(0, 0, 0, 96),
+                                IsAntialias = false,
+                            };
+                            canvas.DrawRect(drawGhostRect, scrimPaint);
+
                             using var ghostPaint = new SKPaint
                             {
-                                Color = new SKColor(255, 255, 255, 84),
+                                Color = new SKColor(255, 255, 255, 110),
                                 FilterQuality = SKFilterQuality.Medium,
                                 IsAntialias = true,
                             };
@@ -2734,7 +3065,7 @@ public sealed class SkiaViewportHost : Control
 
                     if (_activeCropId is not null)
                     {
-                        DrawCropGuides(canvas, selRectDip, amberCrop);
+                        DrawCropGuides(canvas, selRectDip, amberCrop, _hoveredHandle);
                     }
                     else
                     {
@@ -3022,7 +3353,7 @@ public sealed class SkiaViewportHost : Control
             }
         }
 
-        private static void DrawCropGuides(SKCanvas canvas, SKRect rect, SKColor cropColor)
+        private static void DrawCropGuides(SKCanvas canvas, SKRect rect, SKColor cropColor, TransformHandleKind hotHandle)
         {
             if (rect.Width < 18f || rect.Height < 18f)
             {
@@ -3032,7 +3363,7 @@ public sealed class SkiaViewportHost : Control
             using var gridPaint = new SKPaint
             {
                 Style = SKPaintStyle.Stroke,
-                Color = new SKColor(255, 255, 255, 155),
+                Color = new SKColor(255, 255, 255, 160),
                 StrokeWidth = 1f,
                 IsAntialias = false,
             };
@@ -3044,27 +3375,62 @@ public sealed class SkiaViewportHost : Control
             canvas.DrawLine(rect.Left, rect.Top + thirdH, rect.Right, rect.Top + thirdH, gridPaint);
             canvas.DrawLine(rect.Left, rect.Top + (thirdH * 2f), rect.Right, rect.Top + (thirdH * 2f), gridPaint);
 
-            float bracket = Math.Min(12f, Math.Min(rect.Width, rect.Height) * 0.25f);
-            using var bracketPaint = new SKPaint
+            float bracket = Math.Min(14f, Math.Min(rect.Width, rect.Height) * 0.25f);
+            float edgeBarLen = Math.Min(18f, Math.Min(rect.Width, rect.Height) * 0.30f);
+
+            SKPaint MakeGripPaint(TransformHandleKind kind) => new()
             {
                 Style = SKPaintStyle.Stroke,
-                Color = cropColor,
-                StrokeWidth = 3f,
-                StrokeCap = SKStrokeCap.Square,
-                IsAntialias = false,
+                Color = hotHandle == kind ? SKColors.White : cropColor,
+                StrokeWidth = hotHandle == kind ? 4f : 3.2f,
+                StrokeCap = SKStrokeCap.Round,
+                IsAntialias = true,
             };
 
-            canvas.DrawLine(rect.Left, rect.Top + bracket, rect.Left, rect.Top, bracketPaint);
-            canvas.DrawLine(rect.Left, rect.Top, rect.Left + bracket, rect.Top, bracketPaint);
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.TopLeft))
+            {
+                canvas.DrawLine(rect.Left, rect.Top + bracket, rect.Left, rect.Top, p);
+                canvas.DrawLine(rect.Left, rect.Top, rect.Left + bracket, rect.Top, p);
+            }
 
-            canvas.DrawLine(rect.Right - bracket, rect.Top, rect.Right, rect.Top, bracketPaint);
-            canvas.DrawLine(rect.Right, rect.Top, rect.Right, rect.Top + bracket, bracketPaint);
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.TopRight))
+            {
+                canvas.DrawLine(rect.Right - bracket, rect.Top, rect.Right, rect.Top, p);
+                canvas.DrawLine(rect.Right, rect.Top, rect.Right, rect.Top + bracket, p);
+            }
 
-            canvas.DrawLine(rect.Left, rect.Bottom - bracket, rect.Left, rect.Bottom, bracketPaint);
-            canvas.DrawLine(rect.Left, rect.Bottom, rect.Left + bracket, rect.Bottom, bracketPaint);
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.BottomLeft))
+            {
+                canvas.DrawLine(rect.Left, rect.Bottom - bracket, rect.Left, rect.Bottom, p);
+                canvas.DrawLine(rect.Left, rect.Bottom, rect.Left + bracket, rect.Bottom, p);
+            }
 
-            canvas.DrawLine(rect.Right - bracket, rect.Bottom, rect.Right, rect.Bottom, bracketPaint);
-            canvas.DrawLine(rect.Right, rect.Bottom - bracket, rect.Right, rect.Bottom, bracketPaint);
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.BottomRight))
+            {
+                canvas.DrawLine(rect.Right - bracket, rect.Bottom, rect.Right, rect.Bottom, p);
+                canvas.DrawLine(rect.Right, rect.Bottom - bracket, rect.Right, rect.Bottom, p);
+            }
+
+            // 4 centered edge grip bars (Left, Right, Top, Bottom)
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.Top))
+            {
+                canvas.DrawLine(rect.MidX - (edgeBarLen * 0.5f), rect.Top, rect.MidX + (edgeBarLen * 0.5f), rect.Top, p);
+            }
+
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.Bottom))
+            {
+                canvas.DrawLine(rect.MidX - (edgeBarLen * 0.5f), rect.Bottom, rect.MidX + (edgeBarLen * 0.5f), rect.Bottom, p);
+            }
+
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.Left))
+            {
+                canvas.DrawLine(rect.Left, rect.MidY - (edgeBarLen * 0.5f), rect.Left, rect.MidY + (edgeBarLen * 0.5f), p);
+            }
+
+            using (SKPaint p = MakeGripPaint(TransformHandleKind.Right))
+            {
+                canvas.DrawLine(rect.Right, rect.MidY - (edgeBarLen * 0.5f), rect.Right, rect.MidY + (edgeBarLen * 0.5f), p);
+            }
         }
 
         private void DrawHudBadge(SKCanvas canvas, string text, float centerX, float topY)

@@ -41,6 +41,9 @@ public enum PhotoFilterPreset
     ClassicBw,
     HighKeyId,
     SepiaVintage,
+    VividPrint,
+    SoftPortrait,
+    MatteFilm,
 }
 
 public enum DocumentScanFilterKind
@@ -61,7 +64,9 @@ public sealed record ImageFilterSpec(
     double? LuminanceThreshold = null,
     int PixelateBlockSize = 1,
     PhotoFilterPreset Preset = PhotoFilterPreset.None,
-    DocumentScanFilterKind ScanFilter = DocumentScanFilterKind.None)
+    DocumentScanFilterKind ScanFilter = DocumentScanFilterKind.None,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Temperature = 0.0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double Sharpen = 0.0)
 {
     public static ImageFilterSpec None { get; } = new();
 
@@ -69,6 +74,8 @@ public sealed record ImageFilterSpec(
         System.Math.Abs(Brightness) > 0.0001 ||
         System.Math.Abs(Contrast) > 0.0001 ||
         System.Math.Abs(Saturation) > 0.0001 ||
+        System.Math.Abs(Temperature) > 0.0001 ||
+        Sharpen > 0.001 ||
         BlurPx > 0.001 ||
         LuminanceThreshold is not null ||
         PixelateBlockSize > 1 ||

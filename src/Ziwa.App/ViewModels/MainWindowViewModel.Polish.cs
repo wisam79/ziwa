@@ -310,6 +310,8 @@ public sealed partial class MainWindowViewModel
     public string FilterBrightnessLabel => $"{FilterBrightness * 100.0:+0;-0;0}%";
     public string FilterContrastLabel => $"{FilterContrast * 100.0:+0;-0;0}%";
     public string FilterSaturationLabel => $"{FilterSaturation * 100.0:+0;-0;0}%";
+    public string FilterTemperatureLabel => $"{FilterTemperature * 100.0:+0;-0;0}%";
+    public string FilterSharpenLabel => $"{FilterSharpen * 100.0:0}%";
     public string FilterBlurLabel => $"{FilterBlurPx:0.#} px";
 
     public void ShowToast(string title, string message, NotificationType type = NotificationType.Information)
@@ -343,6 +345,24 @@ public sealed partial class MainWindowViewModel
     partial void OnFilterSaturationChanged(double value)
     {
         OnPropertyChanged(nameof(FilterSaturationLabel));
+        if (!_isSyncingInspectorFields && IsPhotoToolsVisible)
+        {
+            ApplyImageFiltersInternal("image.filter.live");
+        }
+    }
+
+    partial void OnFilterTemperatureChanged(double value)
+    {
+        OnPropertyChanged(nameof(FilterTemperatureLabel));
+        if (!_isSyncingInspectorFields && IsPhotoToolsVisible)
+        {
+            ApplyImageFiltersInternal("image.filter.live");
+        }
+    }
+
+    partial void OnFilterSharpenChanged(double value)
+    {
+        OnPropertyChanged(nameof(FilterSharpenLabel));
         if (!_isSyncingInspectorFields && IsPhotoToolsVisible)
         {
             ApplyImageFiltersInternal("image.filter.live");

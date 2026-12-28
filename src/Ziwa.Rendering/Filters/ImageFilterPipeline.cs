@@ -55,6 +55,7 @@ public sealed class ImageFilterPipeline : IDisposable
 
         bool needsPixelPass = filters.PixelateBlockSize > 1 ||
             filters.LuminanceThreshold is not null ||
+            filters.Sharpen > 0.001 ||
             filters.ScanFilter != DocumentScanFilterKind.None;
         if (!needsPixelPass)
         {
@@ -132,6 +133,12 @@ public sealed class ImageFilterPipeline : IDisposable
         colorFilter?.Dispose();
         blurFilter?.Dispose();
 
+        if (filters.Sharpen > 0.001)
+        {
+            float sharpenAmount = (float)(DomainMath.Clamp(filters.Sharpen, 0.0, 1.0) * 1.15);
+            DocumentScanFilterEngine.ApplyUnsharpMaskInPlace(workBitmap, sharpenAmount, threshold: 3f, maxDelta: 72f);
+        }
+
         if (filters.LuminanceThreshold is double rawThreshold)
         {
             double threshold = DomainMath.Clamp(rawThreshold, 0.0, 1.0);
@@ -178,6 +185,7 @@ public sealed class ImageFilterPipeline : IDisposable
         double brightness = filters.Brightness;
         double contrast = filters.Contrast;
         double saturation = filters.Saturation;
+        double temperature = filters.Temperature;
         bool applySepia = false;
         (float R, float G, float B) tint = (1f, 1f, 1f);
 
@@ -211,11 +219,53 @@ public sealed class ImageFilterPipeline : IDisposable
             case PhotoFilterPreset.SepiaVintage:
                 applySepia = true;
                 break;
+
+            case PhotoFilterPreset.VividPrint:
+                brightness += 0.02;
+                contrast += 0.14;
+                saturation += 0.22;
+                break;
+
+            case PhotoFilterPreset.SoftPortrait:
+                brightness += 0.06;
+                contrast -= 0.06;
+                saturation -= 0.06;
+                temperature += 0.14;
+                break;
+
+            case PhotoFilterPreset.MatteFilm:
+                brightness += 0.05;
+                contrast -= 0.10;
+                saturation -= 0.18;
+                tint = (1.03f, 1.01f, 0.96f);
+                break;
+        }
+
+        double clampedTemp = DomainMath.Clamp(temperature, -1.0, 1.0);
+        if (Math.Abs(clampedTemp) > 0.0001)
+        {
+            if (clampedTemp > 0.0)
+            {
+                float warm = (float)clampedTemp;
+                tint = (
+                    tint.R * (1f + (0.18f * warm)),
+                    tint.G * (1f + (0.03f * warm)),
+                    tint.B * (1f - (0.18f * warm)));
+            }
+            else
+            {
+                float cool = (float)(-clampedTemp);
+                tint = (
+                    tint.R * (1f - (0.16f * cool)),
+                    tint.G * (1f - (0.02f * cool)),
+                    tint.B * (1f + (0.18f * cool)));
+            }
         }
 
         bool hasBcs = Math.Abs(brightness) > 0.0001 ||
                        Math.Abs(contrast) > 0.0001 ||
                        Math.Abs(saturation) > 0.0001 ||
+                       Math.Abs(clampedTemp) > 0.0001 ||
                        tint != (1f, 1f, 1f);
 
         if (!hasBcs && !applySepia)

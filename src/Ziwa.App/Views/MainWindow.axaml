@@ -99,6 +99,7 @@
                                    AssetRegistrar="{Binding AssetRegistrar}"
                                    IsHitTestVisible="{Binding !IsInlineTextEditOpen}"
                                    IsTypeToolActive="{Binding IsTypeToolActive}"
+                                   CropAspectRatio="{Binding ActiveCropAspectRatio}"
                                    Viewport="{Binding Viewport}"
                                    PointerPageXMm="{Binding CanvasPointerXMm}"
                                    PointerPageYMm="{Binding CanvasPointerYMm}"
@@ -258,6 +259,25 @@
                       ToolTip.Tip="ملاءمة النسبة الأصلية"
                       AutomationProperties.Name="ملاءمة النسبة الأصلية"
                       Content="تناسب أصلي" />
+              <Button x:Name="QuickCropAspectButton"
+                      Classes="quickBarChip"
+                      ToolTip.Tip="نسبة قص الإطار"
+                      AutomationProperties.Name="نسبة القص">
+                <StackPanel Classes="workspaceActionLabel">
+                  <TextBlock Text="{Binding ActiveCropAspectLabel}" VerticalAlignment="Center" />
+                  <PathIcon Classes="workspaceIcon" Width="11" Height="11" Data="{StaticResource IconChevronDown}" />
+                </StackPanel>
+                <Button.Flyout>
+                  <MenuFlyout Placement="Bottom" ShowMode="Standard">
+                    <MenuItem Header="حر" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="free" />
+                    <MenuItem Header="1:1 (مربع)" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="1:1" />
+                    <MenuItem Header="4:3" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="4:3" />
+                    <MenuItem Header="3:4" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="3:4" />
+                    <MenuItem Header="16:9" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="16:9" />
+                    <MenuItem Header="هوية 35×45" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="35:45" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
               <Border Classes="workspaceDivider" />
               <Button x:Name="QuickCropApplyButton" Classes="quickBarPrimary quickBarIcon"
                       Command="{Binding ApplyCropModeCommand}"
@@ -312,6 +332,21 @@
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCrop}" />
                   <TextBlock Classes="quickBarCaption" Text="قص" />
                 </StackPanel>
+              </Button>
+              <Button x:Name="QuickReplacePhotoButton" Classes="quickBarChip quickBarIcon"
+                      Command="{Binding ReplaceSelectedPhotoCommand}" IsVisible="{Binding CanReplaceSelectedPhoto}"
+                      ToolTip.Tip="استبدال الصورة…" AutomationProperties.Name="استبدال الصورة">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconImage}" />
+              </Button>
+              <Button x:Name="QuickRotatePhotoButton" Classes="quickBarChip quickBarIcon"
+                      Command="{Binding RotateSelectedPhoto90Command}" IsVisible="{Binding IsFreeformPhotoTargetSelected}"
+                      ToolTip.Tip="تدوير الصورة 90°" AutomationProperties.Name="تدوير الصورة 90 درجة">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+              </Button>
+              <Button x:Name="QuickFlipPhotoHButton" Classes="quickBarChip quickBarIcon"
+                      Command="{Binding FlipSelectedPhotoHorizontalCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}"
+                      ToolTip.Tip="قلب أفقي" AutomationProperties.Name="قلب الصورة أفقياً">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFlipHorizontal}" />
               </Button>
               <Button x:Name="QuickMaskWithShapeButton"
                       Classes="quickBarPrimary"
@@ -393,6 +428,15 @@
                     <MenuItem Header="ترميم سحابي 2×" Command="{Binding EnhancePhotoCloudCommand}"
                               IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" InputGesture="Ctrl+Shift+U"
                               AutomationProperties.Name="ترميم الصورة سحابياً بدقة مضاعفة" ToolTip.Tip="ترميم الوجه سحابياً" />
+                    <Separator IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                    <MenuItem Header="تحسين تلقائي" Command="{Binding AutoEnhancePhotoCommand}"
+                              IsVisible="{Binding IsPhotoToolsVisible}" />
+                    <MenuItem Header="قلب رأسي" Command="{Binding FlipSelectedPhotoVerticalCommand}"
+                              IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
+                    <MenuItem Header="ملاءمة النسبة الأصلية" Command="{Binding FitImageToNaturalAspectCommand}"
+                              IsVisible="{Binding CanFitSelectedImageNaturalAspect}" />
+                    <MenuItem Header="تمديد لملء الورقة" Command="{Binding FillPageWithImageCommand}"
+                              IsVisible="{Binding IsImageSelected}" />
                     <Separator IsVisible="{Binding IsPhotoAiTargetVisible}" />
                     <MenuItem Header="تكرار للورقة" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
                     <MenuItem Header="قلب الخانة أفقياً" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
