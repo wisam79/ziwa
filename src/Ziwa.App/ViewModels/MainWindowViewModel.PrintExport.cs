@@ -55,7 +55,7 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<PrintScaleModeOption> AvailablePrintScaleModeOptions { get; } =
     [
-        new(PrintScaleMode.ActualSize1To1, "الحجم الفعلي (1:1 مم)"),
+        new(PrintScaleMode.ActualSize1To1, "الحجم الفعلي (1:1)"),
         new(PrintScaleMode.FitToPrintableArea, "ملاءمة المنطقة القابلة للطباعة"),
     ];
 
@@ -571,7 +571,7 @@ public sealed partial class MainWindowViewModel
             PrintIncludeRegistrationMarks);
 
         ExportOutputDimensionsBadgeText =
-            $"{dims.WidthPx}×{dims.HeightPx} px · {dims.TotalWidthMm:0.#}×{dims.TotalHeightMm:0.#} مم @ {dims.Dpi:0} DPI";
+            $"{dims.WidthPx}×{dims.HeightPx} px · {dims.TotalWidthMm:0.#}×{dims.TotalHeightMm:0.#} mm @ {dims.Dpi:0} DPI";
     }
 
     private void RefreshPrintCalibrationAndPreview()
@@ -611,18 +611,22 @@ public sealed partial class MainWindowViewModel
         HardwarePrintCapabilities capabilities,
         DirectPrintJobTicket ticket)
     {
+        // Insulate every numeric run with LRM so × , and parentheses keep their
+        // left-to-right order inside the Arabic paragraph.
+        static string Ltr(string value) => $"\u200E{value}\u200E";
+
         string scaleText = ticket.ScaleMode == PrintScaleMode.FitToPrintableArea
-            ? $"ملاءمة ({plan.ScaleFactor * 100.0:0.#}%)"
-            : "1:1";
+            ? $"ملاءمة ({Ltr($"{plan.ScaleFactor * 100.0:0.#}%")})"
+            : Ltr("1:1");
         string offsetText = HasNonZeroPrintOffset
-            ? $" · إزاحة ({PrintOffsetXMm:+0.#;-0.#;0}, {PrintOffsetYMm:+0.#;-0.#;0}) mm"
+            ? $" · إزاحة {Ltr($"({PrintOffsetXMm:+0.#;-0.#;0}, {PrintOffsetYMm:+0.#;-0.#;0})")} مم"
             : string.Empty;
 
         return
-            $"الورقة: {plan.SheetWidthMm:0.#}×{plan.SheetHeightMm:0.#} mm · " +
-            $"المحتوى ({scaleText}): {plan.ContentWidthMm:0.#}×{plan.ContentHeightMm:0.#} mm " +
-            $"عند ({plan.ContentPhysicalLeftMm:0.#}, {plan.ContentPhysicalTopMm:0.#}) mm{offsetText} · " +
-            $"{capabilities.DpiX}×{capabilities.DpiY} DPI";
+            $"الورقة: {Ltr($"{plan.SheetWidthMm:0.#}×{plan.SheetHeightMm:0.#}")} مم · " +
+            $"المحتوى ({scaleText}): {Ltr($"{plan.ContentWidthMm:0.#}×{plan.ContentHeightMm:0.#}")} مم\n" +
+            $"عند {Ltr($"({plan.ContentPhysicalLeftMm:0.#}, {plan.ContentPhysicalTopMm:0.#})")} مم{offsetText} · " +
+            $"{Ltr($"{capabilities.DpiX}×{capabilities.DpiY}")} DPI";
     }
 
     private void UpdatePrintSheetPreview(PhysicalPrintCalibrationPlan plan, DirectPrintJobTicket ticket)

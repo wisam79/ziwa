@@ -81,9 +81,7 @@ public sealed class InspectorNavigationHeadlessTests
                 Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(target)));
             }
 
-            var effects = Visible<Expander>(properties, "TextEffectsExpander");
-            Assert.False(effects.IsExpanded);
-            effects.IsExpanded = true;
+            SelectPropertiesTab(properties, "TextEffectsTab");
             Layout(window);
             Visible<CheckBox>(properties, "TextShadowCheckBox").BringIntoView();
             Layout(window);
@@ -234,9 +232,7 @@ public sealed class InspectorNavigationHeadlessTests
             Assert.Equal(text.Text, vm.InlineTextEditDraft);
             vm.CancelInlineTextEditCommand.Execute(null);
 
-            Visible<Expander>(props, "TextParagraphExpander").IsExpanded = true;
-            Visible<Expander>(props, "TextPathExpander").IsExpanded = true;
-            Visible<Expander>(props, "TextEffectsExpander").IsExpanded = true;
+            SelectPropertiesTab(props, "TextParagraphTab");
             Layout(window);
             var directions = Visible<ComboBox>(props, "TextDirectionComboBox");
             Assert.Equal(TextDirectionMode.AutoRtl, Assert.IsType<TextDirectionOption>(directions.SelectedItem).Mode);
@@ -264,8 +260,9 @@ public sealed class InspectorNavigationHeadlessTests
             Assert.False(Current().WrapToFrame);
             Assert.True(vm.Session.Redo());
 
+            SelectPropertiesTab(props, "TextEffectsTab");
+            Layout(window);
             var path = Visible<ComboBox>(props, "TextCurveKindComboBox");
-            var layout = Visible<StackPanel>(props, "StraightTextLayoutPanel");
             var pill = Visible<Grid>(props, "TextPillPanel");
             void SetPath(TextCurveKind kind)
             {
@@ -274,14 +271,24 @@ public sealed class InspectorNavigationHeadlessTests
             }
             SetPath(TextCurveKind.ArcDown);
             var bend = Visible<StudioSliderRow>(props, "TextCurveBendSlider");
-            Assert.False(layout.IsEffectivelyVisible);
             Assert.False(pill.IsEffectivelyVisible);
-            Assert.True(directions.IsEffectivelyVisible);
+            Assert.True(bend.IsEffectivelyVisible);
             SetPath(TextCurveKind.FullCircle);
             Assert.False(bend.IsEffectivelyVisible);
             SetPath(TextCurveKind.None);
-            Assert.True(layout.IsEffectivelyVisible);
             Assert.True(pill.IsEffectivelyVisible);
+            // Paragraph controls live in their own tab and hide while the text is curved.
+            SelectPropertiesTab(props, "TextParagraphTab");
+            Layout(window);
+            var layout = Visible<StackPanel>(props, "StraightTextLayoutPanel");
+            Assert.True(layout.IsEffectivelyVisible);
+            Assert.True(directions.IsEffectivelyVisible);
+            path.SetCurrentValue(ComboBox.SelectedItemProperty, vm.AvailableTextCurveOptions.Single(o => o.Kind == TextCurveKind.ArcDown));
+            Layout(window);
+            Assert.False(layout.IsEffectivelyVisible);
+            path.SetCurrentValue(ComboBox.SelectedItemProperty, vm.AvailableTextCurveOptions.Single(o => o.Kind == TextCurveKind.None));
+            Layout(window);
+            Assert.True(layout.IsEffectivelyVisible);
             Assert.True(Current().WrapToFrame);
             Assert.Equal(1.65, Current().LineHeight);
         }
@@ -300,6 +307,14 @@ internal static class InspectorUi
 {
     internal static T Visible<T>(Control root, string? name = null) where T : Control =>
         Assert.Single(root.GetVisualDescendants().OfType<T>(), c => c.IsEffectivelyVisible && (name is null || c.Name == name));
+
+    internal static void SelectPropertiesTab(Control root, string tabName)
+    {
+        var tabs = Visible<TabControl>(root, "PropertiesTabs");
+        TabItem tab = Assert.Single(tabs.Items.OfType<TabItem>(), t => t.Name == tabName);
+        Assert.True(tab.IsVisible, tabName);
+        tabs.SelectedItem = tab;
+    }
 
     internal static void Layout(Window window)
     {

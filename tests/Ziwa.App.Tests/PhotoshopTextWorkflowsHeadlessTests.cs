@@ -110,6 +110,8 @@ public sealed class PhotoshopTextWorkflowsHeadlessTests
         InspectorUi.Layout(s.Window);
 
         Assert.True(s.Vm.SelectedTextHasOverflow);
+        InspectorUi.SelectPropertiesTab(s.Window, "TextContentTab");
+        InspectorUi.Layout(s.Window);
         Assert.True(InspectorUi.Visible<Border>(s.Window, "TextOverflowWarningBanner").IsVisible);
 
         s.Vm.FitTextFrameToContentCommand.Execute(null);
@@ -175,6 +177,8 @@ public sealed class PhotoshopTextWorkflowsHeadlessTests
         InspectorUi.Layout(s.Window);
 
         // Inspector toggle buttons (Italic, Underline, Strikethrough), FontWeight & ParagraphSpacing
+        InspectorUi.SelectPropertiesTab(s.Window, "TextFontTab");
+        InspectorUi.Layout(s.Window);
         var italicBtn = InspectorUi.Visible<ToggleButton>(s.Window, "TextItalicToggleButton");
         InspectorUi.Click(s.Window, italicBtn);
         var underlineBtn = InspectorUi.Visible<ToggleButton>(s.Window, "TextUnderlineToggleButton");

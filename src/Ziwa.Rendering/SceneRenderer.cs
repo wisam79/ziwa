@@ -594,9 +594,7 @@ public sealed class SceneRenderer : IDisposable
         SKRect dest = ToSkRect(boundsMm);
         if (shadow is { Color.A: > 0 } s)
         {
-            using var shadowPath = new SKPath();
-            shadowPath.AddRect(dest);
-            DrawOuterDropShadow(canvas, shadowPath, s);
+            DrawSvgDropShadow(canvas, picture, cull, dest, s);
         }
 
         int save = canvas.Save();
@@ -615,6 +613,46 @@ public sealed class SceneRenderer : IDisposable
             canvas.Scale(scaleX, scaleY);
             canvas.Translate(-cull.Left, -cull.Top);
             canvas.DrawPicture(picture);
+        }
+        finally
+        {
+            canvas.RestoreToCount(save);
+        }
+    }
+
+    private static void DrawSvgDropShadow(
+        SKCanvas canvas,
+        SKPicture picture,
+        SKRect cull,
+        SKRect dest,
+        ShadowSpec shadow)
+    {
+        float sigma = (float)Math.Max(0.0, shadow.BlurRadiusMm * 0.5);
+        using SKImageFilter? blur = sigma > 0.001f ? SKImageFilter.CreateBlur(sigma, sigma) : null;
+        using SKColorFilter tint = SKColorFilter.CreateBlendMode(ToSkColor(shadow.Color), SKBlendMode.SrcIn);
+        using var shadowPaint = new SKPaint
+        {
+            ColorFilter = tint,
+            ImageFilter = blur,
+            IsAntialias = true,
+        };
+
+        int save = canvas.Save();
+        try
+        {
+            canvas.Translate((float)shadow.OffsetXMm, (float)shadow.OffsetYMm);
+            canvas.SaveLayer(shadowPaint);
+            try
+            {
+                canvas.Translate(dest.Left, dest.Top);
+                canvas.Scale(dest.Width / cull.Width, dest.Height / cull.Height);
+                canvas.Translate(-cull.Left, -cull.Top);
+                canvas.DrawPicture(picture);
+            }
+            finally
+            {
+                canvas.Restore();
+            }
         }
         finally
         {

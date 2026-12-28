@@ -36,6 +36,8 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
 
             var inspector = InspectorUi.Visible<InspectorPanelView>(window);
             var properties = InspectorUi.Visible<InspectorPropertiesView>(inspector);
+            InspectorUi.SelectPropertiesTab(properties, "TransformTab");
+            InspectorUi.Layout(window);
             var centerButton = InspectorUi.Visible<Button>(properties, "AlignCenterHPageButton");
             centerButton.BringIntoView();
             InspectorUi.Layout(window);

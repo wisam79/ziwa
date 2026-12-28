@@ -42,6 +42,8 @@ public interface IRenderAssetProvider
 public sealed class AssetStore : IRenderAssetProvider, IDisposable
 {
     public const int MaxPreviewEdgePx = 2048;
+    public const int MaxImageEdgePx = 32768;
+    public const long MaxImagePixels = 100_000_000L;
 
     private readonly ConcurrentDictionary<AssetId, StoredAsset> _assets = new();
     private readonly ConcurrentDictionary<AssetId, StoredSvgAsset> _svgAssets = new();
@@ -97,6 +99,14 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         if (codec is null)
         {
             throw new InvalidDataException("Encoded bytes do not represent a valid raster image.");
+        }
+
+        if (codec.Info.Width <= 0 || codec.Info.Height <= 0 ||
+            codec.Info.Width > MaxImageEdgePx || codec.Info.Height > MaxImageEdgePx ||
+            (long)codec.Info.Width * codec.Info.Height > MaxImagePixels)
+        {
+            throw new InvalidDataException(
+                $"Image dimensions ({codec.Info.Width}x{codec.Info.Height}) exceed allowed limits ({MaxImageEdgePx}px edge, {MaxImagePixels} pixels).");
         }
 
         SKEncodedOrigin origin = codec.EncodedOrigin;

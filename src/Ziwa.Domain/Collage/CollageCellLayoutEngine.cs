@@ -665,7 +665,7 @@ public static class CollageCellLayoutEngine
             double r = MapEdge(xs, c.Right);
             double t = MapEdge(ys, c.Top);
             double b = MapEdge(ys, c.Bottom);
-            equalized.Add(new NormalizedCellSpec(l, t, System.Math.Max(r, l + MinSplitFraction), System.Math.Max(b, t + MinSplitFraction)));
+            equalized.Add(new NormalizedCellSpec(l, t, r, b));
         }
 
         return equalized.ToImmutable();
@@ -1110,7 +1110,7 @@ public static class CollageCellLayoutEngine
         var unique = new List<double>();
         foreach (double v in raw)
         {
-            if (unique.Count == 0 || System.Math.Abs(unique[^1] - v) > 1e-3)
+            if (unique.Count == 0 || System.Math.Abs(unique[^1] - v) > 1e-9)
             {
                 unique.Add(v);
             }

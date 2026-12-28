@@ -315,9 +315,16 @@ public sealed class Phase5SupabaseAuthAndLicensingTests
 
             // Keep the login in flight until the test has checked the receiver's response.
             var userResponse = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var tokenRequestBodies = new List<string>();
             using var handler = new DelegateHttpHandler((req, _, ct) =>
             {
                 string path = req.RequestUri!.PathAndQuery;
+                if (path.StartsWith("/auth/v1/token?grant_type=pkce", StringComparison.Ordinal))
+                {
+                    tokenRequestBodies.Add(req.Content?.ReadAsStringAsync(ct).GetAwaiter().GetResult() ?? string.Empty);
+                    return Task.FromResult(JsonResp(HttpStatusCode.OK, """{"access_token":"oauth-jwt-ok","refresh_token":"oauth-ref-ok"}"""));
+                }
+
                 if (path.StartsWith("/auth/v1/user", StringComparison.Ordinal))
                 {
                     return userResponse.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
@@ -357,45 +364,42 @@ public sealed class Phase5SupabaseAuthAndLicensingTests
 
             Assert.NotNull(capturedAuthUri);
             Assert.DoesNotContain("&state=", capturedAuthUri!.Query, StringComparison.OrdinalIgnoreCase);
+            var authQuery = System.Web.HttpUtility.ParseQueryString(capturedAuthUri.Query);
+            Assert.Equal("s256", authQuery["code_challenge_method"]);
+            Assert.False(string.IsNullOrWhiteSpace(authQuery["code_challenge"]));
 
             // Extract loopback callback URL from redirect_to
-            string redirectParam = System.Web.HttpUtility.ParseQueryString(capturedAuthUri.Query)["redirect_to"]!;
+            string redirectParam = authQuery["redirect_to"]!;
             var callbackUri = new Uri(redirectParam);
             string baseLoopback = $"{callbackUri.Scheme}://{callbackUri.Authority}";
 
             using var http = new HttpClient();
             string callbackHtml = await http.GetStringAsync(callbackUri);
-            string marker = "encodeURIComponent('";
-            int start = callbackHtml.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
-            int end = callbackHtml.IndexOf('\'', start);
-            string extractedState = callbackHtml[start..end];
+            Assert.DoesNotContain("state=", callbackHtml, StringComparison.OrdinalIgnoreCase);
 
             // Untrusted Origin -> 403 Forbidden
             using (var badOriginReq = new HttpRequestMessage(HttpMethod.Post, $"{baseLoopback}/exchange"))
             {
                 badOriginReq.Headers.TryAddWithoutValidation("Origin", "https://evil.example");
-                badOriginReq.Content = new StringContent($"access_token=abc&state={extractedState}", Encoding.UTF8, "application/x-www-form-urlencoded");
+                badOriginReq.Content = new StringContent("code=auth-code-1", Encoding.UTF8, "application/x-www-form-urlencoded");
                 using HttpResponseMessage resp = await http.SendAsync(badOriginReq);
                 Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
             }
 
-            // Invalid state -> 403 Forbidden
-            using (var badStateReq = new HttpRequestMessage(HttpMethod.Post, $"{baseLoopback}/exchange"))
+            // Missing authorization code -> 400 Bad Request (raw tokens are no longer accepted)
+            using (var missingCodeReq = new HttpRequestMessage(HttpMethod.Post, $"{baseLoopback}/exchange"))
             {
-                badStateReq.Headers.TryAddWithoutValidation("Origin", baseLoopback);
-                badStateReq.Content = new StringContent("access_token=abc&state=wrongstate", Encoding.UTF8, "application/x-www-form-urlencoded");
-                using HttpResponseMessage resp = await http.SendAsync(badStateReq);
-                Assert.Equal(HttpStatusCode.Forbidden, resp.StatusCode);
+                missingCodeReq.Headers.TryAddWithoutValidation("Origin", baseLoopback);
+                missingCodeReq.Content = new StringContent("access_token=forged", Encoding.UTF8, "application/x-www-form-urlencoded");
+                using HttpResponseMessage resp = await http.SendAsync(missingCodeReq);
+                Assert.Equal(HttpStatusCode.BadRequest, resp.StatusCode);
             }
 
             // Valid first exchange -> 200 OK
             using (var validReq = new HttpRequestMessage(HttpMethod.Post, $"{baseLoopback}/exchange"))
             {
                 validReq.Headers.TryAddWithoutValidation("Origin", baseLoopback);
-                validReq.Content = new StringContent(
-                    $"access_token=oauth-jwt-ok&refresh_token=oauth-ref-ok&state={Uri.EscapeDataString(extractedState)}",
-                    Encoding.UTF8,
-                    "application/x-www-form-urlencoded");
+                validReq.Content = new StringContent("code=auth-code-1", Encoding.UTF8, "application/x-www-form-urlencoded");
                 using HttpResponseMessage resp = await http.SendAsync(validReq);
                 Assert.Equal(HttpStatusCode.OK, resp.StatusCode);
             }
@@ -404,10 +408,7 @@ public sealed class Phase5SupabaseAuthAndLicensingTests
             using (var replayReq = new HttpRequestMessage(HttpMethod.Post, $"{baseLoopback}/exchange"))
             {
                 replayReq.Headers.TryAddWithoutValidation("Origin", baseLoopback);
-                replayReq.Content = new StringContent(
-                    $"access_token=oauth-jwt-ok&state={Uri.EscapeDataString(extractedState)}",
-                    Encoding.UTF8,
-                    "application/x-www-form-urlencoded");
+                replayReq.Content = new StringContent("code=auth-code-2", Encoding.UTF8, "application/x-www-form-urlencoded");
                 using HttpResponseMessage resp = await http.SendAsync(replayReq);
                 Assert.Equal(HttpStatusCode.Conflict, resp.StatusCode);
             }
@@ -416,6 +417,9 @@ public sealed class Phase5SupabaseAuthAndLicensingTests
             UserAccountProfile profile = await oauthTask;
             Assert.Equal("Google Studio", profile.DisplayName);
             Assert.Equal("enterprise", profile.Plan);
+            string tokenBody = Assert.Single(tokenRequestBodies);
+            Assert.Contains("\"auth_code\":\"auth-code-1\"", tokenBody, StringComparison.Ordinal);
+            Assert.Contains("\"code_verifier\":", tokenBody, StringComparison.Ordinal);
         }
         finally
         {

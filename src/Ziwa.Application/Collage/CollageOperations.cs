@@ -139,7 +139,7 @@ public static class CollageOperations
 
         if (source is not { IsEmpty: false } repeatAsset)
         {
-            return ReplaceCollageLayout(doc, layout with { AutoRepeatMode = true });
+            return ReplaceCollageLayout(doc, layout with { AutoRepeatMode = true, PendingAssets = [] });
         }
 
         ImmutableArray<CollageSlot> filled = layout.Slots
@@ -154,6 +154,7 @@ public static class CollageOperations
         return ReplaceCollageLayout(doc, layout with
         {
             Slots = filled,
+            PendingAssets = [],
             AutoRepeatMode = true,
         });
     }
@@ -863,7 +864,7 @@ public static class CollageOperations
         {
             Spec = nextSpec,
             Slots = nextSlots.ToImmutable(),
-            PendingAssets = pendingBuilder.Distinct().ToImmutableArray(),
+            PendingAssets = pendingBuilder.ToImmutableArray(),
         });
     }
 
@@ -930,7 +931,7 @@ public static class CollageOperations
         {
             Spec = nextSpec,
             Slots = nextSlots.ToImmutable(),
-            PendingAssets = pendingBuilder.Distinct().ToImmutableArray(),
+            PendingAssets = pendingBuilder.ToImmutableArray(),
         });
     }
 
@@ -1567,25 +1568,24 @@ public static class CollageOperations
 
         foreach (CollageSlot slot in layout.Slots)
         {
-            if (slot.AssignedAssetId is not { IsEmpty: false } assetId)
+            if (slot.BoundsMm.Width <= 0.0 || slot.BoundsMm.Height <= 0.0)
             {
                 continue;
             }
 
-            if (slot.BackgroundColor is { A: > 0 } bg)
+            if (slot.AssignedAssetId is not { IsEmpty: false } assetId)
             {
-                var bgShape = new ShapeNode(
-                    Id: NodeId.New(),
-                    Name: $"خلفية خانة #{slot.Index + 1}",
-                    BoundsMm: slot.BoundsMm,
-                    Kind: ShapeKind.Rectangle,
-                    Fill: new SolidShapeFill(bg),
-                    Radii: new CornerRadiiMm(
-                        slot.CornerRadiusMm,
-                        slot.CornerRadiusMm,
-                        slot.CornerRadiusMm,
-                        slot.CornerRadiusMm));
-                added.Add(bgShape);
+                if (HasVisibleSlotFrame(slot))
+                {
+                    added.Add(BuildSlotFrameShape(slot, includeStrokeAndShadow: true));
+                }
+
+                continue;
+            }
+
+            if (slot.BackgroundColor is { A: > 0 })
+            {
+                added.Add(BuildSlotFrameShape(slot, includeStrokeAndShadow: false));
             }
 
             bool swapsAxes = slot.QuarterTurns is 1 or 3;
@@ -1634,6 +1634,44 @@ public static class CollageOperations
             Pages = nextPages,
             UpdatedAtUtc = DateTimeOffset.UtcNow,
         };
+    }
+
+    private static bool HasVisibleSlotFrame(CollageSlot slot) =>
+        slot.BackgroundColor is { A: > 0 } ||
+        slot.Border is { WidthMm: > 0.0 } border && border.Color.A > 0 ||
+        slot.Shadow is { Color.A: > 0 };
+
+    private static ShapeNode BuildSlotFrameShape(CollageSlot slot, bool includeStrokeAndShadow)
+    {
+        (ShapeKind kind, int polygonSides, double innerRatio) = slot.Mask switch
+        {
+            MaskShapeKind.Circle => (ShapeKind.Ellipse, 6, 0.45),
+            MaskShapeKind.Arch => (ShapeKind.Arch, 6, 0.45),
+            MaskShapeKind.Hexagon => (ShapeKind.Polygon, 6, 0.45),
+            MaskShapeKind.Diamond => (ShapeKind.Polygon, 4, 0.45),
+            MaskShapeKind.Heart => (ShapeKind.Heart, 6, 0.45),
+            MaskShapeKind.Star => (ShapeKind.Star, 5, 0.42),
+            MaskShapeKind.Seal => (ShapeKind.Star, 24, 0.88),
+            _ => (ShapeKind.Rectangle, 6, 0.45),
+        };
+
+        CornerRadiiMm radii = slot.Mask == MaskShapeKind.None
+            ? new CornerRadiiMm(slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm)
+            : CornerRadiiMm.None;
+
+        return new ShapeNode(
+            Id: NodeId.New(),
+            Name: $"خلفية خانة #{slot.Index + 1}",
+            BoundsMm: slot.BoundsMm,
+            Kind: kind,
+            Fill: slot.BackgroundColor is { A: > 0 } bg
+                ? new SolidShapeFill(bg)
+                : new SolidShapeFill(ColorRgba.Transparent),
+            Radii: radii,
+            Stroke: includeStrokeAndShadow ? slot.Border : null,
+            Shadow: includeStrokeAndShadow ? slot.Shadow : null,
+            PolygonSides: polygonSides,
+            InnerRadiusRatio: innerRatio);
     }
 
     public static ZiwaDocument ApplyProcessedSlotAsset(

@@ -40,7 +40,7 @@
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
               <TextBlock Text="صور هوية" FontSize="13" FontWeight="SemiBold" />
               <TextBlock Grid.Column="1" Text="Alt+1" FontSize="12" FlowDirection="LeftToRight" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x2066;4×6&#x2069; بوصة · صور &#x2066;40×60&#x2069; مم" FontSize="12" />
+              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;4×6&#x200E; بوصة · صور &#x200E;40×60&#x200E; مم" FontSize="12" />
             </Grid>
           </Button>
           <Button x:Name="LibraryQuickBusinessCardButton"
@@ -52,7 +52,7 @@
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
               <TextBlock Text="بطاقة عمل" FontSize="13" FontWeight="SemiBold" />
               <TextBlock Grid.Column="1" Text="Alt+2" FontSize="12" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x2066;90×55&#x2069; مم · وجه أمامي" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;90×55&#x200E; مم · وجه أمامي" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </Grid>
           </Button>
           <Button x:Name="LibraryQuickStickerSheetButton"
@@ -76,7 +76,7 @@
             <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
               <TextBlock Text="صفحة حرة A4" FontSize="13" FontWeight="SemiBold" />
               <TextBlock Grid.Column="1" Text="Alt+4" FontSize="12" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x2066;210×297&#x2069; مم" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;210×297&#x200E; مم" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </Grid>
           </Button>
         </UniformGrid>

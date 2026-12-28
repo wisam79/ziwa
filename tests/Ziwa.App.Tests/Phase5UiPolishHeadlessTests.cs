@@ -63,6 +63,8 @@ public sealed class Phase5UiPolishHeadlessTests
             vm.Session.SetSelection([textNode.Id]);
             InspectorUi.Layout(window);
             var properties = InspectorUi.Visible<InspectorPropertiesView>(tabs);
+            InspectorUi.SelectPropertiesTab(properties, "TextFontTab");
+            InspectorUi.Layout(window);
             var textColor = InspectorUi.Visible<ColorPicker>(properties, "TextColorPicker");
             textColor.SetCurrentValue(ColorPicker.ColorProperty, Colors.Crimson);
             InspectorUi.Visible<StudioNumberField>(properties, "TextFontSizeField")
@@ -77,6 +79,8 @@ public sealed class Phase5UiPolishHeadlessTests
             ShapeNode shapeNode = Assert.IsType<ShapeNode>(vm.ActivePage.Nodes.Last(n => n is ShapeNode));
             vm.Session.SetSelection([shapeNode.Id]);
             InspectorUi.Layout(window);
+            InspectorUi.SelectPropertiesTab(properties, "ShapeTab");
+            InspectorUi.Layout(window);
             InspectorUi.Visible<ColorPicker>(properties, "ShapeFillColorPicker").SetCurrentValue(ColorPicker.ColorProperty, Colors.Teal);
             vm.SelectedShapeOpacityPercent = 65.0;
             vm.ApplySelectedShapeStyleCommand.Execute(null);
@@ -89,6 +93,8 @@ public sealed class Phase5UiPolishHeadlessTests
             await vm.InsertBrandLogoCommand.ExecuteAsync(null);
             SvgNode logo = vm.ActivePage.Nodes.OfType<SvgNode>().Last();
             vm.Session.SetSelection([logo.Id]);
+            InspectorUi.Layout(window);
+            InspectorUi.SelectPropertiesTab(properties, "SvgTab");
             InspectorUi.Layout(window);
             InspectorUi.Visible<ColorPicker>(properties, "SvgTintColorPicker").SetCurrentValue(ColorPicker.ColorProperty, Colors.Gold);
             Assert.Equal(Colors.Gold.R, vm.ActivePage.Nodes.OfType<SvgNode>().Single(n => n.Id == logo.Id).TintColor!.Value.R);

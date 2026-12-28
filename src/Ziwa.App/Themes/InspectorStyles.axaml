@@ -38,6 +38,60 @@
       </Style>
     </ControlTheme>
 
+    <!-- Compact disclosure section that matches the borderless StudioCard sections of the inspector. -->
+    <ControlTheme x:Key="InspectorSectionExpander" TargetType="Expander">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}"
+                  Padding="{TemplateBinding Padding}">
+            <StackPanel>
+              <ToggleButton x:Name="PART_Toggle"
+                            Classes="inspectorDisclosure"
+                            IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                            AutomationProperties.Name="{TemplateBinding Header}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Text="{TemplateBinding Header}"
+                             VerticalAlignment="Center"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             TextWrapping="Wrap"
+                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <PathIcon x:Name="PART_Chevron"
+                            Grid.Column="1"
+                            Width="10" Height="10"
+                            Data="{StaticResource IconChevronDown}"
+                            VerticalAlignment="Center"
+                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </Grid>
+              </ToggleButton>
+              <ContentPresenter x:Name="PART_Content"
+                                Margin="0,8,0,2"
+                                IsVisible="{TemplateBinding IsExpanded}"
+                                HorizontalContentAlignment="Stretch"
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </StackPanel>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Style Selector="^:expanded /template/ PathIcon#PART_Chevron">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+      </Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Opacity" Value="0.55" />
+      </Style>
+    </ControlTheme>
+
     <ControlTheme x:Key="InspectorSegmentedTabs" TargetType="TabControl">
       <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
       <Setter Property="Padding" Value="0" />
@@ -113,6 +167,38 @@
         <Setter Property="BorderThickness" Value="2" />
       </Style>
     </ControlTheme>
+    <!-- Compact segmented tabs inside the Properties tab: visible tabs change with the selection type. -->
+    <ControlTheme x:Key="InspectorSubTabs" TargetType="TabControl">
+      <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Grid RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    Margin="0,4,0,8"
+                    Padding="2"
+                    Background="{DynamicResource ZiwaSubtleFillBrush}"
+                    BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                    BorderThickness="{StaticResource HairlineBorderThickness}"
+                    CornerRadius="{StaticResource GroupCornerRadius}">
+              <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+            </Border>
+            <ContentPresenter x:Name="PART_SelectedContentHost"
+                              Grid.Row="1"
+                              HorizontalContentAlignment="Stretch"
+                              Content="{TemplateBinding SelectedContent}"
+                              ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+          </Grid>
+        </ControlTemplate>
+      </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="InspectorSubTabItem" TargetType="TabItem" BasedOn="{StaticResource InspectorSegmentedTabItem}">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="Margin" Value="1" />
+    </ControlTheme>
   </Styles.Resources>
 
   <Style Selector="controls|StudioCard">
@@ -128,14 +214,32 @@
   <Style Selector="TabControl#InspectorTabs > TabItem">
     <Setter Property="Theme" Value="{StaticResource InspectorSegmentedTabItem}" />
   </Style>
+  <Style Selector="TabControl#PropertiesTabs">
+    <Setter Property="Theme" Value="{StaticResource InspectorSubTabs}" />
+  </Style>
+  <Style Selector="TabControl#PropertiesTabs > TabItem">
+    <Setter Property="Theme" Value="{StaticResource InspectorSubTabItem}" />
+  </Style>
   <Style Selector="Expander">
+    <Setter Property="Theme" Value="{StaticResource InspectorSectionExpander}" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure">
+    <Setter Property="MinHeight" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
-    <Setter Property="BorderThickness" Value="0,0,0,1" />
-    <Setter Property="CornerRadius" Value="0" />
-    <Setter Property="Padding" Value="12,6" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
   </Style>
 
   <!-- بطاقة معاينة قالب الكولاج المصغّر -->

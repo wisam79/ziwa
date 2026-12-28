@@ -210,7 +210,8 @@ public sealed class SecureAppUpdaterService : IAppUpdaterService, IDisposable
         Directory.CreateDirectory(tempDir);
 
         string randomSuffix = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(12));
-        string installerPath = Path.Combine(tempDir, $"ZiwaStudio-Setup-{randomSuffix}.exe");
+        string installerExtension = ResolveInstallerExtension(update.DownloadUrl);
+        string installerPath = Path.Combine(tempDir, $"ZiwaStudio-Setup-{randomSuffix}{installerExtension}");
 
         try
         {
@@ -324,15 +325,45 @@ public sealed class SecureAppUpdaterService : IAppUpdaterService, IDisposable
             return false;
         }
 
-        // إعادة التحقق من البصمة قبل الإطلاق مباشرة لمنع أي استبدال للملف (TOCTOU)
-        string currentSha;
-        await using (var fs = new FileStream(verifiedUpdate.VerifiedInstallerPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+        string installerExtension = Path.GetExtension(verifiedUpdate.VerifiedInstallerPath).ToLowerInvariant();
+        if (installerExtension is not (".exe" or ".msi"))
         {
-            byte[] hash = await SHA256.HashDataAsync(fs, cancellationToken).ConfigureAwait(false);
-            currentSha = Convert.ToHexStringLower(hash);
+            return false;
         }
 
-        if (!string.Equals(currentSha, expectedSha, StringComparison.Ordinal))
+        bool hashMismatch = false;
+        bool launched = false;
+
+        // Hold an open read-only handle (deny write/delete sharing) through Process.Start so the
+        // verified file cannot be replaced between the hash check and the launch (TOCTOU).
+        await using (var fs = new FileStream(
+            verifiedUpdate.VerifiedInstallerPath,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read))
+        {
+            byte[] hash = await SHA256.HashDataAsync(fs, cancellationToken).ConfigureAwait(false);
+            string currentSha = Convert.ToHexStringLower(hash);
+            hashMismatch = !string.Equals(currentSha, expectedSha, StringComparison.Ordinal);
+            if (!hashMismatch)
+            {
+                ProcessStartInfo psi = installerExtension == ".msi"
+                    ? new ProcessStartInfo("msiexec.exe")
+                    {
+                        UseShellExecute = true,
+                        Arguments = $"/i \"{verifiedUpdate.VerifiedInstallerPath}\" /qn /norestart",
+                    }
+                    : new ProcessStartInfo(verifiedUpdate.VerifiedInstallerPath)
+                    {
+                        UseShellExecute = true,
+                        Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
+                    };
+                Process? started = Process.Start(psi);
+                launched = started is not null;
+            }
+        }
+
+        if (hashMismatch)
         {
             TryDeleteFile(verifiedUpdate.VerifiedInstallerPath);
             throw new AppUpdateVerificationException(
@@ -340,13 +371,7 @@ public sealed class SecureAppUpdaterService : IAppUpdaterService, IDisposable
                 "تم تعديل ملف المثبت بعد التحقق — تم حظر الإطلاق وحذف الملف.");
         }
 
-        var psi = new ProcessStartInfo(verifiedUpdate.VerifiedInstallerPath)
-        {
-            UseShellExecute = true,
-            Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART",
-        };
-        Process? started = Process.Start(psi);
-        return started is not null;
+        return launched;
     }
 
     private async Task<HttpResponseMessage> SendSecureGetWithRedirectsAsync(Uri initialUri, CancellationToken ct)
@@ -422,7 +447,21 @@ public sealed class SecureAppUpdaterService : IAppUpdaterService, IDisposable
             "application/x-msdownload" or
             "application/x-msdos-program" or
             "application/exe" or
-            "application/vnd.microsoft.portable-executable";
+            "application/vnd.microsoft.portable-executable" or
+            "application/x-msi" or
+            "application/vnd.msi" or
+            "application/x-ms-installer";
+    }
+
+    private static string ResolveInstallerExtension(string? downloadUrl)
+    {
+        if (Uri.TryCreate(downloadUrl, UriKind.Absolute, out Uri? uri) &&
+            uri.AbsolutePath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+        {
+            return ".msi";
+        }
+
+        return ".exe";
     }
 
     private static void TryDeleteFile(string path)

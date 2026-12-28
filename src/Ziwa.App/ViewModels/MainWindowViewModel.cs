@@ -233,7 +233,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             if (IsCollageSlotSelected && SelectedCollageSlot is { } slot)
             {
-                return $"خانة كولاج #{slot.Index + 1} ({slot.BoundsMm.Width:0.#}×{slot.BoundsMm.Height:0.#} mm)";
+                return $"خانة كولاج #{slot.Index + 1} (\u200E{slot.BoundsMm.Width:0.#}×{slot.BoundsMm.Height:0.#}\u200E مم)";
             }
 
             return SelectedNodes.Count switch
@@ -1574,9 +1574,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Func<AssetId, AssetPixelDimensions?>? resolver = _assetRegistrar is null
             ? null
             : _assetRegistrar.TryGetAssetDimensions;
+        HashSet<string> seenPreflightMessages = new(StringComparer.Ordinal);
         foreach (PreflightIssue issue in PreflightChecker.CheckDocument(Document, resolver, SceneRenderer.HasTextOverflow))
         {
-            PreflightIssues.Add(issue);
+            // Four identical photo slots produce four identical warnings; show each message once.
+            if (seenPreflightMessages.Add($"{issue.Kind}|{issue.MessageAr}"))
+            {
+                PreflightIssues.Add(issue);
+            }
         }
 
         if (IsPrintDialogOpen)

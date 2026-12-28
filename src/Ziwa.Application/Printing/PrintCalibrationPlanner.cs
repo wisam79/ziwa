@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Ziwa.Application.Pages;
 using Ziwa.Domain.Math;
@@ -178,8 +177,8 @@ public static class PrintCalibrationPlanner
 public sealed class VirtualPrintSpoolerCore : IPrintSpooler
 {
     private readonly IPrintPageRasterizer _rasterizer;
-    private readonly ConcurrentDictionary<int, bool> _activeJobs = new();
     private int _nextJobId;
+    private int _lastSpoolJobId;
 
     public VirtualPrintSpoolerCore(IPrintPageRasterizer rasterizer)
     {
@@ -255,7 +254,7 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
         cancellationToken.ThrowIfCancellationRequested();
 
         int spoolJobId = Interlocked.Increment(ref _nextJobId);
-        _activeJobs[spoolJobId] = true;
+        Volatile.Write(ref _lastSpoolJobId, spoolJobId);
 
         int pagesPrinted = pageIndices.Length * copies;
         return Task.FromResult(new PrintJobSubmissionResult(
@@ -267,12 +266,14 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
 
     public bool CancelSpoolJob(string printerName, int spoolJobId)
     {
+        // Virtual print jobs complete synchronously before PrintDocumentAsync returns. Keep only
+        // the latest id so canceling the last job succeeds once without retaining unbounded state.
         if (spoolJobId <= 0)
         {
             return false;
         }
 
-        return _activeJobs.TryRemove(spoolJobId, out _);
+        return Interlocked.CompareExchange(ref _lastSpoolJobId, 0, spoolJobId) == spoolJobId;
     }
 
     private static string ResolvePrinterName(string? printerName) =>

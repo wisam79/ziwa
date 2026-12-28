@@ -71,8 +71,8 @@ public sealed class ProjectWorkspace : IDisposable
         }
 
         Recoveries = await _crashGuard.StartAsync(token);
-        _started = true;
         Projects = await _library.ListAsync(token);
+        _started = true;
         StatusMessage = Recoveries.Count > 0 ? "توجد مشاريع قابلة للتعافي — اختر استعادة أو الاحتفاظ للاحق" : "مكتبة المشاريع جاهزة";
         if (IsDirty)
         {

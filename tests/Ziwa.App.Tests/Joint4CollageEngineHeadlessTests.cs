@@ -228,16 +228,22 @@ public sealed class Joint4CollageEngineHeadlessTests
                 InspectorUi.Layout(window);
 
                 var props = InspectorUi.Visible<InspectorPropertiesView>(window);
+                InspectorUi.SelectPropertiesTab(props, "SlotFillTab");
+                InspectorUi.Layout(window);
                 var slotCard = InspectorUi.Visible<StudioCard>(props, "CollageSlotQuickActionsCard");
-                var frameCard = InspectorUi.Visible<StudioCard>(props, "CollageSlotFrameCard");
                 slotCard.BringIntoView();
-                frameCard.BringIntoView();
                 InspectorUi.Layout(window);
 
                 StudioSliderRow rotationSlider = InspectorUi.Visible<StudioSliderRow>(props, "CollageSlotRotationSlider");
                 StudioSliderRow opacitySlider = InspectorUi.Visible<StudioSliderRow>(props, "CollageSlotOpacitySlider");
                 Assert.NotNull(rotationSlider);
                 Assert.NotNull(opacitySlider);
+
+                InspectorUi.SelectPropertiesTab(props, "FrameTab");
+                InspectorUi.Layout(window);
+                var frameCard = InspectorUi.Visible<StudioCard>(props, "CollageSlotFrameCard");
+                frameCard.BringIntoView();
+                InspectorUi.Layout(window);
 
                 CollageSlot styledSlot0 = vm.ActivePage.CollageLayout!.Slots[0];
                 Assert.Equal(CollageFitMode.Contain, styledSlot0.FitMode);
@@ -445,6 +451,8 @@ public sealed class Joint4CollageEngineHeadlessTests
                 InspectorUi.Layout(window);
 
                 var propsView = InspectorUi.Visible<InspectorPropertiesView>(tabs);
+                InspectorUi.SelectPropertiesTab(propsView, "SlotCellTab");
+                InspectorUi.Layout(window);
                 Assert.NotNull(InspectorUi.Visible<StudioCard>(propsView, "CollageSlotStructureCard"));
 
                 vm.SplitSelectedSlotVerticalCommand.Execute(null);

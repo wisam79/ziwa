@@ -37,6 +37,8 @@ public sealed class TypographyPickerPolishHeadlessTests
             Layout(window);
 
             var properties = Visible<InspectorPropertiesView>(window);
+            SelectPropertiesTab(properties, "TextFontTab");
+            Layout(window);
             var specimen = Visible<TextBlock>(properties, "TextFontPreview");
             Assert.Equal("Cairo", specimen.FontFamily.Name);
 

@@ -16,12 +16,12 @@
       <!-- تنبيه أو رسالة خطأ -->
       <controls:StudioCard x:Name="PhoneBridgeErrorBanner"
                            IsVisible="{Binding HasPhoneBridgeError}"
-                           AccentKind="Info">
+                           AccentKind="Warning">
         <TextBlock x:Name="PhoneBridgeErrorTextBlock"
                    Text="{Binding PhoneBridgeErrorText}"
                    TextWrapping="Wrap"
                    FontSize="12"
-                   Foreground="{DynamicResource ZiwaInfoBrush}" />
+                   Foreground="{DynamicResource ZiwaWarningBrush}" />
       </controls:StudioCard>
 
       <!-- حالة انتظار التشغيل / التوقف -->

@@ -155,6 +155,21 @@ public static class MaskPathBuilder
                 path.Close();
                 return path;
 
+            case ShapeKind.Arch:
+                {
+                    float domeHeight = Math.Min(rect.Height, rect.Width);
+                    var arcRect = SKRect.Create(rect.Left, rect.Top, rect.Width, domeHeight);
+                    path.ArcTo(arcRect, 180f, 180f, forceMoveTo: true);
+                    path.LineTo(rect.Right, rect.Bottom);
+                    path.LineTo(rect.Left, rect.Bottom);
+                    path.Close();
+                    return path;
+                }
+
+            case ShapeKind.Heart:
+                AddHeart(path, rect);
+                return path;
+
             default:
                 if (shape.Radii.IsZero)
                 {

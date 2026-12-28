@@ -106,6 +106,8 @@ public enum ShapeKind
     Ring,
     Arc,
     Wedge,
+    Arch,
+    Heart,
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]

@@ -133,7 +133,7 @@ public static class QuickStartAndBrandService
         return new ZiwaDocument(
             DocumentId.New(),
             1,
-            "شيت صور هوية 4×6 بوصة",
+            "شيت صور هوية \u200E4×6\u200E بوصة",
             EditorWorkflow.Collage,
             [page],
             0,

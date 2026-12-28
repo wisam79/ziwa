@@ -7,51 +7,39 @@
              FlowDirection="RightToLeft">
   <controls:StudioDialogShell x:Name="SettingsDialog"
                               Title="الإعدادات والتفضيلات"
-                              Subtitle="تُحفظ هذه الخيارات محلياً وتُطبَّق في الجلسة التالية فوراً حيثما أمكن."
                               CloseCommand="{Binding CloseSettingsCommand}"
                               CloseToolTip="إغلاق الإعدادات (Esc)"
                               CloseAccessibleName="إغلاق الإعدادات"
                               DialogWidth="580"
                               DialogMaxHeight="700">
-    <StackPanel Spacing="14">
+    <StackPanel Spacing="12">
       <controls:StudioCard Header="المظهر">
-        <StackPanel Spacing="8">
-          <TextBlock Text="اختر مظهر الواجهة. خيار «حسب النظام» يتبع إعداد Windows تلقائياً."
-                     TextWrapping="Wrap"
-                     FontSize="12"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <ComboBox x:Name="ThemePreferenceComboBox"
-                    ItemsSource="{Binding AvailableThemeOptions}"
-                    SelectedItem="{Binding SelectedThemeOption}"
-                    HorizontalAlignment="Stretch"
-                    ToolTip.Tip="اختيار المظهر الفاتح أو الداكن أو حسب النظام"
-                    AutomationProperties.Name="مظهر الواجهة">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ThemePreferenceOption">
-                <TextBlock Text="{Binding TitleAr}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-        </StackPanel>
+        <ComboBox x:Name="ThemePreferenceComboBox"
+                  ItemsSource="{Binding AvailableThemeOptions}"
+                  SelectedItem="{Binding SelectedThemeOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="اختيار المظهر الفاتح أو الداكن أو حسب النظام"
+                  AutomationProperties.Name="مظهر الواجهة">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ThemePreferenceOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
       </controls:StudioCard>
 
       <controls:StudioCard Header="بدء التشغيل">
-        <StackPanel Spacing="10">
+        <StackPanel Spacing="8">
           <CheckBox x:Name="RestoreLastProjectCheckBox"
                     Content="استعادة آخر مشروع تلقائياً عند البدء"
                     IsChecked="{Binding RestoreLastProject}"
-                    ToolTip.Tip="فتح آخر مشروع محفوظ بدل شاشة الترحيب"
+                    ToolTip.Tip="فتح آخر مشروع محفوظ بدل شاشة الترحيب وتخطّي شاشة البداية"
                     AutomationProperties.Name="استعادة آخر مشروع عند البدء" />
           <CheckBox x:Name="ShowWelcomeOnStartupCheckBox"
                     Content="إظهار شاشة الترحيب عند البدء"
                     IsChecked="{Binding ShowWelcomeOnStartup}"
                     ToolTip.Tip="عرض شاشة البداية في كل تشغيل حتى تختار مشروعاً"
                     AutomationProperties.Name="إظهار شاشة الترحيب عند البدء" />
-          <TextBlock Text="عند تفعيل الاستعادة، يفتح آخر مشروع مباشرة وتُتخطى شاشة الترحيب."
-                     IsVisible="{Binding RestoreLastProject}"
-                     TextWrapping="Wrap"
-                     FontSize="12"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           <Button x:Name="ShowWelcomeNowButton"
                   Classes="studioSubtle"
                   HorizontalAlignment="Left"
@@ -63,21 +51,16 @@
       </controls:StudioCard>
 
       <controls:StudioCard Header="موقع التفضيلات">
-        <StackPanel Spacing="6">
-          <TextBlock Text="ملف JSON محلي مستقل عن ملفات المشاريع والنسخ الاحتياطية."
-                     FontSize="12"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <TextBox Text="{Binding PreferencesFilePath, Mode=OneWay}"
-                   IsReadOnly="True"
-                   FlowDirection="LeftToRight"
-                   ToolTip.Tip="مسار ملف التفضيلات"
-                   AutomationProperties.Name="مسار ملف التفضيلات" />
-        </StackPanel>
+        <TextBox Text="{Binding PreferencesFilePath, Mode=OneWay}"
+                 IsReadOnly="True"
+                 FlowDirection="LeftToRight"
+                 ToolTip.Tip="مسار ملف التفضيلات — JSON محلي مستقل عن ملفات المشاريع"
+                 AutomationProperties.Name="مسار ملف التفضيلات" />
       </controls:StudioCard>
 
       <controls:StudioCard Header="إعادة الضبط" AccentKind="Warning">
         <StackPanel Spacing="8">
-          <TextBlock Text="تعيد هذه العملية المظهر وبدء التشغيل إلى القيم الافتراضية، ولا تمس أي مشروع محفوظ."
+          <TextBlock Text="لا تمس المشاريع المحفوظة."
                      TextWrapping="Wrap"
                      FontSize="12"
                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
@@ -93,20 +76,13 @@
     </StackPanel>
 
     <controls:StudioDialogShell.FooterContent>
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-        <TextBlock Grid.Column="0"
-                   Text="تُطبَّق تغييرات المظهر فوراً، وتُحفظ تلقائياً عند كل تعديل."
-                   VerticalAlignment="Center"
-                   FontSize="12"
-                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        <Button x:Name="CloseSettingsButton"
-                Grid.Column="1"
-                Classes="studioPrimary"
-                Content="تم"
-                Command="{Binding CloseSettingsCommand}"
-                ToolTip.Tip="إغلاق الإعدادات"
-                AutomationProperties.Name="إغلاق الإعدادات" />
-      </Grid>
+      <Button x:Name="CloseSettingsButton"
+              Classes="studioPrimary"
+              HorizontalAlignment="Left"
+              Content="تم"
+              Command="{Binding CloseSettingsCommand}"
+              ToolTip.Tip="إغلاق الإعدادات"
+              AutomationProperties.Name="إغلاق الإعدادات" />
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>
 </UserControl>

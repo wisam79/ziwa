@@ -8,7 +8,7 @@ using Ziwa.Domain.Auth;
 
 namespace Ziwa.Infrastructure.Auth;
 
-public sealed record OAuthTokenResult(string AccessToken, string RefreshToken);
+public sealed record OAuthCodeResult(string AuthorizationCode);
 
 public sealed class LoopbackOAuthReceiver : IAsyncDisposable
 {
@@ -17,16 +17,18 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
 
     private readonly TcpListener _listener;
     private readonly CancellationTokenSource _shutdownCts = new();
-    private readonly TaskCompletionSource<OAuthTokenResult> _tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly TaskCompletionSource<OAuthCodeResult> _tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly HashSet<string> _allowedOrigins;
     private readonly Task _acceptLoopTask;
+    private readonly string _codeVerifier;
     private int _exchangedFlag;
     private bool _disposed;
 
     public LoopbackOAuthReceiver()
     {
-        byte[] stateBytes = RandomNumberGenerator.GetBytes(16);
-        ExpectedState = Convert.ToHexStringLower(stateBytes);
+        byte[] verifierBytes = RandomNumberGenerator.GetBytes(32);
+        _codeVerifier = Base64UrlEncode(verifierBytes);
+        CodeChallenge = Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(_codeVerifier)));
 
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
@@ -44,18 +46,26 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
 
     public int Port { get; }
     public Uri CallbackUri { get; }
-    public string ExpectedState { get; }
+    public string CodeChallenge { get; }
+    public string CodeVerifier => _codeVerifier;
 
-    public static Uri BuildSupabaseGoogleAuthorizeUri(Uri supabaseBaseUri, Uri callbackUri)
+    public static Uri BuildSupabaseGoogleAuthorizeUri(Uri supabaseBaseUri, Uri callbackUri, string codeChallenge)
     {
         ArgumentNullException.ThrowIfNull(supabaseBaseUri);
         ArgumentNullException.ThrowIfNull(callbackUri);
-        // Do NOT forward a client state parameter to GoTrue (GoTrue treats state as flow_state UUID).
+        if (string.IsNullOrWhiteSpace(codeChallenge))
+        {
+            throw new ArgumentException("PKCE code challenge is required.", nameof(codeChallenge));
+        }
+
+        // GoTrue treats a custom state parameter as an internal flow_state UUID, so bind the flow
+        // with PKCE instead. The verifier never leaves this process.
         string encodedRedirect = Uri.EscapeDataString(callbackUri.AbsoluteUri);
-        return new Uri(supabaseBaseUri, $"/auth/v1/authorize?provider=google&redirect_to={encodedRedirect}");
+        string encodedChallenge = Uri.EscapeDataString(codeChallenge);
+        return new Uri(supabaseBaseUri, $"/auth/v1/authorize?provider=google&redirect_to={encodedRedirect}&code_challenge={encodedChallenge}&code_challenge_method=s256");
     }
 
-    public async Task<OAuthTokenResult> WaitForTokensAsync(TimeSpan timeout, CancellationToken cancellationToken)
+    public async Task<OAuthCodeResult> WaitForCodeAsync(TimeSpan timeout, CancellationToken cancellationToken)
     {
         using var timeoutCts = new CancellationTokenSource(timeout);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutCts.Token);
@@ -121,7 +131,7 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
             if (string.Equals(request.Path, "/callback", StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(request.Method, "GET", StringComparison.OrdinalIgnoreCase))
             {
-                string html = BuildCallbackHtml(ExpectedState);
+                string html = BuildCallbackHtml();
                 await WriteHttpResponseAsync(stream, 200, "OK", "text/html; charset=utf-8", html, origin: null);
                 return;
             }
@@ -161,10 +171,10 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
         }
 
         var form = HttpUtility.ParseQueryString(request.BodyText);
-        string? suppliedState = form["state"];
-        if (!FixedTimeEquals(suppliedState, ExpectedState))
+        string code = (form["code"] ?? string.Empty).Trim();
+        if (code.Length == 0 || code.Length > 2048 || code.Any(char.IsControl))
         {
-            await WriteHttpResponseAsync(stream, 403, "Forbidden", "text/plain; charset=utf-8", "Invalid state", origin);
+            await WriteHttpResponseAsync(stream, 400, "Bad Request", "text/plain; charset=utf-8", "Missing authorization code", origin);
             return;
         }
 
@@ -174,16 +184,7 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
             return;
         }
 
-        string accessToken = form["access_token"] ?? string.Empty;
-        string refreshToken = form["refresh_token"] ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(accessToken))
-        {
-            _tcs.TrySetException(new AuthException(AuthErrorCode.OAuthFailed, "لم يتم استلام رمز الدخول من Google"));
-            await WriteHttpResponseAsync(stream, 400, "Bad Request", "text/plain; charset=utf-8", "Missing access_token", origin);
-            return;
-        }
-
-        _tcs.TrySetResult(new OAuthTokenResult(accessToken.Trim(), refreshToken.Trim()));
+        _tcs.TrySetResult(new OAuthCodeResult(code));
         await WriteHttpResponseAsync(stream, 200, "OK", "text/plain; charset=utf-8", "OK", origin);
     }
 
@@ -321,20 +322,11 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
         await stream.FlushAsync();
     }
 
-    private static bool FixedTimeEquals(string? a, string? b)
-    {
-        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b))
-        {
-            return false;
-        }
+    private static string Base64UrlEncode(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
-        byte[] bytesA = Encoding.UTF8.GetBytes(a);
-        byte[] bytesB = Encoding.UTF8.GetBytes(b);
-        return bytesA.Length == bytesB.Length && CryptographicOperations.FixedTimeEquals(bytesA, bytesB);
-    }
-
-    private static string BuildCallbackHtml(string expectedState) =>
-        $$"""
+    private static string BuildCallbackHtml() =>
+        """
         <!DOCTYPE html>
         <html lang="ar" dir="rtl">
         <head>
@@ -347,13 +339,12 @@ public sealed class LoopbackOAuthReceiver : IAsyncDisposable
                 <p style="color: #94a3b8;">يمكنك العودة إلى تطبيق Ziwa Studio بعد نجاح المصادقة.</p>
             </div>
             <script>
-                const hash = window.location.hash;
                 const params = new URLSearchParams(window.location.search);
                 const err = params.get('error_description') || params.get('error');
+                const code = params.get('code');
                 const setMsg = (t) => { document.getElementById('msg').innerText = t; };
-                if (hash) {
-                    const body = hash.substring(1).replace(/(^|&)state=[^&]*/i, '$1') + '&state=' + encodeURIComponent('{{expectedState}}');
-                    fetch('/exchange', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
+                if (code) {
+                    fetch('/exchange', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'code=' + encodeURIComponent(code) })
                         .then(r => setMsg(r.ok ? 'تم تسجيل الدخول بنجاح! يمكنك إغلاق هذه الصفحة والعودة إلى Ziwa Studio.' : 'فشلت المصادقة (' + r.status + ')'))
                         .catch(() => setMsg('تعذر الاتصال بالتطبيق المحلي. أعد المحاولة من التطبيق.'));
                 } else if (err) {

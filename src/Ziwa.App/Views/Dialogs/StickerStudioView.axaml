@@ -12,12 +12,9 @@
                               CloseToolTip="إغلاق استوديو الملصقات (Esc)"
                               CloseAccessibleName="إغلاق استوديو الملصقات"
                               DialogWidth="500"
-                              DialogMaxHeight="740"
-                              DialogHorizontalAlignment="Left"
-                              DialogVerticalAlignment="Top"
-                              UseScrim="False">
-    <StackPanel Spacing="10">
-      <Border Height="164"
+                              DialogMaxHeight="740">
+    <StackPanel Spacing="8">
+      <Border Height="112"
               Background="{DynamicResource ZiwaCanvasBackgroundBrush}"
               BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
               BorderThickness="{StaticResource HairlineBorderThickness}"
@@ -54,8 +51,8 @@
               <DataTemplate x:DataType="vm:StickerCategoryItemViewModel">
                 <Button Classes="workspaceAction statusAction"
                         Classes.active="{Binding IsSelected}"
-                        MinHeight="26"
-                        Padding="8,2"
+                        MinHeight="28"
+                        Padding="8,3"
                         Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).SelectStickerCategoryCommand}"
                         CommandParameter="{Binding}"
                         ToolTip.Tip="{Binding NameAr}"
@@ -90,8 +87,8 @@
         <controls:StudioCard.HeaderBadge>
           <Button x:Name="ApplyBrandKitToStickerButton"
                   Classes="workspaceAction statusAction"
-                  MinHeight="24"
-                  Padding="7,2"
+                  MinHeight="28"
+                  Padding="7,3"
                   Command="{Binding ApplyBrandKitToStickerStudioCommand}"
                   ToolTip.Tip="تطبيق هويتي على الملصق"
                   AutomationProperties.Name="تطبيق هويتي">
@@ -228,15 +225,15 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:StickerPresetSwatchViewModel">
                   <Button Classes="workspaceAction iconOnly"
-                          Width="26"
-                          Height="26"
+                          Width="28"
+                          Height="28"
                           Padding="2"
                           Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyStickerPalettePresetCommand}"
                           CommandParameter="{Binding}"
                           ToolTip.Tip="{Binding TitleAr}"
                           AutomationProperties.Name="{Binding TitleAr}">
-                    <Border Width="20"
-                            Height="20"
+                    <Border Width="22"
+                            Height="22"
                             CornerRadius="4"
                             Background="{Binding PrimaryBrush}"
                             BorderBrush="{Binding AccentBrush}"

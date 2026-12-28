@@ -27,34 +27,42 @@ public sealed class FileImageAssetImporter : IImageAssetImporter
             throw new FileNotFoundException("Selected image file was not found.", fullPath);
         }
 
-        var info = new FileInfo(fullPath);
-        if (info.Length <= 0 || info.Length > MaxImageFileBytes)
+        byte[] allBytes;
+        await using (var fs = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
         {
-            throw new InvalidDataException($"Image size ({info.Length} bytes) exceeds allowed limits.");
-        }
-
-        byte[] header = new byte[Math.Min(16, (int)info.Length)];
-        await using (var fs = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
-        {
-            int read = 0;
-            while (read < header.Length)
+            if (fs.Length <= 0 || fs.Length > MaxImageFileBytes)
             {
-                int n = await fs.ReadAsync(header.AsMemory(read, header.Length - read), cancellationToken).ConfigureAwait(false);
+                throw new InvalidDataException($"Image size ({fs.Length} bytes) exceeds allowed limits.");
+            }
+
+            using var ms = new MemoryStream((int)Math.Min(fs.Length, MaxImageFileBytes));
+            byte[] buffer = new byte[81920];
+            long total = 0;
+            while (true)
+            {
+                int n = await fs.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
                 if (n == 0)
                 {
                     break;
                 }
 
-                read += n;
+                total += n;
+                if (total > MaxImageFileBytes)
+                {
+                    throw new InvalidDataException($"Image size exceeds allowed limits ({MaxImageFileBytes} bytes).");
+                }
+
+                ms.Write(buffer, 0, n);
             }
 
-            if (!HasSupportedRasterMagicBytes(header.AsSpan(0, read)))
-            {
-                throw new InvalidDataException("الملف المختار ليس صورة مدعومة (PNG / JPEG / WebP / BMP).");
-            }
+            allBytes = ms.ToArray();
         }
 
-        byte[] allBytes = await File.ReadAllBytesAsync(fullPath, cancellationToken).ConfigureAwait(false);
+        if (allBytes.Length == 0 || !HasSupportedRasterMagicBytes(allBytes.AsSpan(0, Math.Min(16, allBytes.Length))))
+        {
+            throw new InvalidDataException("الملف المختار ليس صورة مدعومة (PNG / JPEG / WebP / BMP).");
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
         return _assetStore.RegisterAsset(allBytes);
     }

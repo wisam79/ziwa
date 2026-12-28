@@ -138,6 +138,24 @@ public sealed class TextOnCurveRenderer
         }
 
         TextEffectSpec effects = textNode.EffectiveEffects;
+        if (effects.PillBackgroundColor is { A: > 0 } pillBg)
+        {
+            float pad = (float)effects.PillPaddingMm;
+            var pillRect = SKRect.Create(
+                (float)textNode.BoundsMm.X - pad,
+                (float)textNode.BoundsMm.Y - pad,
+                (float)textNode.BoundsMm.Width + (pad * 2f),
+                (float)textNode.BoundsMm.Height + (pad * 2f));
+            float radius = (float)effects.PillCornerRadiusMm;
+            using var pillPaint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = new SKColor(pillBg.R, pillBg.G, pillBg.B, pillBg.A),
+                IsAntialias = true,
+            };
+            canvas.DrawRoundRect(pillRect, radius, radius, pillPaint);
+        }
+
         if (effects.Shadow is { Color.A: > 0 } shadow)
         {
             float sigma = (float)Math.Max(0.0, shadow.BlurRadiusMm * 0.5);

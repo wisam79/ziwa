@@ -62,6 +62,8 @@ public sealed class Phase4CloudAiHeadlessTests
 
             InspectorUi.Layout(window);
             var properties = InspectorUi.Visible<InspectorPropertiesView>(window);
+            InspectorUi.SelectPropertiesTab(properties, "AiToolsTab");
+            InspectorUi.Layout(window);
             var cloudCard = InspectorUi.Visible<StudioCard>(properties, "CloudAiCard");
             var inspectorBtn = InspectorUi.Visible<Button>(cloudCard, "InspectorCloudEnhanceButton");
             Assert.Same(vm.EnhancePhotoCloudCommand, inspectorBtn.Command);

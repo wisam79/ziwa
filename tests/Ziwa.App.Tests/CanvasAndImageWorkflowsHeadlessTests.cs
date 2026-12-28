@@ -153,13 +153,15 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
             InspectorUi.Layout(window);
 
             var props = InspectorUi.Visible<InspectorPropertiesView>(window);
-            var frameCard = InspectorUi.Visible<StudioCard>(props, "ImageFrameAndShadowCard");
             var dpiText = InspectorUi.Visible<TextBlock>(props, "PhotoDpiStatusTextBlock");
             Assert.False(string.IsNullOrWhiteSpace(dpiText.Text));
             // Element actions live in the canvas menu now; the inspector only reopens that same menu.
             var moreActions = InspectorUi.Visible<Button>(props, "InspectorMoreActionsButton");
             Assert.Same(vm.OpenSelectionMenuCommand, moreActions.Command);
             Assert.True(InspectorUi.BoundsIn(props, window).Contains(InspectorUi.BoundsIn(moreActions, window)));
+            InspectorUi.SelectPropertiesTab(props, "FrameTab");
+            InspectorUi.Layout(window);
+            var frameCard = InspectorUi.Visible<StudioCard>(props, "ImageFrameAndShadowCard");
             frameCard.BringIntoView();
             InspectorUi.Layout(window);
             Assert.True(InspectorUi.BoundsIn(props, window).Contains(InspectorUi.BoundsIn(frameCard, window)));

@@ -47,11 +47,11 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<PaperPresetOption> AvailablePaperPresets { get; } =
     [
-        new("A4 (210×297 مم)", 210.0, 297.0),
-        new("A5 (148×210 مم)", 148.0, 210.0),
-        new("4×6 بوصة (101.6×152.4 مم)", 101.6, 152.4),
-        new("5×7 بوصة (127×177.8 مم)", 127.0, 177.8),
-        new("بطاقة CR80 (85.6×54 مم)", 85.6, 54.0),
+        new("A4 (\u200E210×297\u200E مم)", 210.0, 297.0),
+        new("A5 (\u200E148×210\u200E مم)", 148.0, 210.0),
+        new("\u200E4×6\u200E بوصة (\u200E101.6×152.4\u200E مم)", 101.6, 152.4),
+        new("\u200E5×7\u200E بوصة (\u200E127×177.8\u200E مم)", 127.0, 177.8),
+        new("بطاقة CR80 (\u200E85.6×54\u200E مم)", 85.6, 54.0),
     ];
 
     public IReadOnlyList<CollagePresetOption> AvailableCollagePresetOptions { get; } =

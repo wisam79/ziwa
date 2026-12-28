@@ -7,6 +7,24 @@
              x:Class="Ziwa.App.Views.Dialogs.CommandPaletteView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
+  <UserControl.Styles>
+    <!-- الأوامر غير المتاحة تبقى ظاهرة لكن باهتة، ولا تُكرَّر عبارة «غير متاح» إلا على الصف النشط. -->
+    <Style Selector="Grid.paletteRow.unavailable">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="TextBlock.unavailableLabel">
+      <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:selected Grid.paletteRow.unavailable">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBoxItem:selected TextBlock.unavailableLabel">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover TextBlock.unavailableLabel">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+  </UserControl.Styles>
   <controls:StudioDialogShell Title="لوحة الأوامر"
                               CloseCommand="{Binding ToggleCommandPaletteCommand}"
                               CloseToolTip="إغلاق لوحة الأوامر (Esc)"
@@ -57,7 +75,9 @@
           </ListBox.Styles>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="cmd:CommandDefinition">
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+              <Grid Classes="paletteRow"
+                    Classes.unavailable="{Binding ., Converter={x:Static dialogs:CommandPaletteView.IsUnavailable}}"
+                    ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                 <Border Grid.Column="0" Classes="statusPill accent" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Category}"
                              FontSize="10.5"
@@ -68,7 +88,7 @@
                            Text="{Binding TitleAr}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2" Text="غير متاح"
+                <TextBlock Grid.Column="2" Classes="unavailableLabel" Text="غير متاح"
                            IsVisible="{Binding ., Converter={x:Static dialogs:CommandPaletteView.IsUnavailable}}"
                            VerticalAlignment="Center" FontSize="11"
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />

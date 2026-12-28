@@ -48,43 +48,43 @@
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
       <!-- Apple HIG Light Surfaces -->
-      <Color x:Key="ZiwaCanvasBackgroundColor">#E4E6EE</Color>
-      <Color x:Key="ZiwaSurfaceColor">#F5F6FA</Color>
+      <Color x:Key="ZiwaCanvasBackgroundColor">#E8E6E1</Color>
+      <Color x:Key="ZiwaSurfaceColor">#F6F5F1</Color>
       <Color x:Key="ZiwaCardColor">#FFFFFF</Color>
       <Color x:Key="ZiwaElevatedCardColor">#FFFFFF</Color>
-      <Color x:Key="ZiwaSubtleFillColor">#ECEEF4</Color>
-      <Color x:Key="ZiwaHoverFillColor">#E1E4EE</Color>
-      <Color x:Key="ZiwaPressedFillColor">#D4D8E5</Color>
-      <Color x:Key="ZiwaRulerBackgroundColor">#F0F1F6</Color>
+      <Color x:Key="ZiwaSubtleFillColor">#ECE9E3</Color>
+      <Color x:Key="ZiwaHoverFillColor">#E1DED7</Color>
+      <Color x:Key="ZiwaPressedFillColor">#D4D0C8</Color>
+      <Color x:Key="ZiwaRulerBackgroundColor">#F0EEE9</Color>
       <Color x:Key="ZiwaScrimColor">#660B0F19</Color>
-      <Color x:Key="ZiwaPrimarySubtleColor">#E8F1FD</Color>
-      <Color x:Key="ZiwaPrimarySubtleHoverColor">#D6E7FC</Color>
-      <Color x:Key="ZiwaPrimarySubtlePressedColor">#C3DCFA</Color>
-      <Color x:Key="ZiwaPrimaryBorderColor">#B4D2F8</Color>
-      <Color x:Key="ZiwaPrimaryHoverColor">#0055B3</Color>
-      <Color x:Key="ZiwaPrimaryPressedColor">#004494</Color>
-      <Color x:Key="ZiwaDestructiveSubtleColor">#FDECEC</Color>
-      <Color x:Key="ZiwaSuccessSubtleColor">#E8F6EC</Color>
-      <Color x:Key="ZiwaWarningSubtleColor">#FEF5E6</Color>
-      <Color x:Key="ZiwaInfoSubtleColor">#E6F2FE</Color>
+      <Color x:Key="ZiwaPrimarySubtleColor">#DDF2EE</Color>
+      <Color x:Key="ZiwaPrimarySubtleHoverColor">#C8EAE4</Color>
+      <Color x:Key="ZiwaPrimarySubtlePressedColor">#B2E0D8</Color>
+      <Color x:Key="ZiwaPrimaryBorderColor">#8CCFC4</Color>
+      <Color x:Key="ZiwaPrimaryHoverColor">#0B5852</Color>
+      <Color x:Key="ZiwaPrimaryPressedColor">#08463F</Color>
+      <Color x:Key="ZiwaDestructiveSubtleColor">#FDECEA</Color>
+      <Color x:Key="ZiwaSuccessSubtleColor">#E4F4EA</Color>
+      <Color x:Key="ZiwaWarningSubtleColor">#FDF2DF</Color>
+      <Color x:Key="ZiwaInfoSubtleColor">#E6F1FA</Color>
       <Color x:Key="ZiwaQrSurfaceColor">#FFFFFF</Color>
 
       <!-- Apple HIG Light Typography -->
-      <Color x:Key="ZiwaPrimaryTextColor">#18181B</Color>
-      <Color x:Key="ZiwaSecondaryTextColor">#555760</Color>
+      <Color x:Key="ZiwaPrimaryTextColor">#17201F</Color>
+      <Color x:Key="ZiwaSecondaryTextColor">#5A6462</Color>
       <Color x:Key="ZiwaOnPrimaryActionColor">#FFFFFF</Color>
 
       <!-- Apple HIG Light Hairlines -->
-      <Color x:Key="ZiwaHairlineBorderColor">#DCDFE8</Color>
-      <Color x:Key="ZiwaControlBorderColor">#C8CCD8</Color>
-      <Color x:Key="ZiwaFocusStrokeColor">#0062C4</Color>
+      <Color x:Key="ZiwaHairlineBorderColor">#DAD7D0</Color>
+      <Color x:Key="ZiwaControlBorderColor">#C8C4BC</Color>
+      <Color x:Key="ZiwaFocusStrokeColor">#0C7A70</Color>
 
       <!-- Apple HIG Light Semantic Colors (WCAG >= 4.5:1) -->
-      <Color x:Key="ZiwaPrimaryActionColor">#0062C4</Color>
-      <Color x:Key="ZiwaDestructiveActionColor">#C81E1E</Color>
-      <Color x:Key="ZiwaSuccessColor">#167934</Color>
-      <Color x:Key="ZiwaWarningColor">#945400</Color>
-      <Color x:Key="ZiwaInfoColor">#0062C4</Color>
+      <Color x:Key="ZiwaPrimaryActionColor">#0F6B63</Color>
+      <Color x:Key="ZiwaDestructiveActionColor">#B42318</Color>
+      <Color x:Key="ZiwaSuccessColor">#1F7A46</Color>
+      <Color x:Key="ZiwaWarningColor">#925300</Color>
+      <Color x:Key="ZiwaInfoColor">#1D6FA5</Color>
 
       <!-- Brushes -->
       <SolidColorBrush x:Key="ZiwaCanvasBackgroundBrush" Color="{StaticResource ZiwaCanvasBackgroundColor}" />
@@ -101,8 +101,8 @@
       <SolidColorBrush x:Key="ZiwaPrimarySubtlePressedBrush" Color="{StaticResource ZiwaPrimarySubtlePressedColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryBorderBrush" Color="{StaticResource ZiwaPrimaryBorderColor}" />
       <LinearGradientBrush x:Key="ZiwaBrandGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#0D7AE5" Offset="0" />
-        <GradientStop Color="#0052B3" Offset="1" />
+        <GradientStop Color="#17A394" Offset="0" />
+        <GradientStop Color="#0B5852" Offset="1" />
       </LinearGradientBrush>
       <SolidColorBrush x:Key="ZiwaPrimaryHoverBrush" Color="{StaticResource ZiwaPrimaryHoverColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryPressedBrush" Color="{StaticResource ZiwaPrimaryPressedColor}" />
@@ -129,43 +129,43 @@
 
     <ResourceDictionary x:Key="Dark">
       <!-- Apple HIG Dark Surfaces -->
-      <Color x:Key="ZiwaCanvasBackgroundColor">#14161B</Color>
-      <Color x:Key="ZiwaSurfaceColor">#1B1D24</Color>
-      <Color x:Key="ZiwaCardColor">#23262F</Color>
-      <Color x:Key="ZiwaElevatedCardColor">#2B2F3A</Color>
-      <Color x:Key="ZiwaSubtleFillColor">#2E323E</Color>
-      <Color x:Key="ZiwaHoverFillColor">#383D4C</Color>
-      <Color x:Key="ZiwaPressedFillColor">#444A5B</Color>
-      <Color x:Key="ZiwaRulerBackgroundColor">#181A20</Color>
+      <Color x:Key="ZiwaCanvasBackgroundColor">#111614</Color>
+      <Color x:Key="ZiwaSurfaceColor">#171D1B</Color>
+      <Color x:Key="ZiwaCardColor">#1E2623</Color>
+      <Color x:Key="ZiwaElevatedCardColor">#26302C</Color>
+      <Color x:Key="ZiwaSubtleFillColor">#2B3532</Color>
+      <Color x:Key="ZiwaHoverFillColor">#36423E</Color>
+      <Color x:Key="ZiwaPressedFillColor">#424E4A</Color>
+      <Color x:Key="ZiwaRulerBackgroundColor">#141A18</Color>
       <Color x:Key="ZiwaScrimColor">#A606080D</Color>
-      <Color x:Key="ZiwaPrimarySubtleColor">#193152</Color>
-      <Color x:Key="ZiwaPrimarySubtleHoverColor">#203E66</Color>
-      <Color x:Key="ZiwaPrimarySubtlePressedColor">#274A7A</Color>
-      <Color x:Key="ZiwaPrimaryBorderColor">#2E5A94</Color>
-      <Color x:Key="ZiwaPrimaryHoverColor">#1A82F0</Color>
-      <Color x:Key="ZiwaPrimaryPressedColor">#005EC2</Color>
-      <Color x:Key="ZiwaDestructiveSubtleColor">#3A1C1E</Color>
-      <Color x:Key="ZiwaSuccessSubtleColor">#163322</Color>
-      <Color x:Key="ZiwaWarningSubtleColor">#362B12</Color>
-      <Color x:Key="ZiwaInfoSubtleColor">#162E3F</Color>
+      <Color x:Key="ZiwaPrimarySubtleColor">#123B37</Color>
+      <Color x:Key="ZiwaPrimarySubtleHoverColor">#184B46</Color>
+      <Color x:Key="ZiwaPrimarySubtlePressedColor">#1F5D56</Color>
+      <Color x:Key="ZiwaPrimaryBorderColor">#2A756C</Color>
+      <Color x:Key="ZiwaPrimaryHoverColor">#14A093</Color>
+      <Color x:Key="ZiwaPrimaryPressedColor">#0B6C63</Color>
+      <Color x:Key="ZiwaDestructiveSubtleColor">#3A1D1C</Color>
+      <Color x:Key="ZiwaSuccessSubtleColor">#143524</Color>
+      <Color x:Key="ZiwaWarningSubtleColor">#382C12</Color>
+      <Color x:Key="ZiwaInfoSubtleColor">#172E3D</Color>
       <Color x:Key="ZiwaQrSurfaceColor">#FFFFFF</Color>
 
       <!-- Apple HIG Dark Typography -->
-      <Color x:Key="ZiwaPrimaryTextColor">#F4F5F8</Color>
-      <Color x:Key="ZiwaSecondaryTextColor">#AEB2BE</Color>
+      <Color x:Key="ZiwaPrimaryTextColor">#EFF5F3</Color>
+      <Color x:Key="ZiwaSecondaryTextColor">#A7B5B1</Color>
       <Color x:Key="ZiwaOnPrimaryActionColor">#FFFFFF</Color>
 
       <!-- Apple HIG Dark Hairlines -->
-      <Color x:Key="ZiwaHairlineBorderColor">#313542</Color>
-      <Color x:Key="ZiwaControlBorderColor">#414656</Color>
-      <Color x:Key="ZiwaFocusStrokeColor">#4DA3FF</Color>
+      <Color x:Key="ZiwaHairlineBorderColor">#2D3835</Color>
+      <Color x:Key="ZiwaControlBorderColor">#3D4A46</Color>
+      <Color x:Key="ZiwaFocusStrokeColor">#5EEAD4</Color>
 
       <!-- Apple HIG Dark Semantic Colors (WCAG >= 4.5:1) -->
-      <Color x:Key="ZiwaPrimaryActionColor">#006FE0</Color>
-      <Color x:Key="ZiwaDestructiveActionColor">#FF6B6B</Color>
-      <Color x:Key="ZiwaSuccessColor">#34D399</Color>
-      <Color x:Key="ZiwaWarningColor">#FBBF24</Color>
-      <Color x:Key="ZiwaInfoColor">#60A5FA</Color>
+      <Color x:Key="ZiwaPrimaryActionColor">#0E8277</Color>
+      <Color x:Key="ZiwaDestructiveActionColor">#F87171</Color>
+      <Color x:Key="ZiwaSuccessColor">#4ADE80</Color>
+      <Color x:Key="ZiwaWarningColor">#F5B942</Color>
+      <Color x:Key="ZiwaInfoColor">#6CB6F5</Color>
 
       <!-- Brushes -->
       <SolidColorBrush x:Key="ZiwaCanvasBackgroundBrush" Color="{StaticResource ZiwaCanvasBackgroundColor}" />
@@ -182,8 +182,8 @@
       <SolidColorBrush x:Key="ZiwaPrimarySubtlePressedBrush" Color="{StaticResource ZiwaPrimarySubtlePressedColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryBorderBrush" Color="{StaticResource ZiwaPrimaryBorderColor}" />
       <LinearGradientBrush x:Key="ZiwaBrandGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#2B8EFF" Offset="0" />
-        <GradientStop Color="#0060C7" Offset="1" />
+        <GradientStop Color="#2EC4B4" Offset="0" />
+        <GradientStop Color="#0E7A70" Offset="1" />
       </LinearGradientBrush>
       <SolidColorBrush x:Key="ZiwaPrimaryHoverBrush" Color="{StaticResource ZiwaPrimaryHoverColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryPressedBrush" Color="{StaticResource ZiwaPrimaryPressedColor}" />

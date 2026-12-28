@@ -161,6 +161,7 @@ public sealed class HarfBuzzArabicShaper
         float scale = (float)fontSizeMm / entry.UnitsPerEm;
         float extraSpacingMm = (float)(letterSpacingEm * fontSizeMm);
         float cursorX = 0f;
+        uint clusterBase = 0;
 
         foreach (TextRun run in visualRuns)
         {
@@ -186,10 +187,14 @@ public sealed class HarfBuzzArabicShaper
                     XMm: cursorX + xOffsetMm,
                     YOffsetMm: yOffsetMm,
                     AdvanceMm: spacedAdvance,
-                    Cluster: infos[i].Cluster));
+                    Cluster: clusterBase + infos[i].Cluster));
 
                 cursorX += spacedAdvance;
             }
+
+            // HarfBuzz restarts cluster numbers at 0 for each run. Offset them so adjacent runs
+            // never share a cluster id when glyphs are grouped on a curve.
+            clusterBase += (uint)run.Text.Length + 1;
         }
 
         return new ShapedLineResult(glyphs.ToImmutable(), cursorX, ascent, descent);

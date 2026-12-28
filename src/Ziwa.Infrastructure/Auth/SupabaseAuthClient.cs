@@ -295,10 +295,15 @@ public sealed class SupabaseAuthClient : ISupabaseAuthClient, IDisposable
         long generation = BeginTransition();
 
         await using var receiver = new LoopbackOAuthReceiver();
-        Uri authorizeUri = LoopbackOAuthReceiver.BuildSupabaseGoogleAuthorizeUri(baseUri, receiver.CallbackUri);
+        Uri authorizeUri = LoopbackOAuthReceiver.BuildSupabaseGoogleAuthorizeUri(baseUri, receiver.CallbackUri, receiver.CodeChallenge);
         await _browserLauncher.OpenUrlAsync(authorizeUri, cancellationToken);
 
-        OAuthTokenResult tokens = await receiver.WaitForTokensAsync(_options.OAuthCallbackTimeout, cancellationToken);
+        OAuthCodeResult authorization = await receiver.WaitForCodeAsync(_options.OAuthCallbackTimeout, cancellationToken);
+        ParsedAuthResponse tokens = await ExchangeOAuthCodeAsync(
+            baseUri,
+            authorization.AuthorizationCode,
+            receiver.CodeVerifier,
+            cancellationToken);
         ParsedAuthUserInfo userInfo = await FetchAuthUserAsync(baseUri, tokens.AccessToken, cancellationToken);
 
         UserAccountProfile fetched = await FetchProfileWithFallbackAsync(
@@ -319,6 +324,34 @@ public sealed class SupabaseAuthClient : ISupabaseAuthClient, IDisposable
             cancellationToken);
 
         return _currentProfile;
+    }
+
+    private async Task<ParsedAuthResponse> ExchangeOAuthCodeAsync(
+        Uri baseUri,
+        string authorizationCode,
+        string codeVerifier,
+        CancellationToken cancellationToken)
+    {
+        (HttpStatusCode status, byte[] respBytes) = await SendAuthJsonAsync(
+            HttpMethod.Post,
+            new Uri(baseUri, "/auth/v1/token?grant_type=pkce"),
+            new { auth_code = authorizationCode, code_verifier = codeVerifier },
+            bearerToken: null,
+            retryTransport: false,
+            cancellationToken);
+
+        if (status != HttpStatusCode.OK)
+        {
+            throw MapRawAuthHttpFailure(status, respBytes, "تعذر تبادل رمز الدخول مع خادم المصادقة");
+        }
+
+        ParsedAuthResponse auth = ParseAuthResponse(respBytes);
+        if (string.IsNullOrWhiteSpace(auth.AccessToken))
+        {
+            throw new AuthException(AuthErrorCode.OAuthFailed, "لم يتضمن رد المصادقة رمز دخول صالحاً");
+        }
+
+        return auth;
     }
 
     public async Task RequestPasswordRecoveryAsync(string email, CancellationToken cancellationToken = default)

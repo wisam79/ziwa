@@ -78,13 +78,14 @@ public sealed class StudioDialogShell : ContentControl
 
     internal void FocusEntry()
     {
-        if (InitialTextInput is { } input && input.Focus(NavigationMethod.Tab))
+        // Programmatic entry focus must not draw the keyboard focus ring; Tab still shows it.
+        if (InitialTextInput is { } input && input.Focus(NavigationMethod.Unspecified))
         {
             input.SelectAll();
         }
-        else if (_closeButton?.Focus(NavigationMethod.Tab) != true)
+        else if (_closeButton?.Focus(NavigationMethod.Unspecified) != true)
         {
-            Focus(NavigationMethod.Tab); // Busy dialogs may have no enabled close button.
+            Focus(NavigationMethod.Unspecified); // Busy dialogs may have no enabled close button.
         }
     }
 

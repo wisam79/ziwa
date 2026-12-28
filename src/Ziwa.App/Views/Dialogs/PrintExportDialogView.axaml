@@ -146,8 +146,8 @@
             <controls:StudioCard.HeaderBadge>
               <Button x:Name="ResetPrintOffsetsButton"
                       Classes="workspaceAction statusAction"
-                      MinHeight="24"
-                      Padding="8,2"
+                      MinHeight="28"
+                      Padding="8,3"
                       Command="{Binding ResetPrintOffsetsCommand}"
                       IsEnabled="{Binding HasNonZeroPrintOffset}"
                       ToolTip.Tip="تصفير الإزاحة"
@@ -182,42 +182,40 @@
 
           <controls:StudioCard Header="جودة التصيير والألوان">
             <StackPanel Spacing="8">
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                <StackPanel Grid.Column="0" Spacing="4">
-                  <TextBlock Text="دقة التصدير (DPI)"
-                             FontSize="11.5"
-                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                  <ComboBox x:Name="ExportDpiComboBox"
-                            ItemsSource="{Binding AvailableExportDpiOptions}"
-                            SelectedItem="{Binding SelectedExportDpiOption}"
-                            HorizontalAlignment="Stretch"
-                            ToolTip.Tip="اختيار دقة التصدير"
-                            AutomationProperties.Name="دقة التصدير">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:ExportDpiOption">
-                        <TextBlock Text="{Binding TitleAr}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-                <StackPanel Grid.Column="1" Spacing="4">
-                  <TextBlock Text="ملف CMYK"
-                             FontSize="11.5"
-                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                  <ComboBox x:Name="CmykProfileComboBox"
-                            ItemsSource="{Binding AvailableCmykProfileOptions}"
-                            SelectedItem="{Binding SelectedCmykProfileOption}"
-                            HorizontalAlignment="Stretch"
-                            ToolTip.Tip="ملف تعريف ICC"
-                            AutomationProperties.Name="ملف تعريف CMYK">
-                    <ComboBox.ItemTemplate>
-                      <DataTemplate x:DataType="vm:CmykProfileOption">
-                        <TextBlock Text="{Binding TitleAr}" />
-                      </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                  </ComboBox>
-                </StackPanel>
-              </Grid>
+              <StackPanel Spacing="4">
+                <TextBlock Text="دقة التصدير (DPI)"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <ComboBox x:Name="ExportDpiComboBox"
+                          ItemsSource="{Binding AvailableExportDpiOptions}"
+                          SelectedItem="{Binding SelectedExportDpiOption}"
+                          HorizontalAlignment="Stretch"
+                          ToolTip.Tip="اختيار دقة التصدير"
+                          AutomationProperties.Name="دقة التصدير">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ExportDpiOption">
+                      <TextBlock Text="{Binding TitleAr}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="4">
+                <TextBlock Text="ملف CMYK"
+                           FontSize="11.5"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <ComboBox x:Name="CmykProfileComboBox"
+                          ItemsSource="{Binding AvailableCmykProfileOptions}"
+                          SelectedItem="{Binding SelectedCmykProfileOption}"
+                          HorizontalAlignment="Stretch"
+                          ToolTip.Tip="ملف تعريف ICC"
+                          AutomationProperties.Name="ملف تعريف CMYK">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CmykProfileOption">
+                      <TextBlock Text="{Binding TitleAr}" TextTrimming="CharacterEllipsis" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
 
               <Grid x:Name="CustomIccPickerPanel"
                     ColumnDefinitions="*,Auto,Auto"
@@ -393,10 +391,10 @@
                 Grid.Column="1"
                 Classes="studioSubtle"
                 Command="{Binding CancelLastPrintJobCommand}"
-                IsEnabled="{Binding CanCancelLastPrintJob}"
+                IsVisible="{Binding CanCancelLastPrintJob}"
                 ToolTip.Tip="إلغاء آخر مهمة طباعة مرسلة"
                 AutomationProperties.Name="إلغاء مهمة الطباعة"
-                Content="إلغاء" />
+                Content="إلغاء آخر طباعة" />
         <WrapPanel Grid.Column="3" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
           <Button x:Name="ExportVectorPdfButton"
                   Classes="studioSubtle"

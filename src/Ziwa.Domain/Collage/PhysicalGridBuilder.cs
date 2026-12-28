@@ -389,8 +389,9 @@ public static class PhysicalGridBuilder
         ImmutableArray<RectMm> rects = BuildSlotRects(pageWidthMm, pageHeightMm, spec);
         var slots = ImmutableArray.CreateBuilder<CollageSlot>(rects.Length);
         var spilledAssets = ImmutableArray.CreateBuilder<AssetId>();
+        bool autoRepeat = previous?.AutoRepeatMode ?? false;
 
-        if (previous is not null && !previous.PendingAssets.IsDefaultOrEmpty)
+        if (previous is not null && !autoRepeat && !previous.PendingAssets.IsDefaultOrEmpty)
         {
             spilledAssets.AddRange(previous.PendingAssets);
         }
@@ -427,7 +428,7 @@ public static class PhysicalGridBuilder
             }
         }
 
-        if (previous is not null && previous.Slots.Length > rects.Length)
+        if (previous is not null && !autoRepeat && previous.Slots.Length > rects.Length)
         {
             for (int i = rects.Length; i < previous.Slots.Length; i++)
             {
@@ -441,8 +442,8 @@ public static class PhysicalGridBuilder
         return new CollageLayoutModel(
             spec,
             slots.ToImmutable(),
-            spilledAssets.Distinct().ToImmutableArray(),
-            previous?.AutoRepeatMode ?? false);
+            spilledAssets.ToImmutableArray(),
+            autoRepeat);
     }
 
     private static ImmutableArray<RectMm> BuildVerticalMixedBandSlotRects(double pageWidthMm, double pageHeightMm, CollageGridSpec spec)
