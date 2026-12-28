@@ -4,282 +4,7 @@ using Ziwa.Domain.Validation;
 
 namespace Ziwa.Domain.Collage;
 
-public static class CollagePresets
-{
-    public static readonly CollageGridSpec IdPassport35x45 = new(
-        PresetId: "id-35x45",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 3,
-        Columns: 2,
-        CellWidthMm: 35.0,
-        CellHeightMm: 45.0,
-        GapXMm: 3.0,
-        GapYMm: 3.0,
-        MarginMm: 4.0);
-
-    public static readonly CollageGridSpec IdOfficial40x60 = new(
-        PresetId: "id-40x60",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 2,
-        Columns: 2,
-        CellWidthMm: 40.0,
-        CellHeightMm: 60.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 4.0);
-
-    public static readonly CollageGridSpec VisaSquare50x50 = new(
-        PresetId: "visa-50x50",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 2,
-        Columns: 1,
-        CellWidthMm: 50.0,
-        CellHeightMm: 50.0,
-        GapXMm: 4.0,
-        GapYMm: 6.0,
-        MarginMm: 5.0);
-
-    public static readonly CollageGridSpec MixedIdentitySheet = new(
-        PresetId: "mixed-identity",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 3,
-        Columns: 4,
-        CellWidthMm: 30.0,
-        CellHeightMm: 40.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 5.0,
-        MixedBands:
-        [
-            new MixedRowBandSpec(Columns: 3, CellWidthMm: 40.0, CellHeightMm: 60.0, Rows: 1),
-            new MixedRowBandSpec(Columns: 4, CellWidthMm: 30.0, CellHeightMm: 40.0, Rows: 2),
-        ]);
-
-    public static readonly CollageGridSpec Custom2x2Fit = new(
-        PresetId: "custom-2x2-fit",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 2,
-        CellWidthMm: 40.0,
-        CellHeightMm: 60.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec IdArab30x40 = new(
-        PresetId: "id-30x40",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 3,
-        Columns: 3,
-        CellWidthMm: 30.0,
-        CellHeightMm: 40.0,
-        GapXMm: 3.0,
-        GapYMm: 3.0,
-        MarginMm: 4.0);
-
-    public static readonly CollageGridSpec IdCardFrontBackCr80 = new(
-        PresetId: "cr80-front-back",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 2,
-        Columns: 1,
-        CellWidthMm: 85.6,
-        CellHeightMm: 54.0,
-        GapXMm: 4.0,
-        GapYMm: 6.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec WalletPhotos60x90 = new(
-        PresetId: "wallet-60x90",
-        SizingMode: CollageSizingMode.FixedPhysicalCellMm,
-        Rows: 2,
-        Columns: 2,
-        CellWidthMm: 60.0,
-        CellHeightMm: 90.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 5.0);
-
-    public static readonly CollageGridSpec Custom3x3Fit = new(
-        PresetId: "grid-3x3-fit",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 3,
-        Columns: 3,
-        CellWidthMm: 40.0,
-        CellHeightMm: 40.0,
-        GapXMm: 3.0,
-        GapYMm: 3.0,
-        MarginMm: 5.0);
-
-    public static readonly CollageGridSpec CreativeHeroTop1x2 = new(
-        PresetId: "hero-top-1-2",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 2,
-        CellWidthMm: 45.0,
-        CellHeightMm: 45.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0,
-        MixedBands:
-        [
-            new MixedRowBandSpec(Columns: 1, CellWidthMm: 90.0, CellHeightMm: 60.0, Rows: 1),
-            new MixedRowBandSpec(Columns: 2, CellWidthMm: 45.0, CellHeightMm: 45.0, Rows: 1),
-        ]);
-
-    public static readonly CollageGridSpec CreativeTriptych3x1 = new(
-        PresetId: "triptych-3x1",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 1,
-        Columns: 3,
-        CellWidthMm: 45.0,
-        CellHeightMm: 90.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec CreativeHeroSide1x2 = new(
-        PresetId: "hero-side-1-2",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 2,
-        CellWidthMm: 95.0,
-        CellHeightMm: 75.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0,
-        MixedBands:
-        [
-            new MixedRowBandSpec(Columns: 1, CellWidthMm: 95.0, CellHeightMm: 150.0, Rows: 1),
-            new MixedRowBandSpec(Columns: 1, CellWidthMm: 95.0, CellHeightMm: 73.0, Rows: 2),
-        ],
-        MixedOrientation: MixedBandsOrientation.VerticalColumns);
-
-    public static readonly CollageGridSpec CreativeStoryStack2x1 = new(
-        PresetId: "story-2x1-fit",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 1,
-        CellWidthMm: 90.0,
-        CellHeightMm: 160.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec CreativeFilmStrip1x4 = new(
-        PresetId: "film-1x4-fit",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 1,
-        Columns: 4,
-        CellWidthMm: 45.0,
-        CellHeightMm: 90.0,
-        GapXMm: 3.0,
-        GapYMm: 3.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec CreativeDuoSide1x2 = new(
-        PresetId: "duo-side-1x2",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 1,
-        Columns: 2,
-        CellWidthMm: 90.0,
-        CellHeightMm: 140.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec CreativeGrid2x3Fit = new(
-        PresetId: "grid-2x3-fit",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 3,
-        Columns: 2,
-        CellWidthMm: 60.0,
-        CellHeightMm: 60.0,
-        GapXMm: 3.5,
-        GapYMm: 3.5,
-        MarginMm: 6.0);
-
-    public static readonly CollageGridSpec CreativeMagazine1Plus3 = new(
-        PresetId: "magazine-1-3",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 3,
-        CellWidthMm: 60.0,
-        CellHeightMm: 60.0,
-        GapXMm: 4.0,
-        GapYMm: 4.0,
-        MarginMm: 6.0,
-        CustomCells:
-        [
-            new NormalizedCellSpec(0.0, 0.0, 1.0, 0.62),
-            new NormalizedCellSpec(0.0, 0.62, 1.0 / 3.0, 1.0),
-            new NormalizedCellSpec(1.0 / 3.0, 0.62, 2.0 / 3.0, 1.0),
-            new NormalizedCellSpec(2.0 / 3.0, 0.62, 1.0, 1.0),
-        ]);
-
-    public static readonly CollageGridSpec CreativeCenterMosaic5 = new(
-        PresetId: "mosaic-center-5",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 2,
-        Columns: 3,
-        CellWidthMm: 60.0,
-        CellHeightMm: 60.0,
-        GapXMm: 3.5,
-        GapYMm: 3.5,
-        MarginMm: 6.0,
-        CustomCells:
-        [
-            new NormalizedCellSpec(0.0, 0.0, 0.30, 0.50),
-            new NormalizedCellSpec(0.0, 0.50, 0.30, 1.0),
-            new NormalizedCellSpec(0.30, 0.0, 0.70, 1.0),
-            new NormalizedCellSpec(0.70, 0.0, 1.0, 0.50),
-            new NormalizedCellSpec(0.70, 0.50, 1.0, 1.0),
-        ]);
-
-    public static readonly CollageGridSpec CreativeEditorialShowcase6 = new(
-        PresetId: "editorial-6",
-        SizingMode: CollageSizingMode.FitGridToPaper,
-        Rows: 3,
-        Columns: 3,
-        CellWidthMm: 60.0,
-        CellHeightMm: 60.0,
-        GapXMm: 3.5,
-        GapYMm: 3.5,
-        MarginMm: 6.0,
-        CustomCells:
-        [
-            new NormalizedCellSpec(0.0, 0.0, 0.62, 0.62),
-            new NormalizedCellSpec(0.62, 0.0, 1.0, 0.31),
-            new NormalizedCellSpec(0.62, 0.31, 1.0, 0.62),
-            new NormalizedCellSpec(0.0, 0.62, 1.0 / 3.0, 1.0),
-            new NormalizedCellSpec(1.0 / 3.0, 0.62, 2.0 / 3.0, 1.0),
-            new NormalizedCellSpec(2.0 / 3.0, 0.62, 1.0, 1.0),
-        ]);
-
-    public static ImmutableArray<CollageGridSpec> All { get; } =
-    [
-        IdPassport35x45,
-        IdOfficial40x60,
-        IdArab30x40,
-        VisaSquare50x50,
-        IdCardFrontBackCr80,
-        WalletPhotos60x90,
-        MixedIdentitySheet,
-        Custom2x2Fit,
-        Custom3x3Fit,
-        CreativeHeroTop1x2,
-        CreativeTriptych3x1,
-        CreativeHeroSide1x2,
-        CreativeStoryStack2x1,
-        CreativeFilmStrip1x4,
-        CreativeDuoSide1x2,
-        CreativeGrid2x3Fit,
-        CreativeMagazine1Plus3,
-        CreativeCenterMosaic5,
-        CreativeEditorialShowcase6,
-    ];
-}
-
-public static class PhysicalGridBuilder
+public static partial class PhysicalGridBuilder
 {
     public const double MinCellSizeMm = 1.0;
 
@@ -446,224 +171,6 @@ public static class PhysicalGridBuilder
             autoRepeat);
     }
 
-    private static ImmutableArray<RectMm> BuildVerticalMixedBandSlotRects(double pageWidthMm, double pageHeightMm, CollageGridSpec spec)
-    {
-        // Transpose trick: column bands become row bands on a swapped page, reuse the row-band solver, map rects back.
-        var transposedBands = ImmutableArray.CreateBuilder<MixedRowBandSpec>(spec.MixedBands.Length);
-        foreach (MixedRowBandSpec band in spec.MixedBands)
-        {
-            transposedBands.Add(new MixedRowBandSpec(
-                Columns: band.Rows,
-                CellWidthMm: band.CellHeightMm,
-                CellHeightMm: band.CellWidthMm,
-                Rows: band.Columns));
-        }
-
-        CollageGridSpec transposedSpec = spec with
-        {
-            GapXMm = spec.GapYMm,
-            GapYMm = spec.GapXMm,
-            Alignment = TransposeAlignment(spec.Alignment),
-            MixedBands = transposedBands.ToImmutable(),
-            MixedOrientation = MixedBandsOrientation.HorizontalRows,
-        };
-
-        ImmutableArray<RectMm> transposedRects = BuildMixedBandSlotRects(pageHeightMm, pageWidthMm, transposedSpec);
-        var rects = ImmutableArray.CreateBuilder<RectMm>(transposedRects.Length);
-        foreach (RectMm r in transposedRects)
-        {
-            rects.Add(new RectMm(r.Y, r.X, r.Height, r.Width));
-        }
-
-        return rects.ToImmutable();
-    }
-
-    private static GridAlignment9 TransposeAlignment(GridAlignment9 alignment) => alignment switch
-    {
-        GridAlignment9.TopCenter => GridAlignment9.MiddleLeft,
-        GridAlignment9.TopRight => GridAlignment9.BottomLeft,
-        GridAlignment9.MiddleLeft => GridAlignment9.TopCenter,
-        GridAlignment9.MiddleRight => GridAlignment9.BottomCenter,
-        GridAlignment9.BottomLeft => GridAlignment9.TopRight,
-        GridAlignment9.BottomCenter => GridAlignment9.MiddleRight,
-        _ => alignment,
-    };
-
-    private static ImmutableArray<RectMm> BuildMixedBandSlotRects(double pageWidthMm, double pageHeightMm, CollageGridSpec spec)
-    {
-        int maxTotalRows = System.Math.Max(1, (int)System.Math.Floor(pageHeightMm / MinCellSizeMm));
-        int maxCols = System.Math.Max(1, (int)System.Math.Floor(pageWidthMm / MinCellSizeMm));
-
-        var sanitizedBands = new List<(int Cols, int Rows, double CellW, double CellH)>();
-        int remainingRows = maxTotalRows;
-
-        foreach (MixedRowBandSpec band in spec.MixedBands)
-        {
-            if (remainingRows <= 0)
-            {
-                break;
-            }
-
-            int r = System.Math.Clamp(band.Rows, 1, remainingRows);
-            int c = System.Math.Clamp(band.Columns, 1, maxCols);
-            double cw = SanitizePositiveOrDefault(band.CellWidthMm, 30.0);
-            double ch = SanitizePositiveOrDefault(band.CellHeightMm, 40.0);
-            sanitizedBands.Add((c, r, cw, ch));
-            remainingRows -= r;
-        }
-
-        if (sanitizedBands.Count == 0)
-        {
-            return BuildSlotRects(pageWidthMm, pageHeightMm, spec with { MixedBands = default });
-        }
-
-        int totalRows = sanitizedBands.Sum(b => b.Rows);
-        int maxBandCols = sanitizedBands.Max(b => b.Cols);
-        double maxMargin = System.Math.Max(
-            0.0,
-            System.Math.Min((pageWidthMm - (maxBandCols * MinCellSizeMm)) * 0.5, (pageHeightMm - (totalRows * MinCellSizeMm)) * 0.5));
-        double margin = System.Math.Clamp(SanitizeNonNegative(spec.MarginMm), 0.0, maxMargin);
-
-        double availW = System.Math.Max(maxBandCols * MinCellSizeMm, pageWidthMm - (2.0 * margin));
-        double availH = System.Math.Max(totalRows * MinCellSizeMm, pageHeightMm - (2.0 * margin));
-
-        double maxGapX = maxBandCols > 1 ? System.Math.Max(0.0, (availW - (maxBandCols * MinCellSizeMm)) / (maxBandCols - 1)) : 0.0;
-        double maxGapY = totalRows > 1 ? System.Math.Max(0.0, (availH - (totalRows * MinCellSizeMm)) / (totalRows - 1)) : 0.0;
-        double gapX = System.Math.Clamp(SanitizeNonNegative(spec.GapXMm), 0.0, maxGapX);
-        double gapY = totalRows > 1 ? System.Math.Clamp(SanitizeNonNegative(spec.GapYMm), 0.0, maxGapY) : 0.0;
-
-        double rawBandsHeight = sanitizedBands.Sum(b => b.Rows * b.CellH);
-        double maxCellsH = System.Math.Max(totalRows * MinCellSizeMm, availH - ((totalRows - 1) * gapY));
-        bool fitToPaper = spec.SizingMode == CollageSizingMode.FitGridToPaper;
-        double yScale = fitToPaper
-            ? maxCellsH / System.Math.Max(MinCellSizeMm, rawBandsHeight)
-            : System.Math.Min(1.0, maxCellsH / rawBandsHeight);
-
-        double maxBandRawWidth = sanitizedBands.Max(b => (b.Cols * b.CellW) + (System.Math.Max(0, b.Cols - 1) * gapX));
-        double xScale = maxBandRawWidth > availW
-            ? System.Math.Min(1.0, availW / maxBandRawWidth)
-            : 1.0;
-        double uniformScale = fitToPaper ? yScale : System.Math.Min(xScale, yScale);
-
-        var rowHeights = new List<double>(totalRows);
-        var bandMeta = new List<(int Cols, int Rows, double CellW, double CellH)>(sanitizedBands.Count);
-        foreach ((int cols, int rows, double rawW, double rawH) in sanitizedBands)
-        {
-            double maxRowCellW = (availW - (System.Math.Max(0, cols - 1) * gapX)) / cols;
-            double cellW = fitToPaper
-                ? System.Math.Max(MinCellSizeMm, maxRowCellW)
-                : System.Math.Clamp(rawW * uniformScale, MinCellSizeMm, System.Math.Max(MinCellSizeMm, maxRowCellW));
-            double cellH = System.Math.Max(MinCellSizeMm, rawH * uniformScale);
-            bandMeta.Add((cols, rows, cellW, cellH));
-            for (int r = 0; r < rows; r++)
-            {
-                rowHeights.Add(cellH);
-            }
-        }
-
-        double totalCellsH = rowHeights.Sum();
-        if (totalCellsH + ((totalRows - 1) * gapY) > availH)
-        {
-            gapY = totalRows > 1 ? System.Math.Max(0.0, (availH - totalCellsH) / (totalRows - 1)) : 0.0;
-            if (totalCellsH + ((totalRows - 1) * gapY) > availH)
-            {
-                double shrink = availH / System.Math.Max(MinCellSizeMm, totalCellsH);
-                for (int i = 0; i < bandMeta.Count; i++)
-                {
-                    bandMeta[i] = bandMeta[i] with { CellH = System.Math.Max(MinCellSizeMm, bandMeta[i].CellH * shrink) };
-                }
-
-                totalCellsH = bandMeta.Sum(b => b.Rows * b.CellH);
-            }
-        }
-
-        double totalH = totalCellsH + (System.Math.Max(0, totalRows - 1) * gapY);
-        double maxTotalW = bandMeta.Max(b => (b.Cols * b.CellW) + (System.Math.Max(0, b.Cols - 1) * gapX));
-        (_, double startY) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margin, maxTotalW, totalH, spec.Alignment);
-
-        var rects = ImmutableArray.CreateBuilder<RectMm>();
-        double curY = startY;
-        foreach ((int cols, int rows, double cellW, double cellH) in bandMeta)
-        {
-            (double bandW, double bandGapX) = FitAxisToAvailable(availW, cols, cellW, gapX);
-            double bandTotalW = (cols * bandW) + (System.Math.Max(0, cols - 1) * bandGapX);
-            (double startX, _) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margin, bandTotalW, totalH, spec.Alignment);
-
-            for (int r = 0; r < rows; r++)
-            {
-                double safeH = System.Math.Clamp(cellH, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageHeightMm - curY));
-                for (int c = 0; c < cols; c++)
-                {
-                    double x = startX + (c * (bandW + bandGapX));
-                    double safeW = System.Math.Clamp(bandW, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageWidthMm - x));
-                    rects.Add(new RectMm(x, curY, safeW, safeH));
-                }
-
-                curY += safeH + gapY;
-            }
-        }
-
-        return rects.ToImmutable();
-    }
-
-    private static (double CellSize, double Gap) FitAxisToAvailable(double availSpan, int count, double cellSize, double gap)
-    {
-        if (count <= 1)
-        {
-            return (System.Math.Clamp(cellSize, MinCellSizeMm, availSpan), 0.0);
-        }
-
-        double total = (count * cellSize) + ((count - 1) * gap);
-        if (total <= availSpan)
-        {
-            return (cellSize, gap);
-        }
-
-        double shrunkGap = System.Math.Max(0.0, (availSpan - (count * cellSize)) / (count - 1));
-        if ((count * cellSize) + ((count - 1) * shrunkGap) <= availSpan + 1e-9)
-        {
-            return (cellSize, shrunkGap);
-        }
-
-        double shrunkCell = System.Math.Max(MinCellSizeMm, availSpan / count);
-        return (shrunkCell, 0.0);
-    }
-
-    private static (double StartX, double StartY) ComputeAlignedOrigin(
-        double pageW,
-        double pageH,
-        double margin,
-        double totalW,
-        double totalH,
-        GridAlignment9 alignment)
-    {
-        double leftX = margin;
-        double centerX = (pageW - totalW) * 0.5;
-        double rightX = pageW - margin - totalW;
-
-        double topY = margin;
-        double middleY = (pageH - totalH) * 0.5;
-        double bottomY = pageH - margin - totalH;
-
-        double x = alignment switch
-        {
-            GridAlignment9.TopLeft or GridAlignment9.MiddleLeft or GridAlignment9.BottomLeft => leftX,
-            GridAlignment9.TopRight or GridAlignment9.MiddleRight or GridAlignment9.BottomRight => rightX,
-            _ => centerX,
-        };
-
-        double y = alignment switch
-        {
-            GridAlignment9.TopLeft or GridAlignment9.TopCenter or GridAlignment9.TopRight => topY,
-            GridAlignment9.BottomLeft or GridAlignment9.BottomCenter or GridAlignment9.BottomRight => bottomY,
-            _ => middleY,
-        };
-
-        double maxStartX = System.Math.Max(0.0, pageW - totalW);
-        double maxStartY = System.Math.Max(0.0, pageH - totalH);
-        return (System.Math.Clamp(x, 0.0, maxStartX), System.Math.Clamp(y, 0.0, maxStartY));
-    }
-
     public static CollageGridSpec ComputeMaxFittingSpec(
         double pageWidthMm,
         double pageHeightMm,
@@ -796,38 +303,62 @@ public static class PhysicalGridBuilder
         return new CollageGridFrameMm(originX, originY, spanW, spanH, gapX, gapY);
     }
 
-    private static ImmutableArray<RectMm> BuildCustomCellSlotRects(
-        double pageWidthMm,
-        double pageHeightMm,
-        CollageGridSpec spec)
+    private static (double CellSize, double Gap) FitAxisToAvailable(double availSpan, int count, double cellSize, double gap)
     {
-        ImmutableArray<NormalizedCellSpec> cells = CollageCellLayoutEngine.SanitizeCells(spec.CustomCells);
-        if (cells.IsDefaultOrEmpty)
+        if (count <= 1)
         {
-            return BuildSlotRects(pageWidthMm, pageHeightMm, spec with { CustomCells = default });
+            return (System.Math.Clamp(cellSize, MinCellSizeMm, availSpan), 0.0);
         }
 
-        CollageGridFrameMm frame = ComputeCustomGridFrame(pageWidthMm, pageHeightMm, spec);
-        double pitchW = frame.SpanWidthMm + frame.GapXMm;
-        double pitchH = frame.SpanHeightMm + frame.GapYMm;
-
-        var rects = ImmutableArray.CreateBuilder<RectMm>(cells.Length);
-        foreach (NormalizedCellSpec cell in cells)
+        double total = (count * cellSize) + ((count - 1) * gap);
+        if (total <= availSpan)
         {
-            double x0 = frame.OriginXMm + (cell.Left * pitchW);
-            double x1 = frame.OriginXMm + (cell.Right * pitchW) - frame.GapXMm;
-            double y0 = frame.OriginYMm + (cell.Top * pitchH);
-            double y1 = frame.OriginYMm + (cell.Bottom * pitchH) - frame.GapYMm;
-
-            double safeX = System.Math.Clamp(x0, 0.0, System.Math.Max(0.0, pageWidthMm - MinCellSizeMm));
-            double safeY = System.Math.Clamp(y0, 0.0, System.Math.Max(0.0, pageHeightMm - MinCellSizeMm));
-            double safeW = System.Math.Clamp(x1 - safeX, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageWidthMm - safeX));
-            double safeH = System.Math.Clamp(y1 - safeY, MinCellSizeMm, System.Math.Max(MinCellSizeMm, pageHeightMm - safeY));
-
-            rects.Add(new RectMm(safeX, safeY, safeW, safeH));
+            return (cellSize, gap);
         }
 
-        return rects.ToImmutable();
+        double shrunkGap = System.Math.Max(0.0, (availSpan - (count * cellSize)) / (count - 1));
+        if ((count * cellSize) + ((count - 1) * shrunkGap) <= availSpan + 1e-9)
+        {
+            return (cellSize, shrunkGap);
+        }
+
+        double shrunkCell = System.Math.Max(MinCellSizeMm, availSpan / count);
+        return (shrunkCell, 0.0);
+    }
+
+    private static (double StartX, double StartY) ComputeAlignedOrigin(
+        double pageW,
+        double pageH,
+        double margin,
+        double totalW,
+        double totalH,
+        GridAlignment9 alignment)
+    {
+        double leftX = margin;
+        double centerX = (pageW - totalW) * 0.5;
+        double rightX = pageW - margin - totalW;
+
+        double topY = margin;
+        double middleY = (pageH - totalH) * 0.5;
+        double bottomY = pageH - margin - totalH;
+
+        double x = alignment switch
+        {
+            GridAlignment9.TopLeft or GridAlignment9.MiddleLeft or GridAlignment9.BottomLeft => leftX,
+            GridAlignment9.TopRight or GridAlignment9.MiddleRight or GridAlignment9.BottomRight => rightX,
+            _ => centerX,
+        };
+
+        double y = alignment switch
+        {
+            GridAlignment9.TopLeft or GridAlignment9.TopCenter or GridAlignment9.TopRight => topY,
+            GridAlignment9.BottomLeft or GridAlignment9.BottomCenter or GridAlignment9.BottomRight => bottomY,
+            _ => middleY,
+        };
+
+        double maxStartX = System.Math.Max(0.0, pageW - totalW);
+        double maxStartY = System.Math.Max(0.0, pageH - totalH);
+        return (System.Math.Clamp(x, 0.0, maxStartX), System.Math.Clamp(y, 0.0, maxStartY));
     }
 
     private static double SanitizeNonNegative(double v) => double.IsFinite(v) && v >= 0.0 ? v : 0.0;

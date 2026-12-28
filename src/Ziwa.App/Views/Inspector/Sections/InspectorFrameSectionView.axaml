@@ -1,0 +1,137 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorFrameSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="ImageFrameAndShadowCard"
+                         IsVisible="{Binding IsImageSelected}">
+      <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+        <controls:StudioNumberField x:Name="ImageCornerRadiusField"
+                                    Grid.Row="0" Grid.Column="0"
+                                    Label="الزوايا" Unit="مم"
+                                    Minimum="0" Maximum="50" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding SelectedImageCornerRadiusMm}"
+                                    ToolTip.Tip="نصف قطر زوايا الصورة"
+                                    AccessibleName="استدارة زوايا الصورة" />
+        <controls:StudioNumberField x:Name="ImageBorderWidthField"
+                                    Grid.Row="0" Grid.Column="2"
+                                    Label="السُمك" Unit="مم"
+                                    Minimum="0" Maximum="20" Increment="0.2" FormatString="0.#"
+                                    Value="{Binding SelectedImageBorderWidthMm}"
+                                    ToolTip.Tip="سُمك الإطار (0 للإلغاء)"
+                                    AccessibleName="سُمك إطار الصورة" />
+        <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+          <TextBlock Grid.Column="0" Text="اللون" FontSize="11" VerticalAlignment="Center"
+                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+          <ColorPicker x:Name="ImageBorderColorPicker"
+                       Grid.Column="1"
+                       Color="{Binding SelectedImageBorderColor}"
+                       ToolTip.Tip="اختيار لون إطار الصورة"
+                       AutomationProperties.Name="لون إطار الصورة" />
+          <CheckBox x:Name="ImageShadowCheckBox"
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    IsChecked="{Binding SelectedImageHasShadow}"
+                    ToolTip.Tip="ظل ناعم للصورة"
+                    AutomationProperties.Name="ظل ناعم للصورة"
+                    Content="ظل" />
+        </Grid>
+      </Grid>
+    </controls:StudioCard>
+    <controls:StudioCard x:Name="CollageSlotFrameCard" IsVisible="{Binding IsCollageSlotSelected}">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+          <controls:StudioNumberField x:Name="CollageSlotCornerRadiusInput"
+                                      Grid.Row="0" Grid.Column="0"
+                                      Label="الزوايا" Unit="مم"
+                                      Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
+                                      Value="{Binding CollageSlotCornerRadiusMm}"
+                                      ToolTip.Tip="نصف قطر زوايا الخانة"
+                                      AccessibleName="استدارة زوايا الخانة" />
+          <controls:StudioNumberField x:Name="CollageSlotBorderWidthInput"
+                                      Grid.Row="0" Grid.Column="2"
+                                      Label="السُمك" Unit="مم"
+                                      Minimum="0" Maximum="10" Increment="0.2" FormatString="0.#"
+                                      Value="{Binding CollageSlotBorderWidthMm}"
+                                      ToolTip.Tip="سمك إطار الخانة (0 للإلغاء)"
+                                      AccessibleName="سمك إطار الخانة" />
+          <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+            <TextBlock Grid.Column="0" Text="اللون" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <ColorPicker x:Name="CollageSlotBorderColorPicker"
+                         Grid.Column="1"
+                         Color="{Binding CollageSlotBorderColor}"
+                         ToolTip.Tip="اختيار لون إطار خانة الكولاج"
+                         AutomationProperties.Name="لون إطار الخانة" />
+            <CheckBox x:Name="CollageSlotShadowCheckBox"
+                      Grid.Column="2"
+                      HorizontalAlignment="Right"
+                      IsChecked="{Binding CollageSlotHasShadow}"
+                      ToolTip.Tip="ظل ناعم للخانة"
+                      AutomationProperties.Name="ظل ناعم للخانة"
+                      Content="ظل" />
+          </Grid>
+          <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto" ColumnSpacing="8">
+            <CheckBox x:Name="CollageSlotHasBackgroundCheckBox"
+                      Grid.Column="0"
+                      IsChecked="{Binding CollageSlotHasBackground}"
+                      ToolTip.Tip="تلوين خلفية الخانة"
+                      AutomationProperties.Name="تفعيل خلفية الخانة"
+                      Content="الخلفية" />
+            <ColorPicker x:Name="CollageSlotBackgroundColorPicker"
+                         Grid.Column="1"
+                         Color="{Binding CollageSlotBackgroundColor}"
+                         ToolTip.Tip="اختيار لون خلفية خانة الكولاج"
+                         AutomationProperties.Name="لون خلفية الخانة" />
+          </Grid>
+        </Grid>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+          <Button x:Name="SlotBgWhitePresetButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SetSlotPresetWhiteBgCommand}"
+                  ToolTip.Tip="خلفية بيضاء للهوية"
+                  AutomationProperties.Name="خلفية بيضاء للهوية"
+                  Content="أبيض" />
+          <Button x:Name="SlotBgBluePresetButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SetSlotPresetBlueBgCommand}"
+                  ToolTip.Tip="خلفية زرقاء رسمية"
+                  AutomationProperties.Name="خلفية زرقاء رسمية"
+                  Content="أزرق" />
+          <Button x:Name="SlotBgSkyPresetButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SetSlotPresetSkyBgCommand}"
+                  ToolTip.Tip="تعيين خلفية سماوية فاتحة"
+                  AutomationProperties.Name="خلفية سماوية"
+                  Content="سماوي" />
+          <Button x:Name="SlotBgClearPresetButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SetSlotPresetClearBgCommand}"
+                  ToolTip.Tip="إزالة لون الخلفية"
+                  AutomationProperties.Name="إزالة الخلفية"
+                  Content="بلا" />
+        </WrapPanel>
+        <Grid ColumnDefinitions="*,6,*">
+          <Button x:Name="ApplySlotStyleButton"
+                  Grid.Column="0"
+                  Classes="studioPrimary"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding ApplySlotStyleCommand}"
+                  ToolTip.Tip="تطبيق نمط الخانة"
+                  AutomationProperties.Name="تطبيق نمط الخانة"
+                  Content="تطبيق" />
+          <Button x:Name="ApplySlotStyleAllButton"
+                  Grid.Column="2"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding ApplySlotStyleToAllCommand}"
+                  ToolTip.Tip="تعميم الإطار للخانات"
+                  AutomationProperties.Name="تعميم الإطار على كل الخانات"
+                  Content="للكل" />
+        </Grid>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

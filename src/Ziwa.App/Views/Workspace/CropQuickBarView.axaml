@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             x:Class="Ziwa.App.Views.Workspace.CropQuickBarView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Orientation="Horizontal" Spacing="6">
+    <Button x:Name="QuickCropZoomOutButton" Classes="quickBarChip quickBarIcon"
+            Command="{Binding ZoomOutCropCommand}"
+            ToolTip.Tip="تصغير القص" AutomationProperties.Name="تصغير القص">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+    </Button>
+    <TextBlock Text="{Binding CropZoomPercentText}"
+               FlowDirection="LeftToRight"
+               VerticalAlignment="Center"
+               FontWeight="SemiBold"
+               Margin="2,0"
+               Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+    <Button x:Name="QuickCropZoomInButton" Classes="quickBarChip quickBarIcon"
+            Command="{Binding ZoomInCropCommand}"
+            ToolTip.Tip="تكبير القص" AutomationProperties.Name="تكبير القص">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+    </Button>
+    <Button x:Name="QuickCropResetButton"
+            Classes="quickBarChip"
+            Command="{Binding ResetCropSpecCommand}"
+            ToolTip.Tip="إعادة ضبط القص"
+            AutomationProperties.Name="إعادة ضبط القص"
+            Content="1×" />
+    <Button x:Name="QuickCropFitAspectButton"
+            Classes="quickBarChip"
+            Command="{Binding FitImageToNaturalAspectCommand}"
+            IsVisible="{Binding CanFitSelectedImageNaturalAspect}"
+            ToolTip.Tip="ملاءمة النسبة الأصلية"
+            AutomationProperties.Name="ملاءمة النسبة الأصلية"
+            Content="تناسب أصلي" />
+    <Button x:Name="QuickCropAspectButton"
+            Classes="quickBarChip"
+            ToolTip.Tip="نسبة قص الإطار"
+            AutomationProperties.Name="نسبة القص">
+      <StackPanel Classes="workspaceActionLabel">
+        <TextBlock Text="{Binding ActiveCropAspectLabel}" VerticalAlignment="Center" />
+        <PathIcon Classes="workspaceIcon" Width="11" Height="11" Data="{StaticResource IconChevronDown}" />
+      </StackPanel>
+      <Button.Flyout>
+        <MenuFlyout Placement="Bottom" ShowMode="Standard">
+          <MenuItem Header="حر" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="free" />
+          <MenuItem Header="1:1 (مربع)" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="1:1" />
+          <MenuItem Header="4:3" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="4:3" />
+          <MenuItem Header="3:4" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="3:4" />
+          <MenuItem Header="16:9" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="16:9" />
+          <MenuItem Header="هوية 35×45" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="35:45" />
+        </MenuFlyout>
+      </Button.Flyout>
+    </Button>
+    <Border Classes="workspaceDivider" />
+    <Button x:Name="QuickCropApplyButton" Classes="quickBarPrimary quickBarIcon"
+            Command="{Binding ApplyCropModeCommand}"
+            ToolTip.Tip="تطبيق القص الموضعي (Enter)" AutomationProperties.Name="تطبيق القص">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+    </Button>
+    <Button x:Name="QuickCropCancelButton" Classes="quickBarChip quickBarIcon"
+            Command="{Binding CancelCropModeCommand}"
+            ToolTip.Tip="إلغاء القص (Esc)" AutomationProperties.Name="إلغاء القص">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconWindowClose}" />
+    </Button>
+  </StackPanel>
+</UserControl>

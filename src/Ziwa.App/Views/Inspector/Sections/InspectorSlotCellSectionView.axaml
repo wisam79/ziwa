@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorSlotCellSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="CollageSlotStructureCard"
+                         IsVisible="{Binding IsCollageSlotSelected}">
+      <StackPanel Spacing="8">
+        <UniformGrid Columns="2" ColumnSpacing="5">
+          <Button x:Name="SplitSlotVerticalButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SplitSelectedSlotVerticalCommand}"
+                  IsEnabled="{Binding CanSplitSelectedSlot}"
+                  ToolTip.Tip="تقسيم الخلية إلى خانتين جانبيتين (عمودياً)"
+                  AutomationProperties.Name="تقسيم الخلية عمودياً"
+                  Content="تقسيم عمودي" />
+          <Button x:Name="SplitSlotHorizontalButton"
+                  Classes="studioSubtle"
+                  Command="{Binding SplitSelectedSlotHorizontalCommand}"
+                  IsEnabled="{Binding CanSplitSelectedSlot}"
+                  ToolTip.Tip="تقسيم الخلية إلى خانتين علويتين/سفليتين (أفقياً)"
+                  AutomationProperties.Name="تقسيم الخلية أفقياً"
+                  Content="تقسيم أفقي" />
+        </UniformGrid>
+        <Grid ColumnDefinitions="*,5,*">
+          <Button x:Name="MergeSlotMenuButton"
+                  Grid.Column="0"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding CanMergeSelectedSlotAny}"
+                  ToolTip.Tip="دمج الخلية المحددة مع جارتها"
+                  AutomationProperties.Name="دمج الخلية مع جارتها">
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+              <TextBlock Text="دمج" VerticalAlignment="Center" />
+              <PathIcon Classes="workspaceIcon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
+            </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout Placement="Bottom" ShowMode="Standard">
+                <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
+                <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
+                <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
+                <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="DeleteCollageSlotButton"
+                  Grid.Column="2"
+                  Classes="studioDestructive"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding DeleteSelectedSlotCommand}"
+                  IsEnabled="{Binding CanDeleteSelectedSlot}"
+                  ToolTip.Tip="حذف الخلية وتوسيع الجارة تلقائياً"
+                  AutomationProperties.Name="حذف خلية الكولاج"
+                  Content="حذف" />
+        </Grid>
+        <StackPanel Spacing="2" IsVisible="{Binding CanResizeSelectedSlotAny}">
+          <controls:StudioSliderRow x:Name="CollageSlotWidthPercentSlider"
+                                    IsVisible="{Binding CanResizeSelectedSlotWidth}"
+                                    Label="العرض"
+                                    Minimum="{Binding SelectedSlotWidthMinPercent}"
+                                    Maximum="{Binding SelectedSlotWidthMaxPercent}"
+                                    TickFrequency="0.5"
+                                    DefaultValue="50"
+                                    DisplayFormat="0.#" Unit="%"
+                                    Value="{Binding SelectedSlotWidthPercent}"
+                                    ToolTip.Tip="تعديل نسبة عرض الخلية ضمن الشبكة (أو اسحب الفاصل مباشرة على اللوحة)"
+                                    AutomationProperties.Name="نسبة عرض الخلية" />
+          <controls:StudioSliderRow x:Name="CollageSlotHeightPercentSlider"
+                                    IsVisible="{Binding CanResizeSelectedSlotHeight}"
+                                    Label="الارتفاع"
+                                    Minimum="{Binding SelectedSlotHeightMinPercent}"
+                                    Maximum="{Binding SelectedSlotHeightMaxPercent}"
+                                    TickFrequency="0.5"
+                                    DefaultValue="50"
+                                    DisplayFormat="0.#" Unit="%"
+                                    Value="{Binding SelectedSlotHeightPercent}"
+                                    ToolTip.Tip="تعديل نسبة ارتفاع الخلية ضمن الشبكة (أو اسحب الفاصل مباشرة على اللوحة)"
+                                    AutomationProperties.Name="نسبة ارتفاع الخلية" />
+        </StackPanel>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

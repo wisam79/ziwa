@@ -31,6 +31,9 @@ jobs:
       - name: Verify Docs & Changelog Fragments
         run: node scripts/docs-gate.mjs --strict-refs
 
+      - name: Code Size Gate (<= 500 lines)
+        run: node scripts/code-size-gate.mjs
+
       - name: Verify Version Consistency
         run: node scripts/release.mjs --check
 

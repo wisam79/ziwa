@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorAiToolsSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <Expander x:Name="OfflineAiCard"
+              IsVisible="{Binding IsPhotoAiTargetVisible}"
+              Header="محلي" IsExpanded="False">
+      <StackPanel Spacing="6">
+        <WrapPanel ItemSpacing="6" LineSpacing="6">
+          <Button x:Name="InspectorRemoveBgButton"
+                  Classes="studioPrimary"
+                  Command="{Binding RemoveBackgroundCommand}"
+                  IsEnabled="{Binding IsAllAiIdle}"
+                  ToolTip.Tip="عزل الخلفية محلياً (Ctrl+Shift+B)"
+                  AutomationProperties.Name="عزل الخلفية تلقائياً على الجهاز"
+                  Content="عزل الخلفية" />
+          <Button x:Name="InspectorEditMaskButton"
+                  Classes="studioSubtle"
+                  Command="{Binding OpenMaskEditorCommand}"
+                  IsEnabled="{Binding IsAllAiIdle}"
+                  ToolTip.Tip="تعديل القناع بالفرشاة"
+                  AutomationProperties.Name="تعديل القناع بالفرشاة"
+                  Content="تعديل القناع" />
+        </WrapPanel>
+        <TextBlock Text="معيار الهوية"
+                   FontSize="11"
+                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <ComboBox x:Name="FramingPresetComboBox"
+                  ItemsSource="{Binding AvailableFramingPresets}"
+                  SelectedItem="{Binding SelectedFramingPresetOption}"
+                  AutomationProperties.Name="معيار تأطير الوجه للهوية"
+                  HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:IdPhotoFramingPresetOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <WrapPanel ItemSpacing="6" LineSpacing="6">
+          <Button x:Name="InspectorAutoFrameFaceButton"
+                  Classes="studioSubtle"
+                  Command="{Binding AutoFrameFaceCommand}"
+                  IsEnabled="{Binding IsAllAiIdle}"
+                  ToolTip.Tip="تأطير الوجه (Ctrl+Shift+F)"
+                  AutomationProperties.Name="تأطير الوجه لصور الهوية"
+                  Content="تأطير الوجه" />
+          <Button x:Name="InspectorOpenScannerButton"
+                  Classes="studioSubtle"
+                  Command="{Binding OpenDocumentScannerCommand}"
+                  IsEnabled="{Binding IsScannerToolsEnabled}"
+                  ToolTip.Tip="مسح المستندات والبطاقات وتصحيح المنظور (Ctrl+Shift+D)"
+                  AutomationProperties.Name="ماسح المستندات والبطاقات"
+                  Content="مسح مستند" />
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+    <controls:StudioCard x:Name="CloudAiCard"
+                         IsVisible="{Binding IsPhotoAiTargetVisible}"
+                         Header="سحابي">
+      <StackPanel Spacing="6">
+        <Border Background="{DynamicResource ZiwaSubtleFillBrush}"
+                CornerRadius="{StaticResource ControlCornerRadius}"
+                Padding="6,2">
+          <TextBlock x:Name="CloudQuotaBadgeTextBlock"
+                     Text="{Binding CloudQuotaBadgeText}"
+                     FontSize="11" TextWrapping="Wrap"
+                     Foreground="{DynamicResource ZiwaInfoBrush}" />
+        </Border>
+        <Button x:Name="InspectorCloudEnhanceButton"
+                Classes="studioPrimary"
+                HorizontalAlignment="Left"
+                Command="{Binding EnhancePhotoCloudCommand}"
+                IsEnabled="{Binding IsAllAiIdle}"
+                ToolTip.Tip="ترميم سحابي ومضاعفة الدقة (Ctrl+Shift+U)"
+                AutomationProperties.Name="إرسال الصورة للترميم السحابي ومضاعفة الدقة"
+                Content="ترميم ×2" />
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

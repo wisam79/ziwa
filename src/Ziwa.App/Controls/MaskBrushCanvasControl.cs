@@ -3,16 +3,13 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.Platform;
-using Avalonia.Rendering.SceneGraph;
-using Avalonia.Skia;
 using SkiaSharp;
 using Ziwa.Domain.Ai;
 using Ziwa.Rendering.Ai;
 
 namespace Ziwa.App.Controls;
 
-public sealed class MaskBrushCanvasControl : Control
+public sealed partial class MaskBrushCanvasControl : Control
 {
     public static readonly StyledProperty<EditableAlphaMask?> MaskSessionProperty =
         AvaloniaProperty.Register<MaskBrushCanvasControl, EditableAlphaMask?>(nameof(MaskSession));
@@ -87,65 +84,16 @@ public sealed class MaskBrushCanvasControl : Control
 
     public event Action? MaskModified;
 
-    public EditableAlphaMask? MaskSession
-    {
-        get => GetValue(MaskSessionProperty);
-        set => SetValue(MaskSessionProperty, value);
-    }
-
-    public SKBitmap? OriginalBitmap
-    {
-        get => GetValue(OriginalBitmapProperty);
-        set => SetValue(OriginalBitmapProperty, value);
-    }
-
-    public SKBitmap? CutoutBitmap
-    {
-        get => GetValue(CutoutBitmapProperty);
-        set => SetValue(CutoutBitmapProperty, value);
-    }
-
-    public MaskPreviewMode PreviewMode
-    {
-        get => GetValue(PreviewModeProperty);
-        set => SetValue(PreviewModeProperty, value);
-    }
-
-    public double SplitRatio
-    {
-        get => GetValue(SplitRatioProperty);
-        set => SetValue(SplitRatioProperty, value);
-    }
-
-    public MaskBrushMode BrushMode
-    {
-        get => GetValue(BrushModeProperty);
-        set => SetValue(BrushModeProperty, value);
-    }
-
-    public double BrushRadiusPx
-    {
-        get => GetValue(BrushRadiusPxProperty);
-        set => SetValue(BrushRadiusPxProperty, value);
-    }
-
-    public double BrushSoftness
-    {
-        get => GetValue(BrushSoftnessProperty);
-        set => SetValue(BrushSoftnessProperty, value);
-    }
-
-    public IBrush? PasteboardBrush
-    {
-        get => GetValue(PasteboardBrushProperty);
-        set => SetValue(PasteboardBrushProperty, value);
-    }
-
-    public IBrush? AccentBrush
-    {
-        get => GetValue(AccentBrushProperty);
-        set => SetValue(AccentBrushProperty, value);
-    }
+    public EditableAlphaMask? MaskSession { get => GetValue(MaskSessionProperty); set => SetValue(MaskSessionProperty, value); }
+    public SKBitmap? OriginalBitmap { get => GetValue(OriginalBitmapProperty); set => SetValue(OriginalBitmapProperty, value); }
+    public SKBitmap? CutoutBitmap { get => GetValue(CutoutBitmapProperty); set => SetValue(CutoutBitmapProperty, value); }
+    public MaskPreviewMode PreviewMode { get => GetValue(PreviewModeProperty); set => SetValue(PreviewModeProperty, value); }
+    public double SplitRatio { get => GetValue(SplitRatioProperty); set => SetValue(SplitRatioProperty, value); }
+    public MaskBrushMode BrushMode { get => GetValue(BrushModeProperty); set => SetValue(BrushModeProperty, value); }
+    public double BrushRadiusPx { get => GetValue(BrushRadiusPxProperty); set => SetValue(BrushRadiusPxProperty, value); }
+    public double BrushSoftness { get => GetValue(BrushSoftnessProperty); set => SetValue(BrushSoftnessProperty, value); }
+    public IBrush? PasteboardBrush { get => GetValue(PasteboardBrushProperty); set => SetValue(PasteboardBrushProperty, value); }
+    public IBrush? AccentBrush { get => GetValue(AccentBrushProperty); set => SetValue(AccentBrushProperty, value); }
 
     public void ResetView()
     {
@@ -158,19 +106,13 @@ public sealed class MaskBrushCanvasControl : Control
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == MaskSessionProperty)
-        {
-            ResetView();
-        }
+        if (change.Property == MaskSessionProperty) { ResetView(); }
     }
 
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        if (Bounds.Width <= 0 || Bounds.Height <= 0)
-        {
-            return;
-        }
+        if (Bounds.Width <= 0 || Bounds.Height <= 0) { return; }
 
         SKColor pasteboardColor = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(22, 22, 24, 255));
         SKColor accentColor = SkiaBrushColor.Resolve(AccentBrush, new SKColor(77, 163, 255, 255));
@@ -238,9 +180,7 @@ public sealed class MaskBrushCanvasControl : Control
         if (PreviewMode == MaskPreviewMode.SplitBeforeAfter)
         {
             double splitX = destRect.Left + (destRect.Width * Math.Clamp(SplitRatio, 0.02, 0.98));
-            if (Math.Abs(point.Position.X - splitX) <= 12.0 &&
-                point.Position.Y >= destRect.Top &&
-                point.Position.Y <= destRect.Bottom)
+            if (Math.Abs(point.Position.X - splitX) <= 12.0 && point.Position.Y >= destRect.Top && point.Position.Y <= destRect.Bottom)
             {
                 _dragAction = DragAction.SplitLine;
                 e.Pointer.Capture(this);
@@ -281,18 +221,14 @@ public sealed class MaskBrushCanvasControl : Control
             SKRect destRect = ComputeDestRect();
             if (destRect.Width > 1f)
             {
-                double ratio = Math.Clamp((pos.X - destRect.Left) / destRect.Width, 0.02, 0.98);
-                SetCurrentValue(SplitRatioProperty, ratio);
+                SetCurrentValue(SplitRatioProperty, Math.Clamp((pos.X - destRect.Left) / destRect.Width, 0.02, 0.98));
             }
 
             e.Handled = true;
             return;
         }
 
-        if (_dragAction == DragAction.Brush &&
-            MaskSession is not null &&
-            OriginalBitmap is not null &&
-            CutoutBitmap is not null)
+        if (_dragAction == DragAction.Brush && MaskSession is not null && OriginalBitmap is not null && CutoutBitmap is not null)
         {
             if (TryMapDipToImage(pos, ComputeDestRect(), out Point imgPt))
             {
@@ -302,8 +238,6 @@ public sealed class MaskBrushCanvasControl : Control
             }
             else
             {
-                // Leaving the image mid-stroke pauses painting; returning starts a fresh dab
-                // instead of snapping the path along the image border.
                 _lastBrushImgPt = null;
             }
 
@@ -349,7 +283,6 @@ public sealed class MaskBrushCanvasControl : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-
         if (e.Key == Key.OemOpenBrackets)
         {
             SetCurrentValue(BrushRadiusPxProperty, Math.Clamp(BrushRadiusPx - 6.0, 4.0, 160.0));
@@ -371,27 +304,11 @@ public sealed class MaskBrushCanvasControl : Control
 
     private void ApplyBrushDab(Point p0, Point p1)
     {
-        if (MaskSession is null || OriginalBitmap is null || CutoutBitmap is null)
-        {
-            return;
-        }
-
-        SKRectI dirty = MaskSession.ApplyBrushSegment(
-            (float)p0.X,
-            (float)p0.Y,
-            (float)p1.X,
-            (float)p1.Y,
-            (float)BrushRadiusPx,
-            (float)BrushSoftness,
-            BrushMode);
-
+        if (MaskSession is null || OriginalBitmap is null || CutoutBitmap is null) { return; }
+        SKRectI dirty = MaskSession.ApplyBrushSegment((float)p0.X, (float)p0.Y, (float)p1.X, (float)p1.Y, (float)BrushRadiusPx, (float)BrushSoftness, BrushMode);
         if (!dirty.IsEmpty)
         {
-            AlphaMaskCompositor.ApplyAlphaToBitmapInPlace(
-                CutoutBitmap,
-                OriginalBitmap,
-                MaskSession.AlphaSpan,
-                dirty);
+            AlphaMaskCompositor.ApplyAlphaToBitmapInPlace(CutoutBitmap, OriginalBitmap, MaskSession.AlphaSpan, dirty);
             MaskModified?.Invoke();
             InvalidateVisual();
         }
@@ -399,36 +316,18 @@ public sealed class MaskBrushCanvasControl : Control
 
     private SKRect ComputeDestRect() => ComputeDestRect(OriginalBitmap);
 
-    private SKRect ComputeDestRect(SKBitmap? bmp)
-    {
-        if (bmp is null || bmp.Handle == IntPtr.Zero || Bounds.Width <= 0 || Bounds.Height <= 0)
-        {
-            return SKRect.Empty;
-        }
+    private SKRect ComputeDestRect(SKBitmap? bmp) =>
+        bmp is null || bmp.Handle == IntPtr.Zero || Bounds.Width <= 0 || Bounds.Height <= 0
+            ? SKRect.Empty
+            : FittedImageRect.Compute(Bounds.Width, Bounds.Height, bmp.Width, bmp.Height, _zoom, _panX, _panY);
 
-        return FittedImageRect.Compute(Bounds.Width, Bounds.Height, bmp.Width, bmp.Height, _zoom, _panX, _panY);
-    }
-
-    private float ComputeDisplayBrushRadiusDip(SKRect destRect)
-    {
-        if (OriginalBitmap is null || destRect.Width <= 0f)
-        {
-            return 0f;
-        }
-
-        float scale = destRect.Width / OriginalBitmap.Width;
-        return Math.Max(2f, (float)BrushRadiusPx * scale);
-    }
+    private float ComputeDisplayBrushRadiusDip(SKRect destRect) =>
+        OriginalBitmap is null || destRect.Width <= 0f ? 0f : Math.Max(2f, (float)BrushRadiusPx * (destRect.Width / OriginalBitmap.Width));
 
     private bool TryMapDipToImage(Point dip, SKRect destRect, out Point imagePoint)
     {
-        if (OriginalBitmap is null ||
-            destRect.Width <= 0f ||
-            destRect.Height <= 0f ||
-            dip.X < destRect.Left ||
-            dip.X > destRect.Right ||
-            dip.Y < destRect.Top ||
-            dip.Y > destRect.Bottom)
+        if (OriginalBitmap is null || destRect.Width <= 0f || destRect.Height <= 0f ||
+            dip.X < destRect.Left || dip.X > destRect.Right || dip.Y < destRect.Top || dip.Y > destRect.Bottom)
         {
             imagePoint = default;
             return false;
@@ -436,109 +335,9 @@ public sealed class MaskBrushCanvasControl : Control
 
         double x = ((dip.X - destRect.Left) / destRect.Width) * OriginalBitmap.Width;
         double y = ((dip.Y - destRect.Top) / destRect.Height) * OriginalBitmap.Height;
-        imagePoint = new Point(
-            Math.Clamp(x, 0.0, OriginalBitmap.Width - 1.0),
-            Math.Clamp(y, 0.0, OriginalBitmap.Height - 1.0));
+        imagePoint = new Point(Math.Clamp(x, 0.0, OriginalBitmap.Width - 1.0), Math.Clamp(y, 0.0, OriginalBitmap.Height - 1.0));
         return true;
     }
 
-    private enum DragAction
-    {
-        None,
-        Brush,
-        Pan,
-        SplitLine,
-    }
-
-    private sealed class MaskDrawOperation : ICustomDrawOperation
-    {
-        private readonly SKRect _destRect;
-        private readonly SKImage? _originalImage;
-        private readonly SKImage? _cutoutImage;
-        private readonly MaskPreviewMode _previewMode;
-        private readonly float _splitRatio;
-        private readonly SKColor _pasteboardColor;
-        private readonly SKColor _accentColor;
-        private readonly Point? _cursorDip;
-        private readonly float _brushRadiusDip;
-
-        public MaskDrawOperation(
-            Rect bounds,
-            SKRect destRect,
-            SKImage? originalImage,
-            SKImage? cutoutImage,
-            MaskPreviewMode previewMode,
-            float splitRatio,
-            SKColor pasteboardColor,
-            SKColor accentColor,
-            Point? cursorDip,
-            float brushRadiusDip)
-        {
-            Bounds = bounds;
-            _destRect = destRect;
-            _originalImage = originalImage;
-            _cutoutImage = cutoutImage;
-            _previewMode = previewMode;
-            _splitRatio = splitRatio;
-            _pasteboardColor = pasteboardColor;
-            _accentColor = accentColor;
-            _cursorDip = cursorDip;
-            _brushRadiusDip = brushRadiusDip;
-        }
-
-        public Rect Bounds { get; }
-        public void Dispose()
-        {
-            _originalImage?.Dispose();
-            _cutoutImage?.Dispose();
-        }
-        public bool HitTest(Point p) => Bounds.Contains(p);
-        public bool Equals(ICustomDrawOperation? other) => false;
-
-        public void Render(ImmediateDrawingContext context)
-        {
-            ISkiaSharpApiLeaseFeature? leaseFeature = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
-            if (leaseFeature is null)
-            {
-                return;
-            }
-
-            using ISkiaSharpApiLease lease = leaseFeature.Lease();
-            SKCanvas canvas = lease.SkCanvas;
-            int save = canvas.Save();
-            try
-            {
-                var viewport = SKRect.Create(0f, 0f, (float)Bounds.Width, (float)Bounds.Height);
-                using var bgPaint = new SKPaint { Style = SKPaintStyle.Fill, Color = _pasteboardColor };
-                canvas.DrawRect(viewport, bgPaint);
-
-                if (_originalImage is not null && _cutoutImage is not null && !_destRect.IsEmpty)
-                {
-                    AlphaMaskCompositor.RenderPreview(
-                        canvas,
-                        _destRect,
-                        _originalImage,
-                        _cutoutImage,
-                        _previewMode,
-                        _splitRatio);
-                }
-
-                if (_cursorDip is { } c && _brushRadiusDip > 1f)
-                {
-                    using var ringPaint = new SKPaint
-                    {
-                        Style = SKPaintStyle.Stroke,
-                        Color = _accentColor,
-                        StrokeWidth = 1.5f,
-                        IsAntialias = true,
-                    };
-                    canvas.DrawCircle((float)c.X, (float)c.Y, _brushRadiusDip, ringPaint);
-                }
-            }
-            finally
-            {
-                canvas.RestoreToCount(save);
-            }
-        }
-    }
+    private enum DragAction { None, Brush, Pan, SplitLine }
 }

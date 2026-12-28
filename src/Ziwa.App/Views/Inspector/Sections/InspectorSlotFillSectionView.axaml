@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorSlotFillSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="CollageSlotQuickActionsCard"
+                         IsVisible="{Binding IsCollageSlotSelected}">
+      <StackPanel Spacing="8">
+        <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+          <Button x:Name="SlotFitCoverButton"
+                  Classes="studioSegment"
+                  Classes.active="{Binding IsSelectedSlotCoverMode}"
+                  Command="{Binding SetSelectedSlotCoverModeCommand}"
+                  ToolTip.Tip="ملء الخانة مع القص"
+                  AutomationProperties.Name="وضع ملء الخانة"
+                  Content="ملء" />
+          <Button x:Name="SlotFitContainButton"
+                  Classes="studioSegment"
+                  Classes.active="{Binding IsSelectedSlotContainMode}"
+                  Command="{Binding SetSelectedSlotContainModeCommand}"
+                  ToolTip.Tip="إظهار الصورة كاملة"
+                  AutomationProperties.Name="وضع احتواء كامل الصورة"
+                  Content="احتواء" />
+        </UniformGrid>
+        <StackPanel Spacing="2" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+          <controls:StudioSliderRow x:Name="CollageSlotRotationSlider"
+                                    Label="تدوير"
+                                    Minimum="-45" Maximum="45" TickFrequency="0.5" DefaultValue="0"
+                                    DisplayFormat="0" Unit="°"
+                                    Value="{Binding CollageSlotRotationDeg}"
+                                    ToolTip.Tip="تدوير دقيق داخل الخانة"
+                                    AutomationProperties.Name="التدوير الدقيق للخانة" />
+          <controls:StudioSliderRow x:Name="CollageSlotOpacitySlider"
+                                    Label="شفافية"
+                                    Minimum="0" Maximum="100" TickFrequency="1" DefaultValue="100"
+                                    DisplayFormat="0" Unit="%"
+                                    Value="{Binding CollageSlotOpacityPercent}"
+                                    ToolTip.Tip="شفافية صورة الخانة"
+                                    AutomationProperties.Name="شفافية صورة الخانة" />
+        </StackPanel>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,282 @@
+using CommunityToolkit.Mvvm.Input;
+using Ziwa.Application.Commands;
+using Ziwa.Application.Printing;
+using Ziwa.Domain.PrePress;
+
+namespace Ziwa.App.ViewModels;
+
+public sealed partial class MainWindowViewModel
+{
+    partial void OnIsPrintDialogOpenChanged(bool value)
+    {
+        if (value)
+        {
+            RefreshPrintCalibrationAndPreview();
+        }
+        else
+        {
+            ReleasePrintPreviewBitmap();
+        }
+    }
+
+    partial void OnSelectedPrinterChanged(PrinterDeviceInfo? value) => RefreshPrintCalibrationAndPreview();
+
+    partial void OnSelectedPrintOrientationChanged(PrintOrientationKind value)
+    {
+        if (!_isSyncingPrintOptions)
+        {
+            SelectedPrintOrientationOption = ResolveSelectedOption(
+                AvailableOrientationOptions,
+                o => o.Kind == value);
+        }
+
+        RefreshPrintCalibrationAndPreview();
+    }
+
+    partial void OnPrintBorderlessChanged(bool value) => RefreshPrintCalibrationAndPreview();
+    partial void OnPrintIncludeBleedChanged(bool value) => RefreshPrintCalibrationAndPreview();
+    partial void OnPrintIncludeCropMarksChanged(bool value) => RefreshPrintCalibrationAndPreview();
+    partial void OnPrintIncludeRegistrationMarksChanged(bool value) => RefreshPrintCalibrationAndPreview();
+    partial void OnPrintIncludeCutContourChanged(bool value) => RefreshPrintCalibrationAndPreview();
+
+    partial void OnSelectedPrintScaleModeChanged(PrintScaleMode value)
+    {
+        if (!_isSyncingPrintOptions)
+        {
+            SelectedPrintScaleModeOption = ResolveSelectedOption(
+                AvailablePrintScaleModeOptions,
+                o => o.Mode == value);
+        }
+
+        RefreshPrintCalibrationAndPreview();
+    }
+
+    partial void OnSelectedCmykProfileChanged(CmykProfileKind value)
+    {
+        if (!_isSyncingPrintOptions)
+        {
+            SelectedCmykProfileOption = ResolveSelectedOption(
+                AvailableCmykProfileOptions,
+                o => o.Kind == value);
+        }
+
+        OnPropertyChanged(nameof(IsCustomCmykProfileSelected));
+    }
+
+    partial void OnCustomIccFilePathChanged(string? value)
+    {
+        OnPropertyChanged(nameof(HasCustomIccFile));
+        OnPropertyChanged(nameof(CustomIccFileDisplayName));
+    }
+
+    partial void OnPrintOffsetXMmChanged(double value)
+    {
+        double clamped = NormalizePrintOffset(value);
+        if (!double.IsFinite(value) || Math.Abs(clamped - value) > 0.0001)
+        {
+            PrintOffsetXMm = clamped;
+            return;
+        }
+
+        NotifyPrintOffsetChanged();
+    }
+
+    partial void OnPrintOffsetYMmChanged(double value)
+    {
+        double clamped = NormalizePrintOffset(value);
+        if (!double.IsFinite(value) || Math.Abs(clamped - value) > 0.0001)
+        {
+            PrintOffsetYMm = clamped;
+            return;
+        }
+
+        NotifyPrintOffsetChanged();
+    }
+
+    private static double NormalizePrintOffset(double value) =>
+        double.IsFinite(value)
+            ? Math.Clamp(value, PrintCalibrationPlanner.MinOffsetMm, PrintCalibrationPlanner.MaxOffsetMm)
+            : 0.0;
+
+    private void NotifyPrintOffsetChanged()
+    {
+        OnPropertyChanged(nameof(HasNonZeroPrintOffset));
+        RefreshPrintCalibrationAndPreview();
+    }
+
+    partial void OnPrintCopiesChanged(int value)
+    {
+        int clamped = Math.Clamp(value, 1, 99);
+        if (clamped != value)
+        {
+            PrintCopies = clamped;
+        }
+    }
+
+    partial void OnLastSpoolJobIdChanged(int? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
+    partial void OnLastSpoolPrinterNameChanged(string? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
+    partial void OnIsPrintExportBusyChanged(bool value) => OnPropertyChanged(nameof(CanExecutePrintOrExport));
+
+    partial void OnSelectedExportDpiOptionChanged(ExportDpiOption? value)
+    {
+        if (_isSyncingPrintOptions || value is null)
+        {
+            return;
+        }
+
+        if (Math.Abs(Document.PrintSettings.ExportDpi - value.Dpi) > 0.5)
+        {
+            _session.ApplyCommand("تغيير دقة التصدير والطباعة", doc => doc with
+            {
+                PrintSettings = doc.PrintSettings with { ExportDpi = value.Dpi },
+            });
+            StatusMessage = $"دقة التصدير: {value.Dpi:0} DPI";
+        }
+    }
+
+    partial void OnSelectedPrintOrientationOptionChanged(PrintOrientationOption? value)
+    {
+        if (!_isSyncingPrintOptions && value is not null && SelectedPrintOrientation != value.Kind)
+        {
+            SelectedPrintOrientation = value.Kind;
+        }
+    }
+
+    partial void OnSelectedCmykProfileOptionChanged(CmykProfileOption? value)
+    {
+        if (!_isSyncingPrintOptions && value is not null && SelectedCmykProfile != value.Kind)
+        {
+            SelectedCmykProfile = value.Kind;
+        }
+    }
+
+    partial void OnSelectedPrintScaleModeOptionChanged(PrintScaleModeOption? value)
+    {
+        if (!_isSyncingPrintOptions && value is not null && SelectedPrintScaleMode != value.Mode)
+        {
+            SelectedPrintScaleMode = value.Mode;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenPrintDialog()
+    {
+        RefreshPrinters();
+        PrintAllPages = Document.Pages.Length > 1;
+        RefreshPrintCalibrationAndPreview();
+        IsPrintDialogOpen = true;
+    }
+
+    [RelayCommand] private void ClosePrintDialog() => IsPrintDialogOpen = false;
+
+    [RelayCommand]
+    private void SelectVirtualPreviewPrinter()
+    {
+        if (AvailablePrinters.Count == 0)
+        {
+            RefreshPrinters();
+        }
+
+        SelectedPrinter = AvailablePrinters.FirstOrDefault(p => p.IsVirtualPreview)
+            ?? AvailablePrinters.FirstOrDefault();
+        RefreshPrintCalibrationAndPreview();
+    }
+
+    [RelayCommand]
+    private void ResetPrintOffsets()
+    {
+        PrintOffsetXMm = 0.0;
+        PrintOffsetYMm = 0.0;
+    }
+
+    [RelayCommand]
+    private async Task PickCustomIccProfileAsync(CancellationToken ct)
+    {
+        if (_dialogs is null)
+        {
+            return;
+        }
+
+        string? picked = await _dialogs.PickOpenIccProfileAsync(ct);
+        if (!string.IsNullOrWhiteSpace(picked))
+        {
+            CustomIccFilePath = picked;
+            StatusMessage = $"ملف ICC: {Path.GetFileName(picked)}";
+        }
+    }
+
+    [RelayCommand] private void ClearCustomIccProfile() => CustomIccFilePath = null;
+
+    [RelayCommand]
+    private void CancelActivePrintExportOperation()
+    {
+        if (_printExportOperationCts is { } cts)
+        {
+            PrintExportBusyStatusText = "جارٍ إلغاء العملية...";
+            cts.Cancel();
+        }
+    }
+
+    [RelayCommand]
+    private void ReviewPreflightWarnings()
+    {
+        IsPrintDialogOpen = false;
+        OpenInspector();
+        if (PreflightIssues.Count > 0)
+        {
+            SelectPreflightIssue(PreflightIssues[0]);
+        }
+
+        ShowInspectorWarnings();
+    }
+
+    [RelayCommand] private Task ExecuteDirectPrintAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("print.direct"), ct);
+
+    [RelayCommand]
+    private void CancelLastPrintJob()
+    {
+        if (_printSpooler is null || LastSpoolJobId is not { } jobId || string.IsNullOrWhiteSpace(LastSpoolPrinterName))
+        {
+            return;
+        }
+
+        bool cancelled = _printSpooler.CancelSpoolJob(LastSpoolPrinterName, jobId);
+        StatusMessage = cancelled
+            ? $"تم إلغاء مهمة الطباعة #{jobId}"
+            : $"تعذر إلغاء مهمة الطباعة #{jobId}";
+
+        if (cancelled)
+        {
+            LastSpoolJobId = null;
+        }
+    }
+
+    [RelayCommand] private Task ExportVectorPdfAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportPdf"), ct);
+    [RelayCommand] private Task ExportCmykTiffAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportCmykTiff"), ct);
+    [RelayCommand] private Task ExportPngAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportPng"), ct);
+    [RelayCommand] private Task ExportJpegAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.exportJpeg"), ct);
+
+    private void RefreshPrinters()
+    {
+        AvailablePrinters.Clear();
+
+        IReadOnlyList<PrinterDeviceInfo> printers = _printSpooler is not null
+            ? _printSpooler.EnumeratePrinters()
+            :
+            [
+                new PrinterDeviceInfo(
+                    PrintCalibrationPlanner.VirtualPrinterName,
+                    IsDefault: true,
+                    IsVirtualPreview: true,
+                    StatusTextAr: PrintCalibrationPlanner.VirtualPrinterReadyStatusAr),
+            ];
+
+        foreach (PrinterDeviceInfo printer in printers)
+        {
+            AvailablePrinters.Add(printer);
+        }
+
+        SelectedPrinter = AvailablePrinters.FirstOrDefault(p => p.IsDefault)
+            ?? AvailablePrinters.FirstOrDefault();
+    }
+}

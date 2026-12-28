@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextEffectsSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="10">
+    <StackPanel Spacing="8">
+      <ComboBox x:Name="TextCurveKindComboBox"
+                ItemsSource="{Binding AvailableTextCurveOptions}"
+                SelectedItem="{Binding SelectedTextCurveOption}"
+                HorizontalAlignment="Stretch"
+                ToolTip.Tip="تحويل النص لقوس أو دائرة"
+                AutomationProperties.Name="انحناء النص">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:TextCurveOption">
+            <TextBlock Text="{Binding TitleAr}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <controls:StudioSliderRow x:Name="TextCurveBendSlider"
+                                IsVisible="{Binding HasSelectedTextArc}"
+                                Label="شدة القوس"
+                                Minimum="0.2" Maximum="1.0" TickFrequency="0.05" DefaultValue="0.65"
+                                DisplayFormat="0.##"
+                                Value="{Binding SelectedTextCurveBend}" />
+    </StackPanel>
+    <StackPanel Spacing="8">
+      <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+        <CheckBox x:Name="TextOutlineCheckBox" Grid.Column="0" IsChecked="{Binding SelectedTextHasOutline}"
+                  ToolTip.Tip="حد خارجي للنص" AutomationProperties.Name="حد خارجي للنص" Content="حد خارجي" />
+        <ColorPicker x:Name="TextOutlineColorPicker" Grid.Column="1" Color="{Binding SelectedTextOutlineColor}"
+                     IsEnabled="{Binding SelectedTextHasOutline}"
+                     ToolTip.Tip="لون الحد الخارجي للنص" AutomationProperties.Name="لون الحد الخارجي للنص" />
+        <controls:StudioNumberField x:Name="TextOutlineWidthNumeric" IsEnabled="{Binding SelectedTextHasOutline}"
+                                    Grid.Column="2" Unit="مم"
+                                    Minimum="0.1" Maximum="5" Increment="0.1" FormatString="0.##"
+                                    Value="{Binding SelectedTextOutlineWidthMm}"
+                                    ToolTip.Tip="سُمك الحد الخارجي للنص بالمليمتر" AccessibleName="سُمك حد النص" />
+      </Grid>
+      <Grid x:Name="TextPillPanel" IsVisible="{Binding !HasSelectedTextCurve}" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <CheckBox x:Name="TextPillCheckBox" IsChecked="{Binding SelectedTextHasPill}"
+                  ToolTip.Tip="خلفية كبسولة للنص" AutomationProperties.Name="خلفية كبسولة للنص" Content="خلفية كبسولة" />
+        <ColorPicker x:Name="TextPillColorPicker" Grid.Column="1" Color="{Binding SelectedTextPillColor}"
+                     IsEnabled="{Binding SelectedTextHasPill}"
+                     ToolTip.Tip="لون خلفية الشارة الكبسولة" AutomationProperties.Name="لون الكبسولة" />
+      </Grid>
+      <CheckBox x:Name="TextShadowCheckBox" IsChecked="{Binding SelectedTextHasShadow}"
+                ToolTip.Tip="إضافة ظل ناعم للنص" AutomationProperties.Name="ظل النص" Content="ظل" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

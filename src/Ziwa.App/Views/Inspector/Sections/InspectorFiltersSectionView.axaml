@@ -1,0 +1,120 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorFiltersSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="ImageFiltersCard">
+      <StackPanel Spacing="8">
+        <ComboBox x:Name="FilterPresetComboBox"
+                  ItemsSource="{Binding AvailableFilterPresetOptions}"
+                  SelectedItem="{Binding SelectedFilterPresetOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="اختيار مرشح لوني جاهز للصورة"
+                  AutomationProperties.Name="مرشح الصورة الجاهز">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:FilterPresetOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <!-- Manual sliders stay folded so the panel stays short; the preset is the common path. -->
+        <Expander x:Name="FilterManualAdjustExpander" Header="ضبط يدوي" IsExpanded="False"
+                  ToolTip.Tip="ضبط السطوع والتباين والتشبع والضبابية يدوياً"
+                  AutomationProperties.Name="ضبط المرشحات يدوياً">
+          <StackPanel Spacing="2">
+            <controls:StudioSliderRow x:Name="FilterBrightnessSlider"
+                                      Label="سطوع"
+                                      Minimum="-1" Maximum="1" TickFrequency="0.05" DefaultValue="0"
+                                      DisplayScale="100" DisplayFormat="+0;-0;0" Unit="%"
+                                      Value="{Binding FilterBrightness}" />
+            <controls:StudioSliderRow x:Name="FilterContrastSlider"
+                                      Label="تباين"
+                                      Minimum="-1" Maximum="1" TickFrequency="0.05" DefaultValue="0"
+                                      DisplayScale="100" DisplayFormat="+0;-0;0" Unit="%"
+                                      Value="{Binding FilterContrast}" />
+            <controls:StudioSliderRow x:Name="FilterSaturationSlider"
+                                      Label="تشبع"
+                                      Minimum="-1" Maximum="1" TickFrequency="0.05" DefaultValue="0"
+                                      DisplayScale="100" DisplayFormat="+0;-0;0" Unit="%"
+                                      Value="{Binding FilterSaturation}" />
+            <controls:StudioSliderRow x:Name="FilterTemperatureSlider"
+                                      Label="دفء"
+                                      Minimum="-1" Maximum="1" TickFrequency="0.05" DefaultValue="0"
+                                      DisplayScale="100" DisplayFormat="+0;-0;0" Unit="%"
+                                      Value="{Binding FilterTemperature}" />
+            <controls:StudioSliderRow x:Name="FilterSharpenSlider"
+                                      Label="حدة"
+                                      Minimum="0" Maximum="1" TickFrequency="0.05" DefaultValue="0"
+                                      DisplayScale="100" DisplayFormat="0" Unit="%"
+                                      Value="{Binding FilterSharpen}" />
+            <controls:StudioSliderRow x:Name="FilterBlurSlider"
+                                      Label="ضبابية"
+                                      Minimum="0" Maximum="12" TickFrequency="0.5" DefaultValue="0"
+                                      DisplayFormat="0.#" Unit="px"
+                                      Value="{Binding FilterBlurPx}" />
+          </StackPanel>
+        </Expander>
+        <Button x:Name="AutoEnhanceFilterButton"
+                Classes="studioTinted"
+                HorizontalAlignment="Stretch"
+                Command="{Binding AutoEnhancePhotoCommand}"
+                ToolTip.Tip="تحسين تلقائي غير هدّام للإضاءة والتباين والألوان"
+                AutomationProperties.Name="تحسين تلقائي للصورة"
+                Content="تحسين تلقائي" />
+        <UniformGrid Columns="2" ColumnSpacing="6">
+          <Button x:Name="ResetFilterButton"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding ResetImageOrSlotFiltersCommand}"
+                  ToolTip.Tip="إعادة تعيين المرشحات"
+                  AutomationProperties.Name="إعادة تعيين المرشح"
+                  Content="تصفير" />
+          <Button x:Name="RestoreOriginalImageButton"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding RestoreOriginalImageCommand}"
+                  IsVisible="{Binding CanRestoreOriginalTarget}"
+                  ToolTip.Tip="استعادة الصورة الأصلية"
+                  AutomationProperties.Name="استعادة الأصل"
+                  Content="الأصل" />
+        </UniformGrid>
+        <Button x:Name="ApplyFilterAllSlotsButton"
+                Classes="studioSubtle"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ApplyFiltersToAllSlotsCommand}"
+                IsVisible="{Binding IsCollageMode}"
+                ToolTip.Tip="تطبيق على كل الخانات"
+                AutomationProperties.Name="تطبيق على كل الخانات"
+                Content="للكل" />
+      </StackPanel>
+    </controls:StudioCard>
+    <Expander x:Name="ImageMaskExpander" Header="القناع" IsExpanded="False"
+              ToolTip.Tip="اختيار قناع قص الصورة" AutomationProperties.Name="قناع الصورة">
+      <StackPanel Spacing="8">
+        <ComboBox x:Name="ImageMaskComboBox"
+                  ItemsSource="{Binding AvailableMaskOptions}"
+                  SelectedItem="{Binding SelectedMaskOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="اختيار قناع قص الصورة"
+                  AutomationProperties.Name="قناع الصورة">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:MaskOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button x:Name="ApplyMaskAllSlotsButton"
+                Classes="studioSubtle"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ApplyMaskToAllSlotsCommand}"
+                IsVisible="{Binding IsCollageMode}"
+                ToolTip.Tip="تطبيق القناع للخانات"
+                AutomationProperties.Name="تعميم القناع على كل الخانات"
+                Content="للكل" />
+      </StackPanel>
+    </Expander>
+  </StackPanel>
+</UserControl>

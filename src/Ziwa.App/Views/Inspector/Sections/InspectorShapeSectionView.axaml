@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorShapeSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard IsVisible="{Binding IsShapeSelected}">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="التعبئة" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
+          <ColorPicker x:Name="ShapeFillColorPicker" Grid.Column="1" Color="{Binding SelectedShapeFillColor}"
+                       ToolTip.Tip="اختيار لون تعبئة الشكل" AutomationProperties.Name="لون الشكل" />
+        </Grid>
+        <controls:StudioSliderRow x:Name="ShapeOpacitySlider"
+                                  Label="الشفافية"
+                                  Minimum="10" Maximum="100" TickFrequency="5" DefaultValue="100"
+                                  DisplayFormat="0" Unit="%"
+                                  Value="{Binding SelectedShapeOpacityPercent}" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+          <StackPanel Grid.Column="0" Spacing="3">
+            <TextBlock Text="الحدود" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <ColorPicker x:Name="ShapeStrokeColorPicker" Color="{Binding SelectedShapeStrokeColor}"
+                         ToolTip.Tip="لون حدود الشكل أو الخط" AutomationProperties.Name="لون حدود الشكل" />
+          </StackPanel>
+          <controls:StudioNumberField x:Name="ShapeStrokeWidthNumeric"
+                                      Grid.Column="1"
+                                      Label="السُمك" Unit="مم"
+                                      Minimum="0" Maximum="20" Increment="0.2" FormatString="0.#"
+                                      Value="{Binding SelectedShapeStrokeWidthMm}"
+                                      ToolTip.Tip="سُمك الحدود (0 للإلغاء)"
+                                      AccessibleName="سُمك حدود الشكل" />
+        </Grid>
+        <Button x:Name="ApplyShapeStyleButton"
+                Classes="studioTinted"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ApplySelectedShapeStyleCommand}"
+                ToolTip.Tip="تطبيق نمط الشكل"
+                AutomationProperties.Name="تطبيق نمط الشكل"
+                Content="تطبيق" />
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

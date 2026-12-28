@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTransformSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="TransformAndAlignCard"
+                         IsVisible="{Binding HasSelection}">
+      <StackPanel Spacing="8">
+        <!-- RTL button order; the glyphs point to physical page edges, not reading directions. -->
+        <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+          <UniformGrid Columns="6">
+            <Button x:Name="AlignRightPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionRightCommand}"
+                    ToolTip.Tip="محاذاة مع حافة الورقة اليمنى" AutomationProperties.Name="محاذاة يمين الورقة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
+            </Button>
+            <Button x:Name="AlignCenterHPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionCenterHCommand}"
+                    ToolTip.Tip="توسيط أفقي في منتصف الورقة" AutomationProperties.Name="توسيط أفقي">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
+            </Button>
+            <Button x:Name="AlignLeftPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionLeftCommand}"
+                    ToolTip.Tip="محاذاة مع حافة الورقة اليسرى" AutomationProperties.Name="محاذاة يسار الورقة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
+            </Button>
+            <Button x:Name="AlignTopPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionTopCommand}"
+                    ToolTip.Tip="محاذاة مع أعلى الورقة" AutomationProperties.Name="محاذاة أعلى الورقة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignTop}" FlowDirection="LeftToRight" />
+            </Button>
+            <Button x:Name="AlignCenterVPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionCenterVCommand}"
+                    ToolTip.Tip="توسيط رأسي في منتصف الورقة" AutomationProperties.Name="توسيط رأسي">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterV}" FlowDirection="LeftToRight" />
+            </Button>
+            <Button x:Name="AlignBottomPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
+                    Command="{Binding AlignSelectionBottomCommand}"
+                    ToolTip.Tip="محاذاة مع أسفل الورقة" AutomationProperties.Name="محاذاة أسفل الورقة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignBottom}" FlowDirection="LeftToRight" />
+            </Button>
+          </UniformGrid>
+        </Border>
+
+        <StackPanel Spacing="8" IsVisible="{Binding IsSingleNodeSelected}">
+          <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+            <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="X" Unit="مم"
+                                        Increment="0.5" FormatString="0.#" Value="{Binding SelectedNodeXMm}"
+                                        ToolTip.Tip="الإحداثي الأفقي بالمليمتر" AccessibleName="الإحداثي الأفقي X" />
+            <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="Y" Unit="مم"
+                                        Increment="0.5" FormatString="0.#" Value="{Binding SelectedNodeYMm}"
+                                        ToolTip.Tip="الإحداثي الرأسي بالمليمتر" AccessibleName="الإحداثي الرأسي Y" />
+            <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="العرض" Unit="مم"
+                                        Minimum="2" Maximum="2000" Increment="1" FormatString="0.#" Value="{Binding SelectedNodeWidthMm}"
+                                        ToolTip.Tip="عرض العنصر بالمليمتر" AccessibleName="عرض العنصر" />
+            <controls:StudioNumberField Grid.Row="1" Grid.Column="2" Label="الارتفاع" Unit="مم"
+                                        Minimum="2" Maximum="2000" Increment="1" FormatString="0.#" Value="{Binding SelectedNodeHeightMm}"
+                                        ToolTip.Tip="ارتفاع العنصر بالمليمتر" AccessibleName="ارتفاع العنصر" />
+            <controls:StudioNumberField Grid.Row="2" Grid.Column="0" Label="الدوران" Unit="°"
+                                        Minimum="0" Maximum="360" Increment="5" FormatString="0.#" Value="{Binding SelectedNodeRotationDeg}"
+                                        ToolTip.Tip="زاوية الدوران بالدرجات" AccessibleName="زاوية الدوران" />
+            <controls:StudioNumberField Grid.Row="2" Grid.Column="2" Label="الشفافية" Unit="%"
+                                        Minimum="5" Maximum="100" Increment="5" FormatString="0" Value="{Binding SelectedNodeOpacityPercent}"
+                                        ToolTip.Tip="شفافية العنصر المحدد" AccessibleName="شفافية العنصر" />
+          </Grid>
+          <Button x:Name="ApplyNumericTransformButton"
+                  Classes="studioTinted"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding ApplyNumericTransformCommand}"
+                  ToolTip.Tip="تطبيق الموقع والأبعاد والدوران والشفافية"
+                  AutomationProperties.Name="تطبيق الأبعاد والموقع"
+                  Content="تطبيق" />
+        </StackPanel>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

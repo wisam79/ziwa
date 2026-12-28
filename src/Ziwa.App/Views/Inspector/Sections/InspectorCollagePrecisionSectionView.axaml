@@ -1,0 +1,167 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorCollagePrecisionSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <Expander x:Name="CollageExactSizesExpander" Header="إعدادات دقيقة" IsExpanded="False">
+    <StackPanel Spacing="8">
+      <StackPanel Spacing="3">
+        <TextBlock Text="القالب" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <ComboBox x:Name="CollagePresetComboBox"
+                  ItemsSource="{Binding AvailableCollagePresetOptions}"
+                  SelectedItem="{Binding SelectedCollagePresetOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="اختيار قالب الكولاج"
+                  AutomationProperties.Name="قالب الكولاج الجاهز">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CollagePresetOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Spacing="3">
+        <TextBlock Text="نمط المقاس" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <ComboBox x:Name="CollageSizingModeComboBox"
+                  ItemsSource="{Binding AvailableCollageSizingOptions}"
+                  SelectedItem="{Binding SelectedCollageSizingOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="مقاس الخلية بالمليمتر أو تمديد للورقة"
+                  AutomationProperties.Name="نمط مقاس الكولاج">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CollageSizingModeOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <Grid ColumnDefinitions="*,6,*" IsVisible="{Binding IsCollageFixedPhysicalSizing}">
+        <controls:StudioNumberField x:Name="CollageCellWidthInput"
+                                    Grid.Column="0" Label="عرض الخلية" Unit="مم"
+                                    Minimum="10" Maximum="250" Increment="1" FormatString="0.#"
+                                    Value="{Binding CollageCellWidthInputMm}"
+                                    ToolTip.Tip="عرض الخلية بالمليمتر"
+                                    AccessibleName="عرض خانة الكولاج" />
+        <controls:StudioNumberField x:Name="CollageCellHeightInput"
+                                    Grid.Column="2" Label="ارتفاع الخلية" Unit="مم"
+                                    Minimum="10" Maximum="250" Increment="1" FormatString="0.#"
+                                    Value="{Binding CollageCellHeightInputMm}"
+                                    ToolTip.Tip="ارتفاع الخلية بالمليمتر"
+                                    AccessibleName="ارتفاع خانة الكولاج" />
+      </Grid>
+      <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+        <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="الصفوف"
+                                    Minimum="1" Maximum="12" Increment="1" FormatString="0"
+                                    Value="{Binding CollageRowsInput}"
+                                    ToolTip.Tip="عدد صفوف شبكة الكولاج" AccessibleName="صفوف الكولاج" />
+        <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="الأعمدة"
+                                    Minimum="1" Maximum="12" Increment="1" FormatString="0"
+                                    Value="{Binding CollageColumnsInput}"
+                                    ToolTip.Tip="عدد أعمدة شبكة الكولاج" AccessibleName="أعمدة الكولاج" />
+        <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="فجوة X" Unit="مم"
+                                    Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageGapInputMm}"
+                                    ToolTip.Tip="الفجوة الأفقية بالمليمتر" AccessibleName="فجوة الكولاج" />
+        <controls:StudioNumberField Grid.Row="1" Grid.Column="2" Label="الهامش" Unit="مم"
+                                    Minimum="0" Maximum="30" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageMarginInputMm}"
+                                    ToolTip.Tip="هامش شبكة الكولاج الخارجي بالمليمتر" AccessibleName="هامش الكولاج" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" IsVisible="{Binding !IsCollageGapLinked}">
+        <TextBlock Grid.Column="0" Text="فجوة رأسية:" FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <controls:StudioNumberField Grid.Column="1" Grid.ColumnSpan="2" Unit="مم"
+                                    Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageGapYInputMm}"
+                                    ToolTip.Tip="المسافة الرأسية بين الصفوف بالمليمتر"
+                                    AccessibleName="فجوة الكولاج الرأسية" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Center">
+          <TextBlock Text="المحاذاة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+          <ComboBox x:Name="CollageAlignmentComboBox"
+                    ItemsSource="{Binding AvailableCollageAlignmentOptions}"
+                    SelectedItem="{Binding SelectedCollageAlignmentOption}"
+                    HorizontalAlignment="Stretch"
+                    ToolTip.Tip="محاذاة الشبكة داخل الورقة"
+                    AutomationProperties.Name="محاذاة شبكة الكولاج">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GridAlignmentOption">
+                <TextBlock Text="{Binding TitleAr}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </StackPanel>
+        <!-- مصفوفة المحاذاة البصرية 3×3 بإحداثيات الورقة LTR -->
+        <Border Grid.Column="1"
+                FlowDirection="LeftToRight"
+                Padding="4"
+                Background="{DynamicResource ZiwaSubtleFillBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                BorderThickness="{StaticResource HairlineBorderThickness}"
+                CornerRadius="{StaticResource ControlCornerRadius}">
+          <UniformGrid x:Name="CollageAlignmentMatrix" Columns="3" Rows="3" ColumnSpacing="3" RowSpacing="3">
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignTopLeft}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="TopLeft"
+                    ToolTip.Tip="أعلى اليسار" AutomationProperties.Name="محاذاة أعلى اليسار">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignTopCenter}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="TopCenter"
+                    ToolTip.Tip="أعلى الوسط" AutomationProperties.Name="محاذاة أعلى الوسط">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignTopRight}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="TopRight"
+                    ToolTip.Tip="أعلى اليمين" AutomationProperties.Name="محاذاة أعلى اليمين">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignMiddleLeft}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="MiddleLeft"
+                    ToolTip.Tip="وسط اليسار" AutomationProperties.Name="محاذاة وسط اليسار">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignMiddleCenter}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="MiddleCenter"
+                    ToolTip.Tip="توسيط كامل" AutomationProperties.Name="محاذاة توسيط كامل">
+              <Ellipse Width="6" Height="6" Fill="{DynamicResource ZiwaPrimaryActionBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignMiddleRight}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="MiddleRight"
+                    ToolTip.Tip="وسط اليمين" AutomationProperties.Name="محاذاة وسط اليمين">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignBottomLeft}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="BottomLeft"
+                    ToolTip.Tip="أسفل اليسار" AutomationProperties.Name="محاذاة أسفل اليسار">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignBottomCenter}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="BottomCenter"
+                    ToolTip.Tip="أسفل الوسط" AutomationProperties.Name="محاذاة أسفل الوسط">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+            <Button Classes="alignDotButton" Classes.active="{Binding IsCollageAlignBottomRight}"
+                    Command="{Binding SetCollageAlignmentCommand}" CommandParameter="BottomRight"
+                    ToolTip.Tip="أسفل اليمين" AutomationProperties.Name="محاذاة أسفل اليمين">
+              <Ellipse Width="5" Height="5" Fill="{DynamicResource ZiwaPrimaryTextBrush}" />
+            </Button>
+          </UniformGrid>
+        </Border>
+      </Grid>
+      <WrapPanel Orientation="Horizontal" ItemSpacing="10" LineSpacing="4">
+        <CheckBox x:Name="LinkCollageGapsCheckBox"
+                  IsChecked="{Binding IsCollageGapLinked}"
+                  ToolTip.Tip="توحيد الفجوة الأفقية والرأسية معاً"
+                  AutomationProperties.Name="توحيد الفجوات"
+                  Content="توحيد الفجوات" />
+        <CheckBox x:Name="CollagePrintCutGuidesCheckBox"
+                  IsChecked="{Binding CollageShowPrintCutGuides}"
+                  ToolTip.Tip="علامات قص الخانات عند الطباعة"
+                  AutomationProperties.Name="طباعة علامات قص الخانات"
+                  Content="علامات قص" />
+      </WrapPanel>
+    </StackPanel>
+  </Expander>
+</UserControl>

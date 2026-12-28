@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextParagraphSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <TextBlock Text="اتجاه القراءة" />
+    <ComboBox x:Name="TextDirectionComboBox" ItemsSource="{Binding AvailableTextDirections}"
+              SelectedItem="{Binding SelectedTextDirectionOption}" HorizontalAlignment="Stretch"
+              ToolTip.Tip="اتجاه قراءة النص" AutomationProperties.Name="اتجاه قراءة النص">
+      <ComboBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:TextDirectionOption">
+          <TextBlock Text="{Binding TitleAr}" />
+        </DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <StackPanel x:Name="StraightTextLayoutPanel" Spacing="6" IsVisible="{Binding !HasSelectedTextCurve}">
+      <TextBlock Text="المحاذاة" />
+      <UniformGrid Columns="3" ColumnSpacing="4">
+        <Button x:Name="AlignTextRightButton" Classes="studioSegment" Classes.active="{Binding IsTextAlignRight}"
+                HorizontalAlignment="Stretch" Command="{Binding AlignTextRightCommand}"
+                ToolTip.Tip="محاذاة النص لليمين" AutomationProperties.Name="محاذاة النص يمين" Content="يمين" />
+        <Button x:Name="AlignTextCenterButton" Classes="studioSegment" Classes.active="{Binding IsTextAlignCenter}"
+                HorizontalAlignment="Stretch" Command="{Binding AlignTextCenterCommand}"
+                ToolTip.Tip="توسيط النص" AutomationProperties.Name="توسيط النص" Content="وسط" />
+        <Button x:Name="AlignTextLeftButton" Classes="studioSegment" Classes.active="{Binding IsTextAlignLeft}"
+                HorizontalAlignment="Stretch" Command="{Binding AlignTextLeftCommand}"
+                ToolTip.Tip="محاذاة النص لليسار" AutomationProperties.Name="محاذاة النص يسار" Content="يسار" />
+      </UniformGrid>
+      <controls:StudioNumberField x:Name="TextLineHeightField" Label="تباعد الأسطر" Unit="×"
+                                  Minimum="0.1" Maximum="10" Increment="0.05" FormatString="0.##"
+                                  Value="{Binding SelectedTextLineHeight}" AccessibleName="نسبة تباعد الأسطر"
+                                  ToolTip.Tip="ارتفاع السطر نسبة للخط" />
+      <controls:StudioNumberField x:Name="TextParagraphSpacingField" Label="تباعد الفقرات" Unit="pt"
+                                  Minimum="0" Maximum="120" Increment="1" FormatString="0.#"
+                                  Value="{Binding SelectedTextParagraphSpacingPt}" AccessibleName="تباعد الفقرات بالنقاط"
+                                  ToolTip.Tip="المسافة بعد كل فقرة" />
+      <CheckBox x:Name="TextWrapToFrameCheckBox" IsChecked="{Binding SelectedTextWrapToFrame}"
+                ToolTip.Tip="التفاف النص داخل الإطار"
+                AutomationProperties.Name="التفاف النص داخل الإطار" Content="التفاف النص" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

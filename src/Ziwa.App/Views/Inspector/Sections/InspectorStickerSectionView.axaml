@@ -1,0 +1,65 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorStickerSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard x:Name="StickerInspectorCard"
+                         IsVisible="{Binding IsStickerSelected}"
+                         AccentKind="Focus">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Grid.Column="0"
+                     Text="{Binding SelectedStickerTemplateTitle}" TextTrimming="CharacterEllipsis"
+                     FontSize="11"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Border Width="14" Height="14" CornerRadius="3" Background="{Binding SelectedStickerPrimaryBrush}" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="1" />
+            <Border Width="14" Height="14" CornerRadius="3" Background="{Binding SelectedStickerSecondaryBrush}" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="1" />
+            <Border Width="14" Height="14" CornerRadius="3" Background="{Binding SelectedStickerAccentBrush}" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="1" />
+            <Border Width="14" Height="14" CornerRadius="3" Background="{Binding SelectedStickerSurfaceBrush}" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="1" />
+          </StackPanel>
+        </Grid>
+        <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
+          <Button x:Name="InspectorEditStickerButton"
+                  Grid.Column="0"
+                  Classes="studioPrimary"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding EditSelectedStickerCommand}"
+                  ToolTip.Tip="تعديل الملصق في مكانه"
+                  AutomationProperties.Name="تعديل الملصق في مكانه"
+                  Content="تعديل" />
+          <Button x:Name="InspectorRandomStickerPaletteButton"
+                  Grid.Column="2"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding RandomizeSelectedStickerPaletteCommand}"
+                  ToolTip.Tip="توليفة ألوان OKLCH"
+                  AutomationProperties.Name="توليفة ألوان OKLCH"
+                  Content="توليفة" />
+        </Grid>
+        <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
+          <Button x:Name="InspectorFillStickerSheetButton"
+                  Grid.Column="0"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding FillPageWithSelectedStickerCommand}"
+                  ToolTip.Tip="تعبئة الورقة بالملصق"
+                  AutomationProperties.Name="تعبئة الورقة بالملصق"
+                  Content="تعبئة" />
+          <Button x:Name="InspectorInvertStickerColorsButton"
+                  Grid.Column="2"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding InvertSelectedStickerPaletteCommand}"
+                  ToolTip.Tip="عكس ألوان الملصق"
+                  AutomationProperties.Name="عكس ألوان الملصق"
+                  Content="عكس" />
+        </Grid>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

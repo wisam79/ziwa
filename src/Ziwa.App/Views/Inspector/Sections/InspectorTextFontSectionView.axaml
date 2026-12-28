@@ -1,0 +1,109 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             xmlns:sys="using:System"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextFontSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8">
+    <controls:StudioCard>
+      <StackPanel Spacing="8">
+        <!-- Live specimen: the picker reads in the real bundled face, not a system substitute. -->
+        <Border Background="{DynamicResource ZiwaCardBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                BorderThickness="{StaticResource HairlineBorderThickness}"
+                CornerRadius="{StaticResource ControlCornerRadius}"
+                Padding="10,4">
+          <TextBlock x:Name="TextFontPreview" Text="أبجد هوز ١٢٣"
+                     FontSize="16" MaxLines="1" TextTrimming="CharacterEllipsis"
+                     HorizontalAlignment="Center"
+                     FontFamily="{Binding SelectedTextFontFamily, Converter={StaticResource FontFamilyNameConverter}}"
+                     FontWeight="{Binding SelectedTextFontWeightOption.PreviewFontWeight, FallbackValue=Normal}" />
+        </Border>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <ComboBox x:Name="TextFontFamilyComboBox" Grid.Column="0" MinWidth="0" ItemsSource="{Binding AvailableFontFamilies}" SelectedItem="{Binding SelectedTextFontFamily}"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                    ToolTip.Tip="اختيار نوع الخط" AutomationProperties.Name="نوع الخط">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="sys:String">
+                <TextBlock Text="{Binding}" FontSize="14"
+                           FontFamily="{Binding Converter={StaticResource FontFamilyNameConverter}}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <ComboBox x:Name="TextFontWeightComboBox" Grid.Column="1" MinWidth="104" ItemsSource="{Binding AvailableFontWeights}" SelectedItem="{Binding SelectedTextFontWeightOption}"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="اختيار وزن الخط" AutomationProperties.Name="وزن الخط">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:FontWeightOption">
+                <TextBlock Text="{Binding LabelAr}" FontWeight="{Binding PreviewFontWeight}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+        </Grid>
+        <!-- One label row for both groups: the size caption used to float alone above a mixed row. -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <StackPanel Grid.Column="0" Spacing="3">
+            <TextBlock Text="الحجم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+              <controls:StudioNumberField x:Name="TextFontSizeField" Grid.Column="0" VerticalAlignment="Center" Unit="pt"
+                                          Minimum="6" Maximum="240" Increment="0.25" FormatString="0.##"
+                                          Value="{Binding SelectedTextFontSizePt}"
+                                          ToolTip.Tip="حجم الخط بالنقاط (Ctrl+Shift+. / Ctrl+Shift+,)" AccessibleName="حجم الخط" />
+              <Button x:Name="TextDecreaseSizeButton" Grid.Column="1" Classes="studioSegment" MinWidth="28" Padding="4"
+                      VerticalAlignment="Center" Command="{Binding DecreaseTextFontSizeCommand}"
+                      ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+              </Button>
+              <Button x:Name="TextIncreaseSizeButton" Grid.Column="2" Classes="studioSegment" MinWidth="28" Padding="4"
+                      VerticalAlignment="Center" Command="{Binding IncreaseTextFontSizeCommand}"
+                      ToolTip.Tip="تكبير الخط بمقدار 2pt (Ctrl+Shift+.)" AutomationProperties.Name="تكبير حجم الخط">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+              </Button>
+            </Grid>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="3">
+            <TextBlock Text="اللون" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <ColorPicker x:Name="TextColorPicker" Color="{Binding SelectedTextColor}"
+                         ToolTip.Tip="لون النص" AutomationProperties.Name="لون النص" />
+          </StackPanel>
+        </Grid>
+        <!-- Icon segments, no letter glyphs: a lone italic "I" fell back to an Arabic-shaped lam. -->
+        <UniformGrid Columns="7" ColumnSpacing="3">
+          <ToggleButton x:Name="TextBoldToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextBold}"
+                        ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+          </ToggleButton>
+          <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
+                        ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
+          </ToggleButton>
+          <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextUnderline}"
+                        ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextUnderline}" />
+          </ToggleButton>
+          <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextStrikethrough}"
+                        ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextStrikethrough}" />
+          </ToggleButton>
+          <Button x:Name="TextUpperCaseButton" Classes="studioSegment" Command="{Binding TransformTextUpperCaseCommand}"
+                  ToolTip.Tip="تحويل لأحرف كبيرة" AutomationProperties.Name="أحرف كبيرة">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseUpper}" />
+          </Button>
+          <Button x:Name="TextLowerCaseButton" Classes="studioSegment" Command="{Binding TransformTextLowerCaseCommand}"
+                  ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseLower}" />
+          </Button>
+          <Button x:Name="TextTitleCaseButton" Classes="studioSegment" Command="{Binding TransformTextTitleCaseCommand}"
+                  ToolTip.Tip="تكبير أول حرف لاتيني" AutomationProperties.Name="حرف كبير في بداية الكلمة">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseTitle}" />
+          </Button>
+        </UniformGrid>
+        <controls:StudioSliderRow x:Name="TextLetterSpacingSlider" Label="تباعد الأحرف"
+                                  Minimum="-0.1" Maximum="0.5" TickFrequency="0.01" DefaultValue="0"
+                                  DisplayFormat="0.##" Unit="em" Value="{Binding SelectedTextLetterSpacingEm}" />
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>
