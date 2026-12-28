@@ -57,7 +57,8 @@ public static class InfrastructureServiceCollectionExtensions
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZiwaStudio"));
         OfflineAiOptions resolvedAi = aiOptions ?? new OfflineAiOptions(
             Path.Combine(resolvedStorage.RootDirectory, "Models"));
-        DocumentScannerOptions resolvedScanner = scannerOptions ?? new DocumentScannerOptions();
+        DocumentScannerOptions resolvedScanner = scannerOptions ?? new DocumentScannerOptions(
+            ModelsDirectory: resolvedAi.ModelsDirectory);
         CloudAiOptions resolvedCloudAi = cloudAiOptions ?? CloudAiOptions.LoadFromAppDataAndEnvironment(resolvedStorage.RootDirectory);
         SupabaseAuthOptions resolvedAuth = authOptions ?? SupabaseAuthOptions.LoadFromAppDataAndEnvironment(resolvedStorage.RootDirectory, resolvedCloudAi);
         PhoneBridgeOptions resolvedBridge = phoneBridgeOptions ?? new PhoneBridgeOptions();

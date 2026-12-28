@@ -98,6 +98,14 @@ public sealed class Phase4DocumentScannerHeadlessTests
             vm.SplitScanCardHorizontalCommand.Execute(null);
             Assert.Equal(3, vm.ScannerRegions.Count);
 
+            // Verify detection mode selector and 90° rotation controls exist and have a11y metadata
+            var modePicker = Assert.IsType<ComboBox>(scannerView.FindControl<ComboBox>("ScanDetectionModeComboBox"));
+            Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(modePicker)));
+            Assert.NotNull(ToolTip.GetTip(modePicker));
+            var rotateBtn = Assert.IsType<Button>(scannerView.FindControl<Button>("RotateScanRegionButton"));
+            Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(rotateBtn)));
+            Assert.NotNull(ToolTip.GetTip(rotateBtn));
+
             // Changing the dialog's filter updates both the selected region and its visible output specs.
             var filterPicker = Assert.IsType<ComboBox>(scannerView.FindControl<ComboBox>("ScanFilterComboBox"));
             var filter = vm.AvailableScanFilterOptions.First(o => o.Filter == DocumentScanFilterKind.OtsuBlackAndWhite);
@@ -109,6 +117,15 @@ public sealed class Phase4DocumentScannerHeadlessTests
             Assert.Contains(region.LabelAr, summary.Text);
             Assert.Contains($"{width}×{height} px", summary.Text);
             Assert.Contains(filter.TitleAr, summary.Text);
+
+            // Rotate 90° swaps summary dimensions, then rotate back (3 more clicks) to keep clean state
+            vm.RotateSelectedScanRegionCommand.Execute(null);
+            Assert.Equal(1, vm.ScannerRegions[0].RotationQuarterTurns);
+            Assert.Contains($"{height}×{width} px", summary.Text);
+            vm.RotateSelectedScanRegionCommand.Execute(null);
+            vm.RotateSelectedScanRegionCommand.Execute(null);
+            vm.RotateSelectedScanRegionCommand.Execute(null);
+            Assert.Equal(0, vm.ScannerRegions[0].RotationQuarterTurns);
 
             // Insert all extracted cards into Freeform in 1 Undo step
             int nodesBefore = vm.ActivePage.Nodes.Length;

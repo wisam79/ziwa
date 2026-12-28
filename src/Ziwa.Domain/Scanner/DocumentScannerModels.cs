@@ -36,6 +36,14 @@ public enum ScanDetectionMode
     MultiCards = 2,
 }
 
+public enum ScanDetectionEngineKind
+{
+    HybridNeuralAndVision = 0,
+    NeuralOnnx = 1,
+    ClassicalVision = 2,
+    FallbackDefault = 3,
+}
+
 public sealed record DocumentQuadPx(
     PointPx TopLeft,
     PointPx TopRight,
@@ -116,6 +124,157 @@ public sealed record DocumentQuadPx(
         int h = System.Math.Max(16, (int)System.Math.Round(rawH, MidpointRounding.AwayFromZero));
         return (w, h);
     }
+
+    public (int WidthPx, int HeightPx) ComputeOutputDimensionsPx(int maxEdgePx, int rotationQuarterTurns)
+    {
+        (int w, int h) = ComputeOutputDimensionsPx(maxEdgePx);
+        int normalizedTurns = ((rotationQuarterTurns % 4) + 4) % 4;
+        return (normalizedTurns % 2) == 1 ? (h, w) : (w, h);
+    }
+
+    public bool IsValidConvexQuad(double minCornerAngleDeg = 28.0, double maxCornerAngleDeg = 152.0)
+    {
+        ReadOnlySpan<PointPx> pts = [TopLeft, TopRight, BottomRight, BottomLeft];
+        for (int i = 0; i < 4; i++)
+        {
+            if (!double.IsFinite(pts[i].X) || !double.IsFinite(pts[i].Y))
+            {
+                return false;
+            }
+        }
+
+        if (ComputeAreaPx() < 16.0)
+        {
+            return false;
+        }
+
+        int windingSign = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            PointPx prev = pts[(i + 3) % 4];
+            PointPx curr = pts[i];
+            PointPx next = pts[(i + 1) % 4];
+
+            double v1x = prev.X - curr.X;
+            double v1y = prev.Y - curr.Y;
+            double v2x = next.X - curr.X;
+            double v2y = next.Y - curr.Y;
+
+            double len1 = System.Math.Sqrt((v1x * v1x) + (v1y * v1y));
+            double len2 = System.Math.Sqrt((v2x * v2x) + (v2y * v2y));
+            if (len1 < 1.0 || len2 < 1.0)
+            {
+                return false;
+            }
+
+            // Cross product of consecutive edges (curr - prev) x (next - curr)
+            double ex1 = curr.X - prev.X;
+            double ey1 = curr.Y - prev.Y;
+            double cross = (ex1 * v2y) - (ey1 * v2x);
+            if (System.Math.Abs(cross) < 1e-3)
+            {
+                return false;
+            }
+
+            int sign = cross > 0.0 ? 1 : -1;
+            if (windingSign == 0)
+            {
+                windingSign = sign;
+            }
+            else if (windingSign != sign)
+            {
+                return false;
+            }
+
+            double cosAngle = DomainMath.Clamp(((v1x * v2x) + (v1y * v2y)) / (len1 * len2), -1.0, 1.0);
+            double angleDeg = System.Math.Acos(cosAngle) * (180.0 / System.Math.PI);
+            if (angleDeg < minCornerAngleDeg || angleDeg > maxCornerAngleDeg)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public double? EstimatePerspectiveAspectRatio(int imageWidthPx, int imageHeightPx)
+    {
+        if (imageWidthPx <= 0 || imageHeightPx <= 0 || !IsValidConvexQuad(minCornerAngleDeg: 20.0, maxCornerAngleDeg: 160.0))
+        {
+            return null;
+        }
+
+        double u0 = imageWidthPx * 0.5;
+        double v0 = imageHeightPx * 0.5;
+
+        // Zhang & He (2007) corner order: m1=TL, m2=TR, m3=BL, m4=BR
+        (double X, double Y, double Z) m1 = (TopLeft.X - u0, TopLeft.Y - v0, 1.0);
+        (double X, double Y, double Z) m2 = (TopRight.X - u0, TopRight.Y - v0, 1.0);
+        (double X, double Y, double Z) m3 = (BottomLeft.X - u0, BottomLeft.Y - v0, 1.0);
+        (double X, double Y, double Z) m4 = (BottomRight.X - u0, BottomRight.Y - v0, 1.0);
+
+        double denomK2 = Dot(m2, Cross(m3, m4));
+        double denomK3 = Dot(m3, Cross(m2, m4));
+        if (System.Math.Abs(denomK2) < 1e-6 || System.Math.Abs(denomK3) < 1e-6)
+        {
+            return null;
+        }
+
+        double k2 = Dot(m1, Cross(m3, m4)) / denomK2;
+        double k3 = Dot(m1, Cross(m2, m4)) / denomK3;
+        if (!double.IsFinite(k2) || !double.IsFinite(k3) || k2 <= 1e-4 || k3 <= 1e-4)
+        {
+            return null;
+        }
+
+        if (System.Math.Abs(k2 - 1.0) < 1e-3 && System.Math.Abs(k3 - 1.0) < 1e-3)
+        {
+            return null;
+        }
+
+        double n2x = (k2 * m2.X) - m1.X;
+        double n2y = (k2 * m2.Y) - m1.Y;
+        double n2z = k2 - 1.0;
+
+        double n3x = (k3 * m3.X) - m1.X;
+        double n3y = (k3 * m3.Y) - m1.Y;
+        double n3z = k3 - 1.0;
+
+        double zz = n2z * n3z;
+        if (System.Math.Abs(zz) < 1e-6)
+        {
+            return null;
+        }
+
+        double fSq = -((n2x * n3x) + (n2y * n3y)) / zz;
+        if (!double.IsFinite(fSq) || fSq <= 0.0)
+        {
+            return null;
+        }
+
+        double wSq = (((n2x * n2x) + (n2y * n2y)) / fSq) + (n2z * n2z);
+        double hSq = (((n3x * n3x) + (n3y * n3y)) / fSq) + (n3z * n3z);
+        if (!double.IsFinite(wSq) || !double.IsFinite(hSq) || wSq <= 1e-9 || hSq <= 1e-9)
+        {
+            return null;
+        }
+
+        double ratio = System.Math.Sqrt(wSq / hSq);
+        return double.IsFinite(ratio) && ratio is >= 0.25 and <= 4.0 ? ratio : null;
+    }
+
+    private static (double X, double Y, double Z) Cross(
+        (double X, double Y, double Z) a,
+        (double X, double Y, double Z) b) =>
+        (
+            (a.Y * b.Z) - (a.Z * b.Y),
+            (a.Z * b.X) - (a.X * b.Z),
+            (a.X * b.Y) - (a.Y * b.X));
+
+    private static double Dot(
+        (double X, double Y, double Z) a,
+        (double X, double Y, double Z) b) =>
+        (a.X * b.X) + (a.Y * b.Y) + (a.Z * b.Z);
 
     public (DocumentQuadPx First, DocumentQuadPx Second) SplitForIdCard(
         IdCardSplitAxis axis,
@@ -234,7 +393,36 @@ public sealed record DetectedDocumentRegion(
     string LabelAr,
     DocumentQuadPx Quad,
     double Confidence = 1.0,
-    DocumentScanFilterKind Filter = DocumentScanFilterKind.MagicColor);
+    DocumentScanFilterKind Filter = DocumentScanFilterKind.MagicColor,
+    int RotationQuarterTurns = 0,
+    ScanDetectionEngineKind DetectionEngine = ScanDetectionEngineKind.ClassicalVision);
+
+public static class DocumentScanModeCatalog
+{
+    public static ImmutableArray<ScanDetectionMode> All { get; } =
+    [
+        ScanDetectionMode.AutoSingleOrMulti,
+        ScanDetectionMode.SingleDocument,
+        ScanDetectionMode.MultiCards,
+    ];
+
+    public static string GetTitleAr(ScanDetectionMode mode) => mode switch
+    {
+        ScanDetectionMode.AutoSingleOrMulti => "تلقائي",
+        ScanDetectionMode.SingleDocument => "مستند واحد",
+        ScanDetectionMode.MultiCards => "عدة بطاقات",
+        _ => "تلقائي",
+    };
+
+    public static string GetEngineBadgeAr(ScanDetectionEngineKind engine) => engine switch
+    {
+        ScanDetectionEngineKind.HybridNeuralAndVision => "AI + رؤية",
+        ScanDetectionEngineKind.NeuralOnnx => "نموذج AI",
+        ScanDetectionEngineKind.ClassicalVision => "رؤية حاسوبية",
+        ScanDetectionEngineKind.FallbackDefault => "إطار افتراضي",
+        _ => "رؤية حاسوبية",
+    };
+}
 
 public static class DocumentScanFilterCatalog
 {

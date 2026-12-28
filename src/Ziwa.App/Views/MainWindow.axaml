@@ -9,6 +9,7 @@
         x:Class="Ziwa.App.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="{Binding ProjectWindowTitle}"
+        Icon="avares://Ziwa.App/Assets/Icons/ziwa-app.ico"
         Width="1360"
         Height="892"
         MinWidth="960"

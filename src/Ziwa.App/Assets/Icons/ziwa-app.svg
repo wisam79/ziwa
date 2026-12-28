@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="ziwaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#19B5A4"/>
+      <stop offset="50%" stop-color="#0F6B63"/>
+      <stop offset="100%" stop-color="#073D38"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#ziwaBg)"/>
+  <rect x="18" y="18" width="220" height="220" rx="50" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="3"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.30" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M44 56 V44 H56"/>
+    <path d="M200 44 H212 V56"/>
+    <path d="M44 200 V212 H56"/>
+    <path d="M200 212 H212 V200"/>
+  </g>
+  <path d="M84 84 H172 V104 L112 152 H172 V172 H84 V152 L144 104 H84 Z" fill="#FFFFFF"/>
+</svg>

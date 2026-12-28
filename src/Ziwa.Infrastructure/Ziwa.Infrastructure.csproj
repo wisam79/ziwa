@@ -18,6 +18,19 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="Scanner\Assets\docaligner-lcnet100.onnx">
+      <Link>Models\docaligner-lcnet100.onnx</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="Scanner\Assets\docaligner-NOTICE.txt">
+      <Link>Models\docaligner-NOTICE.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" />
     <PackageReference Include="OpenCvSharp4" />

@@ -1,0 +1,9 @@
+DocAligner LCNet100 ONNX Model Attribution
+===========================================
+Model: docaligner-lcnet100.onnx (lcnet100_h_e_bifpn_256_fp32.onnx)
+Upstream: https://github.com/DocsaidLab/DocAligner
+Mirror: https://huggingface.co/kittypdf/DocAligner-ONNX
+License: Apache License 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+Size: 4767987 bytes
+SHA-256: f4117b786e3a18470f3865c93f3c2bd69d9b998edd60f385574a5c665e79594e
+Notes: Unmodified official ONNX weights used locally via Microsoft.ML.OnnxRuntime.

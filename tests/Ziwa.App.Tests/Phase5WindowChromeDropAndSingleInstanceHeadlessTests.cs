@@ -37,6 +37,7 @@ public sealed class Phase5WindowChromeDropAndSingleInstanceHeadlessTests
             window.Show();
 
             Assert.True(window.ExtendClientAreaToDecorationsHint);
+            Assert.NotNull(window.Icon);
             Assert.True(DragDrop.GetAllowDrop(window));
             Assert.Equal(FlowDirection.RightToLeft, window.FlowDirection);
 
@@ -115,16 +116,40 @@ public sealed class Phase5WindowChromeDropAndSingleInstanceHeadlessTests
         Assert.Equal(@"C:\Projects\wedding.ziwa", receivedPath);
 
         string testClassesPrefix = $@"Software\ZiwaStudioTests\Classes_{unique}";
+        string fakeAppDir = Path.Combine(Path.GetTempPath(), $"ziwa-assoc-{unique}");
         try
         {
-            var association = new WindowsFileAssociationService(testClassesPrefix, @"C:\Program Files\ZiwaStudio\Ziwa.App.exe");
+            Assert.True(WindowsShellIntegration.TrySetAppUserModelId());
+
+            string iconDir = Path.Combine(fakeAppDir, "Assets", "Icons");
+            Directory.CreateDirectory(iconDir);
+            string fakeExe = Path.Combine(fakeAppDir, "Ziwa.App.exe");
+            string fakeDocIcon = Path.Combine(iconDir, "ziwa-project.ico");
+            await File.WriteAllBytesAsync(fakeExe, []);
+            await File.WriteAllBytesAsync(fakeDocIcon, []);
+
+            var association = new WindowsFileAssociationService(testClassesPrefix, fakeExe);
             Assert.False(association.IsZiwaExtensionRegistered());
+            Assert.Equal($"\"{fakeDocIcon}\"", association.ResolveDocumentIconSpec());
             association.EnsureZiwaExtensionRegistered();
             Assert.True(association.IsZiwaExtensionRegistered());
+
+            using RegistryKey? openWith = Registry.CurrentUser.OpenSubKey($@"{testClassesPrefix}\.ziwa\OpenWithProgids");
+            Assert.NotNull(openWith?.GetValue("ZiwaStudio.Project"));
+
+            using RegistryKey? appTypes = Registry.CurrentUser.OpenSubKey($@"{testClassesPrefix}\Applications\Ziwa.App.exe\SupportedTypes");
+            Assert.NotNull(appTypes?.GetValue(".ziwa"));
+
+            using RegistryKey? defaultIcon = Registry.CurrentUser.OpenSubKey($@"{testClassesPrefix}\ZiwaStudio.Project\DefaultIcon");
+            Assert.Equal($"\"{fakeDocIcon}\"", defaultIcon?.GetValue(null) as string);
         }
         finally
         {
             Registry.CurrentUser.DeleteSubKeyTree($@"Software\ZiwaStudioTests\Classes_{unique}", throwOnMissingSubKey: false);
+            if (Directory.Exists(fakeAppDir))
+            {
+                Directory.Delete(fakeAppDir, recursive: true);
+            }
         }
     }
 #endif

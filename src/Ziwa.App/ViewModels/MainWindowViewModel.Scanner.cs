@@ -16,6 +16,8 @@ namespace Ziwa.App.ViewModels;
 
 public sealed record DocumentScanFilterOption(DocumentScanFilterKind Filter, string TitleAr);
 
+public sealed record DocumentScanModeOption(ScanDetectionMode Mode, string TitleAr);
+
 public sealed partial class MainWindowViewModel
 {
     private DocumentScannerCoordinator? _scannerCoordinator;
@@ -39,6 +41,11 @@ public sealed partial class MainWindowViewModel
         DocumentScanFilterCatalog.GetTitleAr(DocumentScanFilterKind.MagicColor));
 
     [ObservableProperty]
+    private DocumentScanModeOption _selectedScanDetectionModeOption = new(
+        ScanDetectionMode.AutoSingleOrMulti,
+        DocumentScanModeCatalog.GetTitleAr(ScanDetectionMode.AutoSingleOrMulti));
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InsertScannedToFreeformCommand), nameof(InsertScannedToCollageCommand))]
     private bool _insertAllScannedRegions = true;
 
@@ -53,6 +60,11 @@ public sealed partial class MainWindowViewModel
     public IReadOnlyList<DocumentScanFilterOption> AvailableScanFilterOptions { get; } =
         DocumentScanFilterCatalog.All
             .Select(f => new DocumentScanFilterOption(f, DocumentScanFilterCatalog.GetTitleAr(f)))
+            .ToArray();
+
+    public IReadOnlyList<DocumentScanModeOption> AvailableScanDetectionModeOptions { get; } =
+        DocumentScanModeCatalog.All
+            .Select(m => new DocumentScanModeOption(m, DocumentScanModeCatalog.GetTitleAr(m)))
             .ToArray();
 
     public SKBitmap? ScannerSourceBitmap => _scannerSourceBitmap;
@@ -151,6 +163,28 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    partial void OnSelectedScanDetectionModeOptionChanged(DocumentScanModeOption value)
+    {
+        if (value is null || !IsDocumentScannerOpen || IsScannerProcessing || _scannerSourceAssetId.IsEmpty)
+        {
+            return;
+        }
+
+        _ = RunDetectionForCurrentAssetSafeAsync(value.Mode);
+    }
+
+    private async Task RunDetectionForCurrentAssetSafeAsync(ScanDetectionMode mode)
+    {
+        try
+        {
+            await RunDetectionForCurrentAssetAsync(mode, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            ScannerStatusText = $"تعذر الكشف عن الحواف: {ex.Message}";
+        }
+    }
+
     public void UpdateScannerRegionCorner(int regionIndex, int cornerIndex, PointPx newPointPx, bool refreshRectifiedPreview = true)
     {
         if (!IsScannerToolsEnabled ||
@@ -196,10 +230,12 @@ public sealed partial class MainWindowViewModel
                 _scannerSourceFullWidthPx,
                 _scannerSourceFullHeightPx,
                 region.Filter,
-                maxPreviewEdgePx: 540);
+                maxPreviewEdgePx: 540,
+                rotationQuarterTurns: region.RotationQuarterTurns);
 
-            (int outW, int outH) = region.Quad.ComputeOutputDimensionsPx();
-            ScannerPreviewSummaryText = $"{region.LabelAr} · {outW}×{outH} px · {DocumentScanFilterCatalog.GetTitleAr(region.Filter)}";
+            (int outW, int outH) = region.Quad.ComputeOutputDimensionsPx(maxEdgePx: 4096, rotationQuarterTurns: region.RotationQuarterTurns);
+            string rotSuffix = (region.RotationQuarterTurns % 4) != 0 ? $" · {(region.RotationQuarterTurns % 4) * 90}°" : string.Empty;
+            ScannerPreviewSummaryText = $"{region.LabelAr} · {outW}×{outH} px · {DocumentScanFilterCatalog.GetTitleAr(region.Filter)}{rotSuffix}";
         }
         else
         {
@@ -280,7 +316,23 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        await RunDetectionForCurrentAssetAsync(ScanDetectionMode.AutoSingleOrMulti, ct);
+        ScanDetectionMode mode = SelectedScanDetectionModeOption?.Mode ?? ScanDetectionMode.AutoSingleOrMulti;
+        await RunDetectionForCurrentAssetAsync(mode, ct);
+    }
+
+    [RelayCommand]
+    private void RotateSelectedScanRegion()
+    {
+        if (!IsScannerToolsEnabled || SelectedScannerRegionIndex < 0 || SelectedScannerRegionIndex >= ScannerRegions.Count)
+        {
+            return;
+        }
+
+        DetectedDocumentRegion current = ScannerRegions[SelectedScannerRegionIndex];
+        int nextTurns = (current.RotationQuarterTurns + 1) % 4;
+        ReplaceScannerRegion(SelectedScannerRegionIndex, current with { RotationQuarterTurns = nextTurns });
+        OnPropertyChanged(nameof(ScannerRegions));
+        RefreshScannerRectifiedPreview();
     }
 
     [RelayCommand]
@@ -447,7 +499,8 @@ public sealed partial class MainWindowViewModel
         SetScannerSource(assetId, AlphaMaskCompositor.DecodeNormalizedBytesToBitmap(encodedBytes, maxEdgePx: 1400));
 
         IsDocumentScannerOpen = true;
-        await RunDetectionForCurrentAssetAsync(ScanDetectionMode.AutoSingleOrMulti, ct);
+        ScanDetectionMode mode = SelectedScanDetectionModeOption?.Mode ?? ScanDetectionMode.AutoSingleOrMulti;
+        await RunDetectionForCurrentAssetAsync(mode, ct);
     }
 
     private async Task RunDetectionForCurrentAssetAsync(ScanDetectionMode mode, CancellationToken ct)
@@ -519,12 +572,12 @@ public sealed partial class MainWindowViewModel
         if (InsertAllScannedRegions)
         {
             return ScannerRegions
-                .Select(r => new ScanExtractionRequestItem(r.Id, r.LabelAr, r.Quad, r.Filter))
+                .Select(r => new ScanExtractionRequestItem(r.Id, r.LabelAr, r.Quad, r.Filter, r.RotationQuarterTurns))
                 .ToArray();
         }
 
         DetectedDocumentRegion selected = ScannerRegions[SelectedScannerRegionIndex];
-        return [new ScanExtractionRequestItem(selected.Id, selected.LabelAr, selected.Quad, selected.Filter)];
+        return [new ScanExtractionRequestItem(selected.Id, selected.LabelAr, selected.Quad, selected.Filter, selected.RotationQuarterTurns)];
     }
 
     private AssetId? TryGetSelectedOriginalOrFirstImageAsset()

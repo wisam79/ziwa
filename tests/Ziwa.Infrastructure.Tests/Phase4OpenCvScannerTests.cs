@@ -179,4 +179,96 @@ public sealed class Phase4OpenCvScannerTests
         using SKData data = img.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
     }
+
+    [Fact]
+    public async Task HybridScanner_DetectsLowContrastDocument_RoundedCard_SingleDocWithBoxes_AndRotates90()
+    {
+        using var store = new AssetStore();
+        using var scanner = new OpenCvDocumentScanner(store);
+
+        // 1. Low-contrast light paper on beige desk
+        AssetId lowContrastAsset = store.RegisterAsset(CreateLowContrastDocumentPng(520, 380));
+        ScanDetectionResult lowDet = await scanner.DetectDocumentsAsync(lowContrastAsset, ScanDetectionMode.SingleDocument);
+        Assert.Single(lowDet.Regions);
+        Assert.True(lowDet.Regions[0].Quad.IsValidConvexQuad());
+        Assert.InRange(lowDet.Regions[0].Quad.TopLeft.X, 40, 160);
+        Assert.InRange(lowDet.Regions[0].Quad.BottomRight.X, 360, 480);
+
+        // 2. Colored rounded-corner ID card on similar-luminance desk
+        AssetId roundedCardAsset = store.RegisterAsset(CreateColoredRoundedCardPng(520, 360));
+        ScanDetectionResult cardDet = await scanner.DetectDocumentsAsync(roundedCardAsset, ScanDetectionMode.SingleDocument);
+        Assert.Single(cardDet.Regions);
+        Assert.True(cardDet.Regions[0].Quad.IsValidConvexQuad());
+        Assert.True(cardDet.Regions[0].Quad.ComputeAreaPx() >= 520 * 360 * 0.10);
+
+        // 3. Single document containing 2 dark interior photo boxes -> AutoSingleOrMulti stays 1 document
+        AssetId docWithBoxesAsset = store.RegisterAsset(CreateDocumentWithTwoInteriorBoxesPng(600, 440));
+        ScanDetectionResult boxesDet = await scanner.DetectDocumentsAsync(docWithBoxesAsset, ScanDetectionMode.AutoSingleOrMulti);
+        Assert.Single(boxesDet.Regions);
+
+        // 4. Rotated 90° extraction swaps width and height
+        var rectQuad = new DocumentQuadPx(new PointPx(0, 0), new PointPx(159, 0), new PointPx(159, 99), new PointPx(0, 99));
+        AssetId sampleCard = store.RegisterAsset(CreateRectifiedSampleCardPng(160, 100));
+        ImmutableArray<ExtractedScanDocument> rotExtracted = await scanner.ExtractDocumentsAsync(
+            sampleCard,
+            [new ScanExtractionRequestItem(Guid.NewGuid(), "بطاقة", rectQuad, DocumentScanFilterKind.None, RotationQuarterTurns: 1)]);
+        ExtractedScanDocument rotDoc = Assert.Single(rotExtracted);
+        Assert.Equal(99, rotDoc.WidthPx);
+        Assert.Equal(159, rotDoc.HeightPx);
+    }
+
+    private static byte[] CreateLowContrastDocumentPng(int w, int h)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+        SKCanvas c = surface.Canvas;
+        c.Clear(new SKColor(198, 184, 158, 255)); // beige desk
+        using var path = new SKPath();
+        path.MoveTo(90f, 54f);
+        path.LineTo(438f, 44f);
+        path.LineTo(426f, 330f);
+        path.LineTo(76f, 316f);
+        path.Close();
+        using var paper = new SKPaint { Color = new SKColor(238, 234, 224, 255), IsAntialias = true };
+        c.DrawPath(path, paper);
+        using var ink = new SKPaint { Color = new SKColor(65, 65, 70, 255), IsAntialias = true };
+        c.DrawRect(145f, 118f, 210f, 14f, ink);
+        c.DrawRect(145f, 156f, 165f, 12f, ink);
+        using SKImage img = surface.Snapshot();
+        using SKData data = img.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private static byte[] CreateColoredRoundedCardPng(int w, int h)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+        SKCanvas c = surface.Canvas;
+        c.Clear(new SKColor(148, 142, 132, 255)); // gray desk similar luminance to card
+        c.Save();
+        c.Translate(w * 0.5f, h * 0.5f);
+        c.RotateDegrees(-6f);
+        using var card = new SKPaint { Color = new SKColor(72, 156, 178, 255), IsAntialias = true };
+        c.DrawRoundRect(SKRect.Create(-145f, -92f, 290f, 184f), 22f, 22f, card);
+        using var stripe = new SKPaint { Color = new SKColor(246, 248, 250, 255), IsAntialias = true };
+        c.DrawRect(-120f, -45f, 240f, 24f, stripe);
+        c.Restore();
+        using SKImage img = surface.Snapshot();
+        using SKData data = img.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    private static byte[] CreateDocumentWithTwoInteriorBoxesPng(int w, int h)
+    {
+        using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+        SKCanvas c = surface.Canvas;
+        c.Clear(new SKColor(34, 38, 46, 255)); // dark desk
+        using var paper = new SKPaint { Color = new SKColor(246, 246, 244, 255), IsAntialias = true };
+        c.DrawRect(72, 48, 456, 344, paper); // outer single document
+        using var box1 = new SKPaint { Color = new SKColor(42, 72, 118, 255), IsAntialias = true };
+        c.DrawRect(118, 108, 155, 190, box1);
+        using var box2 = new SKPaint { Color = new SKColor(68, 92, 66, 255), IsAntialias = true };
+        c.DrawRect(326, 108, 155, 190, box2);
+        using SKImage img = surface.Snapshot();
+        using SKData data = img.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
 }

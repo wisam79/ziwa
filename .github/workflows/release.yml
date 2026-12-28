@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (e.g. v1.0.0)
+        description: Release tag (e.g. v1.1.0)
         required: false
-        default: v1.0.0
+        default: v1.1.0
 
 concurrency:
   group: release-${{ github.ref }}
@@ -46,6 +46,7 @@ jobs:
         run: |
           $tag = if ("${{ github.ref_name }}".StartsWith("v")) { "${{ github.ref_name }}" } else { "${{ inputs.tag }}" }
           node scripts/docs-gate.mjs --strict-refs
+          node scripts/avalonia-audit.mjs --strict
           node scripts/release.mjs --check --tag $tag
           node scripts/installer-policy-check.mjs
 
@@ -86,6 +87,16 @@ jobs:
         run: |
           node scripts/release.mjs --checksums artifacts/release
           node scripts/release.mjs --changelog
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziwa-studio-windows-release
+          path: |
+            artifacts/release/ZiwaStudio-Setup-*.exe
+            artifacts/release/ZiwaStudio-win-x64-*.zip
+            artifacts/release/ziwa-checksums.txt
+          retention-days: 30
 
       - name: Attest Build Provenance
         uses: actions/attest-build-provenance@v2

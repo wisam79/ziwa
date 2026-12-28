@@ -27,12 +27,30 @@
 
     <Grid RowDefinitions="Auto,*" RowSpacing="12">
       <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding IsScannerToolsEnabled}">
+        <ComboBox x:Name="ScanDetectionModeComboBox"
+                  Width="122"
+                  ItemsSource="{Binding AvailableScanDetectionModeOptions}"
+                  SelectedItem="{Binding SelectedScanDetectionModeOption}"
+                  ToolTip.Tip="وضع الكشف: تلقائي أو مستند واحد أو عدة بطاقات"
+                  AutomationProperties.Name="وضع كشف المستندات">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DocumentScanModeOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <Button x:Name="RedetectScanRegionsButton"
                 Classes="studioSubtle"
                 Command="{Binding RedetectScanRegionsCommand}"
                 Content="كشف الحواف"
                 ToolTip.Tip="إعادة الكشف التلقائي لحواف مستند أو عدة بطاقات"
                 AutomationProperties.Name="كشف الحواف تلقائياً" />
+        <Button x:Name="RotateScanRegionButton"
+                Classes="studioSubtle"
+                Command="{Binding RotateSelectedScanRegionCommand}"
+                Content="تدوير 90°"
+                ToolTip.Tip="تدوير الإطار المحدد 90 درجة باتجاه عقارب الساعة"
+                AutomationProperties.Name="تدوير المستند 90 درجة" />
         <Button x:Name="SplitCardHorizontalButton"
                 Classes="studioSubtle"
                 Command="{Binding SplitScanCardHorizontalCommand}"

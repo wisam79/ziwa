@@ -113,4 +113,46 @@ public sealed class DocumentScanFiltersVisualTests
         c.DrawCircle(w * 0.25f, h * 0.72f, 10f, stampPaint);
         return bmp;
     }
+
+    [Fact]
+    public void ShadowedDocument_MagicColorAndSauvolaOtsu_FlattenShadow_AndRotateQuarterTurnsWorks()
+    {
+        const int w = 240;
+        const int h = 160;
+        using var shadowed = new SKBitmap(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        using (var c = new SKCanvas(shadowed))
+        {
+            using var bgShader = SKShader.CreateLinearGradient(
+                new SKPoint(0, 0),
+                new SKPoint(w, h),
+                [new SKColor(246, 238, 198, 255), new SKColor(124, 118, 92, 255)],
+                SKShaderTileMode.Clamp);
+            using var bgPaint = new SKPaint { Shader = bgShader };
+            c.DrawRect(0, 0, w, h, bgPaint);
+
+            // Dark text-like bars on both lit and shadowed halves
+            using var litInk = new SKPaint { Color = new SKColor(28, 28, 28, 255), IsAntialias = false };
+            c.DrawRect(32, 32, 56, 10, litInk);
+            using var shadowInk = new SKPaint { Color = new SKColor(18, 18, 18, 255), IsAntialias = false };
+            c.DrawRect(152, 114, 56, 10, shadowInk);
+        }
+
+        using SKBitmap magic = shadowed.Copy()!;
+        DocumentScanFilterEngine.ApplyInPlace(magic, DocumentScanFilterKind.MagicColor);
+        SKColor magicLitPaper = magic.GetPixel(20, 14);
+        SKColor magicShadowPaper = magic.GetPixel(220, 142);
+        Assert.True(magicLitPaper.Red >= 240 && magicLitPaper.Blue >= 240);
+        Assert.True(magicShadowPaper.Red >= 235 && magicShadowPaper.Blue >= 235);
+
+        using SKBitmap otsu = shadowed.Copy()!;
+        DocumentScanFilterEngine.ApplyInPlace(otsu, DocumentScanFilterKind.OtsuBlackAndWhite);
+        Assert.Equal(new SKColor(255, 255, 255, 255), otsu.GetPixel(20, 14));
+        Assert.Equal(new SKColor(255, 255, 255, 255), otsu.GetPixel(220, 142));
+        Assert.Equal(new SKColor(0, 0, 0, 255), otsu.GetPixel(55, 36));
+        Assert.Equal(new SKColor(0, 0, 0, 255), otsu.GetPixel(175, 118));
+
+        using SKBitmap rotated90 = DocumentScanFilterEngine.RotateQuarterTurns(shadowed, 1);
+        Assert.Equal(h, rotated90.Width);
+        Assert.Equal(w, rotated90.Height);
+    }
 }

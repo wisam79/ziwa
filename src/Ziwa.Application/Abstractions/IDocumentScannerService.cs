@@ -7,13 +7,15 @@ namespace Ziwa.Application.Abstractions;
 public sealed record ScanDetectionResult(
     int ImageWidthPx,
     int ImageHeightPx,
-    ImmutableArray<DetectedDocumentRegion> Regions);
+    ImmutableArray<DetectedDocumentRegion> Regions,
+    ScanDetectionEngineKind EngineUsed = ScanDetectionEngineKind.ClassicalVision);
 
 public sealed record ScanExtractionRequestItem(
     Guid RegionId,
     string LabelAr,
     DocumentQuadPx Quad,
-    DocumentScanFilterKind Filter);
+    DocumentScanFilterKind Filter,
+    int RotationQuarterTurns = 0);
 
 public sealed record ExtractedScanDocument(
     Guid RegionId,

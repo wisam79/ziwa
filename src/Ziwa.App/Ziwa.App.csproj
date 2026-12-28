@@ -6,6 +6,10 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Icons\ziwa-app.ico</ApplicationIcon>
+    <AssemblyTitle>Ziwa Studio</AssemblyTitle>
+    <Description>استوديو تصميم وطباعة مكتبي احترافي</Description>
+    <Company>Ziwa Studio</Company>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,5 +34,10 @@
   <ItemGroup>
     <AvaloniaResource Include="..\Ziwa.Rendering\Resources\Fonts\*.ttf"
                       Link="Assets\Fonts\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="Assets\Icons\ziwa-app.ico" />
+    <Content Include="Assets\Icons\ziwa-project.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
   </ItemGroup>
 </Project>

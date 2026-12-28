@@ -1,5 +1,6 @@
 using Avalonia;
 #if WINDOWS
+using Ziwa.Platform.Windows.Shell;
 using Ziwa.Platform.Windows.SingleInstance;
 #endif
 
@@ -15,6 +16,7 @@ internal static class Program
 #if WINDOWS
         if (OperatingSystem.IsWindows())
         {
+            WindowsShellIntegration.TrySetAppUserModelId();
             var singleInstance = new WindowsSingleInstanceCoordinator();
             if (!singleInstance.TryAcquireOrForward(args, out bool forwardedToPrimary))
             {

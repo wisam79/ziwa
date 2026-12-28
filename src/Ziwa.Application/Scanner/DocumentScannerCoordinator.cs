@@ -76,7 +76,7 @@ public sealed class DocumentScannerCoordinator : IDisposable
             return new ScannerDetectionOutcome(
                 true,
                 result,
-                $"تم اكتشاف {result.Regions.Length} إطار مستند/بطاقة");
+                $"تم اكتشاف {result.Regions.Length} إطار ({DocumentScanModeCatalog.GetEngineBadgeAr(result.EngineUsed)})");
         }
         catch (OperationCanceledException)
         {
