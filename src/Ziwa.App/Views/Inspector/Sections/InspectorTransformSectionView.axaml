@@ -66,13 +66,6 @@
                                         Minimum="5" Maximum="100" Increment="5" FormatString="0" Value="{Binding SelectedNodeOpacityPercent}"
                                         ToolTip.Tip="شفافية العنصر المحدد" AccessibleName="شفافية العنصر" />
           </Grid>
-          <Button x:Name="ApplyNumericTransformButton"
-                  Classes="studioTinted"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding ApplyNumericTransformCommand}"
-                  ToolTip.Tip="تطبيق الموقع والأبعاد والدوران والشفافية"
-                  AutomationProperties.Name="تطبيق الأبعاد والموقع"
-                  Content="تطبيق" />
         </StackPanel>
       </StackPanel>
     </controls:StudioCard>

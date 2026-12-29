@@ -144,6 +144,12 @@ public sealed partial class SkiaViewportHost
             }
         }
 
+        (double doubleDipX, double doubleDipY) = Viewport.PageMmToDip(xMm, yMm);
+        if (TryResetDirectNodeHandleOnDoubleClick(page, new Point(doubleDipX, doubleDipY)))
+        {
+            return true;
+        }
+
         SceneNode? doubleHit = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
         if (doubleHit is ImageNode or ShapeNode { Fill: ImageShapeFill })
         {
@@ -161,6 +167,15 @@ public sealed partial class SkiaViewportHost
         {
             Session.OpenStickerEditor(sticker.Id);
             return true;
+        }
+
+        if (doubleHit is null)
+        {
+            (double dipX, double dipY) = Viewport.PageMmToDip(xMm, yMm);
+            if (TryResetSelectedSlotHandleOnDoubleClick(page, new Point(dipX, dipY)))
+            {
+                return true;
+            }
         }
 
         if (doubleHit is null && HitTestCollageDivider(page, xMm, yMm) is { } doubleDivider)

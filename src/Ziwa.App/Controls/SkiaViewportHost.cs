@@ -472,7 +472,9 @@ public sealed partial class SkiaViewportHost : Control
             isDraggingDivider ? _activeDividerSnapGuideNorm : null,
             _activeDividerFrame,
             _isSlotCopyDrag,
-            AssetRegistrar));
+            AssetRegistrar,
+            _hoveredSlotHandle != CollageSlotHandleKind.None ? _hoveredSlotHandle : _activeSlotHandle,
+            _hoveredDirectHandle != DirectNodeHandleKind.None ? _hoveredDirectHandle : _activeDirectHandle));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

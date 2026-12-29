@@ -1,0 +1,170 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Workspace.SlotQuickBarButtonsView"
+             x:DataType="vm:MainWindowViewModel"
+             IsVisible="{Binding IsCollageSlotSelected}"
+             FlowDirection="RightToLeft">
+  <StackPanel Orientation="Horizontal" Spacing="4">
+    <Button x:Name="QuickInsertSlotImageButton" Classes="quickBarPrimary quickBarLabeledIcon"
+            Command="{Binding ImportImageCommand}"
+            ToolTip.Tip="صورة الخانة" AutomationProperties.Name="إدراج صورة الخانة أو استبدالها">
+      <StackPanel Classes="workspaceActionLabel">
+        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconImage}" />
+        <TextBlock Classes="quickBarCaption" Text="صورة الخانة" />
+      </StackPanel>
+    </Button>
+    <Button x:Name="QuickSlotCropButton" Classes="quickBarChip quickBarIcon"
+            Command="{Binding EnterSelectedCropModeCommand}"
+            IsVisible="{Binding IsCollageSlotWithImageSelected}"
+            ToolTip.Tip="قص وتأطير الخانة" AutomationProperties.Name="قص وتأطير الخانة">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCrop}" />
+    </Button>
+    <Button x:Name="QuickSlotShapeButton" Classes="quickBarChip quickBarIcon"
+            ToolTip.Tip="شكل وزوايا الخانة" AutomationProperties.Name="شكل الخانة">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+      <Button.Flyout>
+        <Flyout Placement="Top" ShowMode="Standard">
+          <StackPanel Width="212" Spacing="6" FlowDirection="RightToLeft">
+            <ItemsControl ItemsSource="{Binding AvailableCollageSlotShapes}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="5" ColumnSpacing="4" RowSpacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CollageSlotShapeOption">
+                  <Button Classes="slotShapeTile" Padding="2" MinHeight="32"
+                          HorizontalAlignment="Stretch"
+                          Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyCollageSlotShapeCommand}"
+                          CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding TitleAr}" AutomationProperties.Name="{Binding TitleAr}">
+                    <controls:CollageSlotShapeThumbControl SlotShape="{Binding Shape}"
+                                                           FallbackMask="{Binding FallbackMask}"
+                                                           Width="22" Height="22"
+                                                           FillBrush="{DynamicResource ZiwaPrimarySubtleBrush}"
+                                                           StrokeBrush="{DynamicResource ZiwaPrimaryActionBrush}" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <UniformGrid Columns="4" ColumnSpacing="3">
+              <Button Classes="studioSubtle" Padding="2,3" FontSize="10.5" Content="قوس"
+                      Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="archTop"
+                      ToolTip.Tip="تقويس أعلى الخانة فقط" AutomationProperties.Name="قوس علوي" />
+              <Button Classes="studioSubtle" Padding="2,3" FontSize="10.5" Content="ورقة"
+                      Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="leaf"
+                      ToolTip.Tip="تقويس زاويتين متقابلتين" AutomationProperties.Name="زاويتا ورقة" />
+              <Button Classes="studioSubtle" Padding="2,3" FontSize="10.5" Content="عكسي"
+                      Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="ticket"
+                      ToolTip.Tip="تقويس متقابل عكسي" AutomationProperties.Name="متقابل عكسي" />
+              <Button Classes="studioSubtle" Padding="2,3" FontSize="10.5" Content="تصفير"
+                      Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="reset"
+                      ToolTip.Tip="تصفير الأركان المستقلة" AutomationProperties.Name="تصفير الأركان" />
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="شكل للكل"
+                      Command="{Binding ApplySelectedSlotShapeToAllCommand}"
+                      ToolTip.Tip="تطبيق الشكل على كل الخانات" AutomationProperties.Name="تعميم الشكل" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="تنويع"
+                      Command="{Binding ApplyAlternatingCollageShapesCommand}"
+                      ToolTip.Tip="توزيع أشكال متناغمة" AutomationProperties.Name="تنويع الأشكال" />
+            </UniformGrid>
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+    <Button x:Name="QuickSlotStructureButton" Classes="quickBarChip quickBarIcon"
+            ToolTip.Tip="تقسيم ودمج وترتيب الخانة" AutomationProperties.Name="بنية الخانة">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+      <Button.Flyout>
+        <Flyout Placement="Top" ShowMode="Standard">
+          <StackPanel MinWidth="196" Spacing="6" FlowDirection="RightToLeft">
+            <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+              <UniformGrid Columns="6">
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
+                        ToolTip.Tip="تقسيم عمودي" AutomationProperties.Name="تقسيم عمودي">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
+                        ToolTip.Tip="تقسيم أفقي" AutomationProperties.Name="تقسيم أفقي">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding DuplicateSelectedSlotAsFloatingCommand}"
+                        ToolTip.Tip="تكرار كخانة عائمة" AutomationProperties.Name="تكرار عائمة">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDuplicate}" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding BringSelectedSlotToFrontCommand}"
+                        ToolTip.Tip="تقديم للمقدمة" AutomationProperties.Name="تقديم للمقدمة">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignTop}" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding SendSelectedSlotToBackCommand}"
+                        ToolTip.Tip="تأخير للخلف" AutomationProperties.Name="تأخير للخلف">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignBottom}" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly destructive" HorizontalAlignment="Stretch"
+                        Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}"
+                        ToolTip.Tip="حذف الخلية" AutomationProperties.Name="حذف الخلية">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+                </Button>
+              </UniformGrid>
+            </Border>
+            <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding CanMergeSelectedSlotAny}">
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="دمج يمين"
+                      Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}"
+                      ToolTip.Tip="دمج مع الخلية اليمنى" AutomationProperties.Name="دمج مع اليمين" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="دمج يسار"
+                      Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}"
+                      ToolTip.Tip="دمج مع الخلية اليسرى" AutomationProperties.Name="دمج مع اليسار" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="دمج أسفل"
+                      Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}"
+                      ToolTip.Tip="دمج مع الخلية السفلى" AutomationProperties.Name="دمج مع الأسفل" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="دمج أعلى"
+                      Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}"
+                      ToolTip.Tip="دمج مع الخلية العليا" AutomationProperties.Name="دمج مع الأعلى" />
+            </UniformGrid>
+            <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding CanSplitSelectedSlot}">
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="عمودي ×3"
+                      Command="{Binding SplitSelectedSlotInto3VerticalCommand}"
+                      ToolTip.Tip="تقسيم ثلاثي عمودي" AutomationProperties.Name="تقسيم عمودي ثلاثي" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="أفقي ×3"
+                      Command="{Binding SplitSelectedSlotInto3HorizontalCommand}"
+                      ToolTip.Tip="تقسيم ثلاثي أفقي" AutomationProperties.Name="تقسيم أفقي ثلاثي" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="ذهبي عمودي"
+                      Command="{Binding SplitSelectedSlotGoldenVerticalCommand}"
+                      ToolTip.Tip="تقسيم بنسبة ذهبية عمودياً" AutomationProperties.Name="نسبة ذهبية عمودية" />
+              <Button Classes="studioSubtle" Padding="4,3" FontSize="11" Content="ذهبي أفقي"
+                      Command="{Binding SplitSelectedSlotGoldenHorizontalCommand}"
+                      ToolTip.Tip="تقسيم بنسبة ذهبية أفقياً" AutomationProperties.Name="نسبة ذهبية أفقية" />
+            </UniformGrid>
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+    <Button x:Name="QuickRotateSlotButton" Classes="quickBarChip quickBarIcon"
+            Command="{Binding RotateSelectedSlotCommand}"
+            ToolTip.Tip="تدوير الخانة 90°" AutomationProperties.Name="تدوير الخانة">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+    </Button>
+    <Button x:Name="QuickSlotLockButton" Classes="quickBarChip quickBarIcon"
+            Classes.active="{Binding CollageSlotIsLocked}"
+            Command="{Binding ToggleSelectedSlotLockCommand}"
+            ToolTip.Tip="{Binding SelectedSlotLockToggleText}" AutomationProperties.Name="قفل أو فتح الخانة">
+      <Grid>
+        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconLock}" IsVisible="{Binding CollageSlotIsLocked}" />
+        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUnlock}" IsVisible="{Binding !CollageSlotIsLocked}" />
+      </Grid>
+    </Button>
+    <Button x:Name="QuickClearSlotButton" Classes="quickBarDestructive"
+            Command="{Binding ClearSelectedSlotCommand}"
+            IsVisible="{Binding IsCollageSlotWithImageSelected}"
+            ToolTip.Tip="تفريغ الخانة (Delete)" AutomationProperties.Name="تفريغ الخانة من الصورة"
+            Content="تفريغ الخانة" />
+  </StackPanel>
+</UserControl>

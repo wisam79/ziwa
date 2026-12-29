@@ -43,6 +43,8 @@ public sealed partial class SkiaViewportHost
         private readonly CollageGridFrameMm _dividerFrame;
         private readonly bool _isSlotCopyDrag;
         private readonly Ziwa.Application.Abstractions.IAssetRegistrar? _assetRegistrar;
+        private readonly CollageSlotHandleKind _hoveredSlotHandle;
+        private readonly DirectNodeHandleKind _hoveredDirectHandle;
 
         public ViewportDrawOperation(
             Rect bounds,
@@ -70,7 +72,9 @@ public sealed partial class SkiaViewportHost
             double? dividerSnapGuideNorm = null,
             CollageGridFrameMm dividerFrame = default,
             bool isSlotCopyDrag = false,
-            Ziwa.Application.Abstractions.IAssetRegistrar? assetRegistrar = null)
+            Ziwa.Application.Abstractions.IAssetRegistrar? assetRegistrar = null,
+            CollageSlotHandleKind hoveredSlotHandle = CollageSlotHandleKind.None,
+            DirectNodeHandleKind hoveredDirectHandle = DirectNodeHandleKind.None)
         {
             Bounds = bounds;
             _page = page;
@@ -98,6 +102,8 @@ public sealed partial class SkiaViewportHost
             _dividerFrame = dividerFrame;
             _isSlotCopyDrag = isSlotCopyDrag;
             _assetRegistrar = assetRegistrar;
+            _hoveredSlotHandle = hoveredSlotHandle;
+            _hoveredDirectHandle = hoveredDirectHandle;
         }
 
         public Rect Bounds { get; }

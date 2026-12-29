@@ -145,6 +145,18 @@ public sealed partial class SkiaViewportHost
             }
         }
 
+        if (TryBeginDirectNodeHandleDrag(page, point.Position))
+        {
+            if (_dragMode != DragMode.None)
+            {
+                e.Pointer.Capture(this);
+            }
+
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+
         SceneNode? hitNode = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
         bool shiftHeld = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
 
@@ -167,11 +179,28 @@ public sealed partial class SkiaViewportHost
             {
                 _initialMoveBounds = moveBounds.BoundsMm;
                 _dragSelectedSet = Session.SelectedNodeIds.ToHashSet();
+                if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && !shiftHeld)
+                {
+                    TryPrepareCtrlDuplicateDrag();
+                }
+
                 _dragMode = DragMode.MoveSelection;
-                Session.BeginInteraction("تحريك التحديد");
+                Session.BeginInteraction(_ctrlDupBaseDoc is not null ? "نسخ بالسحب" : "تحريك التحديد");
                 e.Pointer.Capture(this);
             }
 
+            e.Handled = true;
+            return;
+        }
+
+        if (TryBeginSelectedSlotHandleDrag(page, point.Position, xMm, yMm))
+        {
+            if (_dragMode != DragMode.None)
+            {
+                e.Pointer.Capture(this);
+            }
+
+            InvalidateVisual();
             e.Handled = true;
             return;
         }
@@ -315,8 +344,10 @@ public sealed partial class SkiaViewportHost
             _activeDividerVisual = null;
             _activeDividerSnapGuideNorm = null;
             _isSlotCopyDrag = false;
+            _activeSlotHandle = CollageSlotHandleKind.None;
             _sourceSlotId = SlotId.Empty;
             _marqueeBaseSelection = [];
+            ClearDirectHandleAndDupState();
             if (Session is { IsInteracting: true, ActiveCropNodeId: null, ActiveCropSlotId: null })
             {
                 Session.CancelInteraction();
@@ -418,11 +449,26 @@ public sealed partial class SkiaViewportHost
                 Session?.CommitInteraction();
             }
         }
-        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection or DragMode.CollageDividerResize or DragMode.CollageSlotOffset)
+        else if (finishedMode == DragMode.MoveSelection && _ctrlDupBaseDoc is not null && Session is not null)
+        {
+            if (_ctrlDupMoved && !_ctrlDupCreatedIds.IsDefaultOrEmpty)
+            {
+                ImmutableArray<NodeId> created = _ctrlDupCreatedIds;
+                Session.CommitInteraction();
+                Session.SetSelection(created);
+            }
+            else
+            {
+                Session.CancelInteraction();
+            }
+        }
+        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection or DragMode.CollageDividerResize or DragMode.CollageSlotOffset or DragMode.CollageSlotRotate or DragMode.CollageSlotScale or DragMode.NodeCornerRadius or DragMode.TextCurveBend)
         {
             Session?.CommitInteraction();
         }
 
+        _activeSlotHandle = CollageSlotHandleKind.None;
+        ClearDirectHandleAndDupState();
         _activeDivider = null;
         _activeDividerVisual = null;
         _activeDividerSnapGuideNorm = null;

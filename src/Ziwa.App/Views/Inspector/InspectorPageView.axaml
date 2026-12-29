@@ -69,12 +69,13 @@
                                         Value="{Binding PageBleedInputMm}"
                                         ToolTip.Tip="مساحة النزيف بالمليمتر" AccessibleName="النزيف" />
             <Button x:Name="ApplyPageGeometryButton" Grid.Row="1" Grid.Column="1"
-                    Classes="studioSubtle"
-                    HorizontalAlignment="Stretch" VerticalAlignment="Bottom" MinHeight="28"
+                    Classes="workspaceAction iconOnly"
+                    HorizontalAlignment="Left" VerticalAlignment="Bottom"
                     Command="{Binding ApplyPageGeometryCommand}"
                     ToolTip.Tip="تطبيق المقاس والنزيف"
-                    AutomationProperties.Name="تطبيق مقاس الورقة"
-                    Content="تطبيق" />
+                    AutomationProperties.Name="تطبيق مقاس الورقة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+            </Button>
           </Grid>
           <WrapPanel ItemSpacing="6" LineSpacing="4">
             <Border Classes="statusPill">
@@ -102,11 +103,12 @@
                    ToolTip.Tip="تعديل اسم المشروع"
                    AutomationProperties.Name="اسم المشروع" />
           <Button x:Name="RenameDocumentButton" Grid.Column="2"
-                  Classes="studioSubtle"
+                  Classes="workspaceAction iconOnly"
                   Command="{Binding RenameDocumentCommand}"
                   ToolTip.Tip="حفظ الاسم الجديد للمشروع"
-                  AutomationProperties.Name="تسمية المشروع"
-                  Content="حفظ" />
+                  AutomationProperties.Name="تسمية المشروع">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+          </Button>
         </Grid>
       </controls:StudioCard>
 

@@ -165,6 +165,8 @@ public sealed partial class SkiaViewportHost
         NodeId? nextHoveredNode = null;
         SlotId? nextHoveredSlot = null;
         CollageDividerSegment? nextHoveredDivider = null;
+        CollageSlotHandleKind nextHoveredSlotHandle = CollageSlotHandleKind.None;
+        DirectNodeHandleKind nextHoveredDirectHandle = DirectNodeHandleKind.None;
 
         SelectionBoundsInfo selInfo = HitTestEngine.ComputeSelectionBounds(page, Session.SelectedNodeIds);
         if (selInfo.HasSelection)
@@ -182,6 +184,11 @@ public sealed partial class SkiaViewportHost
         {
             SetCursorIfChanged(ResolveHandleCursor(nextHoveredHandle, selInfo.RotationDeg));
         }
+        else if (HitTestDirectNodeHandle(page, currentDip, out _) is var directHandle && directHandle != DirectNodeHandleKind.None)
+        {
+            nextHoveredDirectHandle = directHandle;
+            SetCursorIfChanged(directHandle == DirectNodeHandleKind.TextCurveBend ? SizeNorthSouthCursor : HandCursor);
+        }
         else
         {
             SceneNode? hit = HitTestEngine.HitTestTopmostNode(page, curXMm, curYMm);
@@ -189,6 +196,17 @@ public sealed partial class SkiaViewportHost
             {
                 nextHoveredNode = hit.Id;
                 SetCursorIfChanged(Session.SelectedNodeIds.Contains(hit.Id) ? SizeAllCursor : HandCursor);
+            }
+            else if (HitTestSelectedCollageSlotHandle(page, currentDip) is var slotHandle && slotHandle != CollageSlotHandleKind.None)
+            {
+                nextHoveredSlotHandle = slotHandle;
+                SetCursorIfChanged(slotHandle switch
+                {
+                    CollageSlotHandleKind.Move => SizeAllCursor,
+                    CollageSlotHandleKind.Rotate => HandCursor,
+                    CollageSlotHandleKind.Scale => TopLeftCornerCursor,
+                    _ => Cursor.Default,
+                });
             }
             else if (HitTestCollageDivider(page, curXMm, curYMm) is { } divider)
             {
@@ -209,11 +227,15 @@ public sealed partial class SkiaViewportHost
         if (nextHoveredHandle != _hoveredHandle ||
             nextHoveredNode != _hoveredNodeId ||
             nextHoveredSlot != _hoveredSlotId ||
+            nextHoveredSlotHandle != _hoveredSlotHandle ||
+            nextHoveredDirectHandle != _hoveredDirectHandle ||
             !Equals(nextHoveredDivider, _hoveredDivider))
         {
             _hoveredHandle = nextHoveredHandle;
             _hoveredNodeId = nextHoveredNode;
             _hoveredSlotId = nextHoveredSlot;
+            _hoveredSlotHandle = nextHoveredSlotHandle;
+            _hoveredDirectHandle = nextHoveredDirectHandle;
             _hoveredDivider = nextHoveredDivider;
             InvalidateVisual();
         }
@@ -298,6 +320,18 @@ public sealed partial class SkiaViewportHost
             return $"ΔX {movedSlot.OffsetXMm:+0.#;-0.#;0}  ΔY {movedSlot.OffsetYMm:+0.#;-0.#;0} mm";
         }
 
+        if (_dragMode == DragMode.CollageSlotRotate &&
+            page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { } rotatedSlot)
+        {
+            return $"{rotatedSlot.FrameRotationDeg:+0.#;-0.#;0}°";
+        }
+
+        if (_dragMode == DragMode.CollageSlotScale &&
+            page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { } scaledSlot)
+        {
+            return $"{scaledSlot.FrameScale * 100.0:0}%";
+        }
+
         if (_dragMode == DragMode.CollageSlotSwap &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { } srcSlot &&
             _hoveredSwapTargetSlotId is { } targetId &&
@@ -306,6 +340,16 @@ public sealed partial class SkiaViewportHost
             return _isSlotCopyDrag
                 ? $"#{srcSlot.Index + 1} -> #{dstSlot.Index + 1} (+)"
                 : $"#{srcSlot.Index + 1} <-> #{dstSlot.Index + 1}";
+        }
+
+        if (_dragMode == DragMode.NodeCornerRadius)
+        {
+            return $"زوايا: {_directHandleLiveCornerMm:0.#} مم";
+        }
+
+        if (_dragMode == DragMode.TextCurveBend)
+        {
+            return $"انحناء: {_directHandleLiveCurveBend * 100.0:0}%";
         }
 
         if (_dragMode is not (DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection))

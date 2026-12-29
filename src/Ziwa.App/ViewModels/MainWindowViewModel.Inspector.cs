@@ -118,7 +118,14 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private double _selectedNodeOpacityPercent = 100.0;
     [ObservableProperty] private Color _selectedShapeStrokeColor = Color.FromRgb(15, 23, 42);
     [ObservableProperty] private double _selectedShapeStrokeWidthMm = 1.0;
+    [ObservableProperty] private double _selectedShapeCornerRadiusMm;
     [ObservableProperty] private double _selectedImageCornerRadiusMm;
+
+    public bool IsRectangleShapeSelected => SelectedNodes is [ShapeNode { Kind: ShapeKind.Rectangle }];
+
+    public IBrush SlotBgSwatchWhiteBrush { get; } = new SolidColorBrush(Colors.White);
+    public IBrush SlotBgSwatchBlueBrush { get; } = new SolidColorBrush(Color.FromRgb(24, 90, 189));
+    public IBrush SlotBgSwatchSkyBrush { get; } = new SolidColorBrush(Color.FromRgb(214, 236, 255));
     [ObservableProperty] private double _selectedImageBorderWidthMm;
     [ObservableProperty] private Color _selectedImageBorderColor = Color.FromRgb(15, 23, 42);
     [ObservableProperty] private bool _selectedImageHasShadow;

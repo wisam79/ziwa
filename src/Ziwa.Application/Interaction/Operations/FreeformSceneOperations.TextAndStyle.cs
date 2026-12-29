@@ -266,7 +266,8 @@ public static partial class FreeformSceneOperations
         ColorRgba? fillColor = null,
         ColorRgba? strokeColor = null,
         double? opacity = null,
-        double? strokeWidthMm = null)
+        double? strokeWidthMm = null,
+        CornerRadiiMm? radii = null)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == shapeNodeId);
         if (node is not ShapeNode shape || shape.IsLocked)
@@ -294,8 +295,19 @@ public static partial class FreeformSceneOperations
             nextStroke = shape.Stroke is { } existing ? existing with { Color = sc } : new StrokeSpec(sc, 1.0);
         }
 
+        CornerRadiiMm nextRadii = shape.Radii;
+        if (radii is { } r)
+        {
+            static double ClampCorner(double v) => double.IsFinite(v) ? Math.Clamp(v, 0.0, 100.0) : 0.0;
+            nextRadii = new CornerRadiiMm(
+                ClampCorner(r.TopLeft),
+                ClampCorner(r.TopRight),
+                ClampCorner(r.BottomRight),
+                ClampCorner(r.BottomLeft));
+        }
+
         double nextOpacity = opacity is { } op && double.IsFinite(op) ? Math.Clamp(op, 0.05, 1.0) : shape.Opacity;
-        return ReplaceNode(doc, shape.Id, shape with { Fill = nextFill, Stroke = nextStroke, Opacity = nextOpacity });
+        return ReplaceNode(doc, shape.Id, shape with { Fill = nextFill, Stroke = nextStroke, Radii = nextRadii, Opacity = nextOpacity });
     }
 
     private static double ResolveAlignedX(RectMm oldBounds, TextAlignmentKind alignment, double newWidth) => alignment switch

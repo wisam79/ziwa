@@ -23,42 +23,34 @@
             <Border Width="14" Height="14" CornerRadius="3" Background="{Binding SelectedStickerSurfaceBrush}" BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="1" />
           </StackPanel>
         </Grid>
-        <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
-          <Button x:Name="InspectorEditStickerButton"
-                  Grid.Column="0"
-                  Classes="studioPrimary"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding EditSelectedStickerCommand}"
-                  ToolTip.Tip="تعديل الملصق في مكانه"
-                  AutomationProperties.Name="تعديل الملصق في مكانه"
-                  Content="تعديل" />
-          <Button x:Name="InspectorRandomStickerPaletteButton"
-                  Grid.Column="2"
-                  Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding RandomizeSelectedStickerPaletteCommand}"
-                  ToolTip.Tip="توليفة ألوان OKLCH"
-                  AutomationProperties.Name="توليفة ألوان OKLCH"
-                  Content="توليفة" />
-        </Grid>
-        <Grid ColumnDefinitions="*,6,*" ColumnSpacing="0">
-          <Button x:Name="InspectorFillStickerSheetButton"
-                  Grid.Column="0"
-                  Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding FillPageWithSelectedStickerCommand}"
-                  ToolTip.Tip="تعبئة الورقة بالملصق"
-                  AutomationProperties.Name="تعبئة الورقة بالملصق"
-                  Content="تعبئة" />
-          <Button x:Name="InspectorInvertStickerColorsButton"
-                  Grid.Column="2"
-                  Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding InvertSelectedStickerPaletteCommand}"
-                  ToolTip.Tip="عكس ألوان الملصق"
-                  AutomationProperties.Name="عكس ألوان الملصق"
-                  Content="عكس" />
-        </Grid>
+        <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+          <UniformGrid Columns="4">
+            <Button x:Name="InspectorEditStickerButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding EditSelectedStickerCommand}"
+                    ToolTip.Tip="تعديل الملصق في مكانه (أو انقر مرتين على الملصق)"
+                    AutomationProperties.Name="تعديل الملصق في مكانه">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconEdit}" />
+            </Button>
+            <Button x:Name="InspectorRandomStickerPaletteButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding RandomizeSelectedStickerPaletteCommand}"
+                    ToolTip.Tip="توليفة ألوان OKLCH جديدة"
+                    AutomationProperties.Name="توليفة ألوان OKLCH">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+            </Button>
+            <Button x:Name="InspectorFillStickerSheetButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding FillPageWithSelectedStickerCommand}"
+                    ToolTip.Tip="تعبئة الورقة بالملصق"
+                    AutomationProperties.Name="تعبئة الورقة بالملصق">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
+            </Button>
+            <Button x:Name="InspectorInvertStickerColorsButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding InvertSelectedStickerPaletteCommand}"
+                    ToolTip.Tip="عكس ألوان الملصق"
+                    AutomationProperties.Name="عكس ألوان الملصق">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconInvert}" />
+            </Button>
+          </UniformGrid>
+        </Border>
       </StackPanel>
     </controls:StudioCard>
   </StackPanel>

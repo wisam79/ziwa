@@ -33,7 +33,27 @@ public sealed partial class SkiaViewportHost
         SlotCropPan,
         CollageSlotSwap,
         CollageSlotOffset,
+        CollageSlotRotate,
+        CollageSlotScale,
         CollageDividerResize,
+        NodeCornerRadius,
+        TextCurveBend,
         Marquee,
+    }
+
+    internal enum CollageSlotHandleKind
+    {
+        None,
+        Move,
+        Rotate,
+        Scale,
+    }
+
+    internal enum DirectNodeHandleKind
+    {
+        None,
+        CornerRadius,
+        TextCurveBend,
+        TextOversetBadge,
     }
 }

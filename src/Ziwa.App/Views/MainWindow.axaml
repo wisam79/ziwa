@@ -216,14 +216,14 @@
           </Canvas>
         </Panel>
 
-        <!-- الشريط السريع السياقي العائم (QuickBar) -->
+        <!-- الشريط السريع السياقي العائم (QuickBar) بأسلوب Adobe أسفل منتصف اللوحة -->
         <Border x:Name="ContextualQuickBar"
                 FlowDirection="RightToLeft"
                 Grid.Row="1"
                 Grid.Column="1"
                 IsVisible="{Binding IsQuickBarVisible}"
                 HorizontalAlignment="Center"
-                VerticalAlignment="Top"
+                VerticalAlignment="Bottom"
                 Margin="14"
                 Padding="8,5"
                 Background="{DynamicResource ZiwaElevatedCardBrush}"
@@ -299,28 +299,8 @@
                       ToolTip.Tip="قناع بالشكل"
                       AutomationProperties.Name="تقنيع الصورة بالشكل"
                       Content="قناع بالشكل" />
-              <Button x:Name="QuickInsertSlotImageButton" Classes="quickBarPrimary quickBarLabeledIcon"
-                      Command="{Binding ImportImageCommand}" IsVisible="{Binding IsCollageSlotSelected}"
-                      ToolTip.Tip="صورة الخانة" AutomationProperties.Name="إدراج صورة الخانة أو استبدالها">
-                <StackPanel Classes="workspaceActionLabel">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconImage}" />
-                  <TextBlock Classes="quickBarCaption" Text="صورة الخانة" />
-                </StackPanel>
-              </Button>
-              <Button x:Name="QuickRotateSlotButton"
-                      Classes="quickBarChip"
-                      Command="{Binding RotateSelectedSlotCommand}"
-                      IsVisible="{Binding IsCollageSlotSelected}"
-                      ToolTip.Tip="تدوير الخانة 90°"
-                      AutomationProperties.Name="تدوير الخانة"
-                      Content="تدوير 90°" />
-              <Button x:Name="QuickClearSlotButton"
-                      Classes="quickBarDestructive"
-                      Command="{Binding ClearSelectedSlotCommand}"
-                      IsVisible="{Binding IsCollageSlotWithImageSelected}"
-                      ToolTip.Tip="تفريغ الخانة (Delete)"
-                      AutomationProperties.Name="تفريغ الخانة من الصورة"
-                      Content="تفريغ الخانة" />
+              <workspace:FreeformQuickBarPopoversView />
+              <workspace:SlotQuickBarButtonsView />
               <Border Classes="workspaceDivider" Margin="2,0">
                 <Border.IsVisible>
                   <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -362,7 +342,7 @@
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconChevronDown}" />
                 </StackPanel>
                 <Button.Flyout>
-                  <MenuFlyout Placement="Bottom" ShowMode="Standard">
+                  <MenuFlyout Placement="Top" ShowMode="Standard">
                     <MenuItem Header="عزل الخلفية محلياً" Command="{Binding RemoveBackgroundCommand}"
                               IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" InputGesture="Ctrl+Shift+B" />
                     <MenuItem Header="تأطير الوجه محلياً" Command="{Binding AutoFrameFaceCommand}"
@@ -385,19 +365,7 @@
                     <MenuItem Header="تكرار للورقة" Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsVisible="{Binding CanFillSheetWithSelectedSlot}" />
                     <MenuItem Header="قلب الخانة أفقياً" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
                     <MenuItem Header="إعادة ضبط الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-                    <Separator IsVisible="{Binding IsCollageSlotSelected}" />
-                    <MenuItem Header="تقسيم الخلية عمودياً" Command="{Binding SplitSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
-                    <MenuItem Header="تقسيم الخلية أفقياً" Command="{Binding SplitSelectedSlotHorizontalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
-                    <MenuItem Header="نسخ للتالية الفارغة" Command="{Binding CloneSelectedSlotToNextEmptyCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-                    <MenuItem Header="نسخ نمط الخانة" Command="{Binding CopySelectedSlotStyleCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
-                    <MenuItem Header="لصق نمط الخانة" Command="{Binding PasteSelectedSlotStyleCommand}" IsVisible="{Binding CanPasteSlotStyle}" />
-                    <MenuItem Header="{Binding SelectedSlotLockToggleText}" Command="{Binding ToggleSelectedSlotLockCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
                     <MenuItem Header="فك كعنصر حر" Command="{Binding ExtractSelectedSlotToFreeformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
-                    <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
-                    <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
-                    <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
-                    <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
-                    <MenuItem Header="حذف الخلية" Command="{Binding DeleteSelectedSlotCommand}" IsVisible="{Binding CanDeleteSelectedSlot}" />
                     <MenuItem Header="توليفة جديدة" Command="{Binding RandomizeSelectedStickerPaletteCommand}" IsVisible="{Binding IsStickerSelected}" />
                     <MenuItem Header="تقديم طبقة" Command="{Binding BringForwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تقديم طبقة (Ctrl+])" />
                     <MenuItem Header="تأخير طبقة" Command="{Binding SendBackwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تأخير طبقة (Ctrl+[)" />

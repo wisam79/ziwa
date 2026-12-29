@@ -95,6 +95,7 @@ public sealed partial class MainWindowViewModel
                 }
                 else if (single is ShapeNode shape)
                 {
+                    SelectedShapeCornerRadiusMm = Math.Round(shape.Radii.TopLeft, 1);
                     if (shape.Stroke is { } stroke)
                     {
                         SelectedShapeStrokeColor = ToAvaloniaColor(stroke.Color);
@@ -156,6 +157,7 @@ public sealed partial class MainWindowViewModel
         }
 
         OnPropertyChanged(nameof(IsSingleNodeSelected));
+        OnPropertyChanged(nameof(IsRectangleShapeSelected));
         OnPropertyChanged(nameof(SelectedPhotoResolutionAndDpiText));
         OnPropertyChanged(nameof(IsSelectedPhotoLowDpi));
         OnPropertyChanged(nameof(IsTextAlignRight));
@@ -237,6 +239,101 @@ public sealed partial class MainWindowViewModel
         {
             ApplyImageFilters();
         }
+    }
+
+    partial void OnSelectedNodeXMmChanged(double value) => ApplyLiveNumericTransform("node.x", "تحريك أفقي");
+    partial void OnSelectedNodeYMmChanged(double value) => ApplyLiveNumericTransform("node.y", "تحريك رأسي");
+    partial void OnSelectedNodeWidthMmChanged(double value) => ApplyLiveNumericTransform("node.w", "تعديل العرض");
+    partial void OnSelectedNodeHeightMmChanged(double value) => ApplyLiveNumericTransform("node.h", "تعديل الارتفاع");
+    partial void OnSelectedNodeRotationDegChanged(double value) => ApplyLiveNumericTransform("node.rot", "تعديل الدوران");
+
+    private void ApplyLiveNumericTransform(string coalesceKey, string descriptionAr)
+    {
+        if (_isSyncingInspectorFields || !IsProjectEditable || SelectedNodes is not [{ IsLocked: false } target])
+        {
+            return;
+        }
+
+        double x = double.IsFinite(SelectedNodeXMm) ? SelectedNodeXMm : target.BoundsMm.X;
+        double y = double.IsFinite(SelectedNodeYMm) ? SelectedNodeYMm : target.BoundsMm.Y;
+        double w = double.IsFinite(SelectedNodeWidthMm) ? Math.Max(2.0, SelectedNodeWidthMm) : target.BoundsMm.Width;
+        double h = double.IsFinite(SelectedNodeHeightMm) ? Math.Max(2.0, SelectedNodeHeightMm) : target.BoundsMm.Height;
+        double rot = double.IsFinite(SelectedNodeRotationDeg) ? ((SelectedNodeRotationDeg % 360.0) + 360.0) % 360.0 : target.RotationDeg;
+        double targetRotNorm = ((target.RotationDeg % 360.0) + 360.0) % 360.0;
+
+        if (Math.Abs(x - target.BoundsMm.X) <= 0.05 &&
+            Math.Abs(y - target.BoundsMm.Y) <= 0.05 &&
+            Math.Abs(w - target.BoundsMm.Width) <= 0.05 &&
+            Math.Abs(h - target.BoundsMm.Height) <= 0.05 &&
+            Math.Abs(rot - targetRotNorm) <= 0.05)
+        {
+            return;
+        }
+
+        var nextRect = new RectMm(x, y, w, h);
+        _session.ApplyCommand(
+            descriptionAr,
+            doc => FreeformSceneOperations.SetNodeTransform(doc, target.Id, nextRect, rot),
+            coalesceKey: coalesceKey);
+    }
+
+    partial void OnSelectedShapeOpacityPercentChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !IsProjectEditable || SelectedNodes is not [ShapeNode { IsLocked: false } shape] || !double.IsFinite(value))
+        {
+            return;
+        }
+
+        double op = Math.Clamp(value / 100.0, 0.05, 1.0);
+        if (Math.Abs(op - shape.Opacity) <= 0.005)
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "تغيير شفافية الشكل",
+            doc => FreeformSceneOperations.UpdateShapeNodeStyle(doc, shape.Id, opacity: op),
+            coalesceKey: "shape.opacity");
+    }
+
+    partial void OnSelectedShapeStrokeWidthMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !IsProjectEditable || SelectedNodes is not [ShapeNode { IsLocked: false } shape] || !double.IsFinite(value))
+        {
+            return;
+        }
+
+        double width = Math.Clamp(value, 0.0, 20.0);
+        double currentWidth = shape.Stroke?.WidthMm ?? 0.0;
+        if (Math.Abs(width - currentWidth) <= 0.05)
+        {
+            return;
+        }
+
+        ColorRgba col = ToColorRgba(SelectedShapeStrokeColor);
+        _session.ApplyCommand(
+            "تغيير سُمك حدود الشكل",
+            doc => FreeformSceneOperations.UpdateShapeNodeStyle(doc, shape.Id, strokeColor: col, strokeWidthMm: width),
+            coalesceKey: "shape.stroke.width");
+    }
+
+    partial void OnSelectedShapeCornerRadiusMmChanged(double value)
+    {
+        if (_isSyncingInspectorFields || !IsProjectEditable || SelectedNodes is not [ShapeNode { Kind: ShapeKind.Rectangle, IsLocked: false } shape] || !double.IsFinite(value))
+        {
+            return;
+        }
+
+        double corner = Math.Clamp(value, 0.0, 100.0);
+        if (Math.Abs(corner - shape.Radii.TopLeft) <= 0.05)
+        {
+            return;
+        }
+
+        _session.ApplyCommand(
+            "تعديل استدارة زوايا الشكل",
+            doc => FreeformSceneOperations.UpdateShapeNodeStyle(doc, shape.Id, radii: CornerRadiiMm.Uniform(corner)),
+            coalesceKey: "shape.corner");
     }
 
     partial void OnSelectedNodeOpacityPercentChanged(double value)

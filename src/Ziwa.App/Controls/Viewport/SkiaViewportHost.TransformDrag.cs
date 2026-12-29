@@ -140,6 +140,22 @@ public sealed partial class SkiaViewportHost
                     break;
                 }
 
+            case DragMode.CollageSlotRotate:
+                ApplyCollageSlotRotateDrag(curXMm, curYMm, altHeld);
+                break;
+
+            case DragMode.CollageSlotScale:
+                ApplyCollageSlotScaleDrag(curXMm, curYMm, altHeld);
+                break;
+
+            case DragMode.NodeCornerRadius:
+                ApplyNodeCornerRadiusDrag(curXMm, curYMm, altHeld);
+                break;
+
+            case DragMode.TextCurveBend:
+                ApplyTextCurveBendDrag(curXMm, curYMm, altHeld);
+                break;
+
             case DragMode.CollageSlotSwap:
                 {
                     _isSlotCopyDrag = ctrlHeld &&
@@ -201,6 +217,13 @@ public sealed partial class SkiaViewportHost
         double finalDx = snap.SnappedBoundsMm.X - _initialMoveBounds.X;
         double finalDy = snap.SnappedBoundsMm.Y - _initialMoveBounds.Y;
         _activeSnapGuides = snap.Guides;
+
+        if (_ctrlDupBaseDoc is { } dupBase && _ctrlDupCreatedSet is { } dupSet)
+        {
+            _ctrlDupMoved = Math.Abs(finalDx) > 0.05 || Math.Abs(finalDy) > 0.05;
+            Session.UpdateTransientPreview(_ => FreeformSceneOperations.TranslateNodes(dupBase, dupSet, finalDx, finalDy));
+            return;
+        }
 
         Session.UpdateTransientPreview(_ =>
             FreeformSceneOperations.TranslateNodes(Session.CommittedDocument, selectedSet, finalDx, finalDy));

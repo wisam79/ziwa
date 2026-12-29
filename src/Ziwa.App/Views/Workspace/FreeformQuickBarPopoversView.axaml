@@ -1,0 +1,90 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Workspace.FreeformQuickBarPopoversView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Orientation="Horizontal" Spacing="4">
+    <Button x:Name="QuickShapeStyleButton" Classes="quickBarChip quickBarIcon"
+            IsVisible="{Binding IsShapeSelected}"
+            ToolTip.Tip="مظهر الشكل (تعبئة / حدود / زوايا)" AutomationProperties.Name="مظهر الشكل">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+      <Button.Flyout>
+        <Flyout Placement="Top" ShowMode="Standard">
+          <StackPanel Width="216" Spacing="8" FlowDirection="RightToLeft">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <ColorPicker Grid.Column="0" Color="{Binding SelectedShapeFillColor}"
+                           ToolTip.Tip="لون التعبئة" AutomationProperties.Name="لون تعبئة الشكل" />
+              <ColorPicker Grid.Column="2" Color="{Binding SelectedShapeStrokeColor}"
+                           ToolTip.Tip="لون الحدود" AutomationProperties.Name="لون حدود الشكل" />
+            </Grid>
+            <Grid ColumnDefinitions="*,6,*">
+              <controls:StudioNumberField Grid.Column="0" Label="الحدود" Unit="مم"
+                                          Minimum="0" Maximum="20" Increment="0.2" FormatString="0.#"
+                                          Value="{Binding SelectedShapeStrokeWidthMm}"
+                                          ToolTip.Tip="سُمك حدود الشكل" AccessibleName="سُمك حدود الشكل" />
+              <controls:StudioNumberField Grid.Column="2" Label="الزوايا" Unit="مم"
+                                          IsVisible="{Binding IsRectangleShapeSelected}"
+                                          Minimum="0" Maximum="100" Increment="0.5" FormatString="0.#"
+                                          Value="{Binding SelectedShapeCornerRadiusMm}"
+                                          ToolTip.Tip="استدارة زوايا المستطيل" AccessibleName="زوايا المستطيل" />
+            </Grid>
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+    <Button x:Name="QuickTextStyleButton" Classes="quickBarChip quickBarIcon"
+            IsVisible="{Binding IsTextSelected}"
+            ToolTip.Tip="تنسيق النص السريع" AutomationProperties.Name="تنسيق النص السريع">
+      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+      <Button.Flyout>
+        <Flyout Placement="Top" ShowMode="Standard">
+          <StackPanel Width="220" Spacing="8" FlowDirection="RightToLeft">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6">
+              <ColorPicker Grid.Column="0" Color="{Binding SelectedTextColor}"
+                           ToolTip.Tip="لون النص" AutomationProperties.Name="لون النص" />
+              <Button Grid.Column="2" Classes="workspaceAction iconOnly"
+                      Command="{Binding DecreaseTextFontSizeCommand}"
+                      ToolTip.Tip="تصغير الخط" AutomationProperties.Name="تصغير الخط">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+              </Button>
+              <Button Grid.Column="3" Classes="workspaceAction iconOnly"
+                      Command="{Binding IncreaseTextFontSizeCommand}"
+                      ToolTip.Tip="تكبير الخط" AutomationProperties.Name="تكبير الخط">
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+              </Button>
+            </Grid>
+            <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+              <UniformGrid Columns="5">
+                <ToggleButton Classes="studioSegment" IsChecked="{Binding SelectedTextBold}"
+                              ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+                </ToggleButton>
+                <ToggleButton Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
+                              ToolTip.Tip="خط مائل" AutomationProperties.Name="خط مائل">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
+                </ToggleButton>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding AlignTextRightCommand}"
+                        ToolTip.Tip="محاذاة لليمين" AutomationProperties.Name="محاذاة يمين">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding AlignTextCenterCommand}"
+                        ToolTip.Tip="توسيط" AutomationProperties.Name="توسيط النص">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
+                </Button>
+                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                        Command="{Binding AlignTextLeftCommand}"
+                        ToolTip.Tip="محاذاة لليسار" AutomationProperties.Name="محاذاة يسار">
+                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
+                </Button>
+              </UniformGrid>
+            </Border>
+          </StackPanel>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
+  </StackPanel>
+</UserControl>

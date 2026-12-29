@@ -202,6 +202,11 @@ public sealed partial class SkiaViewportHost
                 DrawCollageDividerHandle(canvas, div, _isDraggingDivider, _dividerSnapGuideNorm, _dividerFrame, _dragHudText);
             }
 
+            if (_page is not null)
+            {
+                DrawSelectedSlotHandles(canvas, _page);
+            }
+
             if (!string.IsNullOrWhiteSpace(_dragHudText) && !_isDraggingDivider && activeSlotHudRect is { } hudRect && _selectedIds.IsDefaultOrEmpty)
             {
                 DrawHudBadge(canvas, _dragHudText, hudRect.MidX, hudRect.Bottom + 10f);

@@ -10,90 +10,66 @@
     <controls:StudioCard x:Name="CollageSlotStructureCard"
                          IsVisible="{Binding IsCollageSlotSelected}">
       <StackPanel Spacing="8">
-        <UniformGrid Columns="2" ColumnSpacing="5">
-          <Button x:Name="SplitSlotVerticalButton"
-                  Classes="studioSubtle"
-                  Command="{Binding SplitSelectedSlotVerticalCommand}"
-                  IsEnabled="{Binding CanSplitSelectedSlot}"
-                  ToolTip.Tip="تقسيم الخلية إلى خانتين جانبيتين (عمودياً)"
-                  AutomationProperties.Name="تقسيم الخلية عمودياً"
-                  Content="تقسيم عمودي" />
-          <Button x:Name="SplitSlotHorizontalButton"
-                  Classes="studioSubtle"
-                  Command="{Binding SplitSelectedSlotHorizontalCommand}"
-                  IsEnabled="{Binding CanSplitSelectedSlot}"
-                  ToolTip.Tip="تقسيم الخلية إلى خانتين علويتين/سفليتين (أفقياً)"
-                  AutomationProperties.Name="تقسيم الخلية أفقياً"
-                  Content="تقسيم أفقي" />
-        </UniformGrid>
-        <Grid ColumnDefinitions="*,5,*,5,*">
-          <Button x:Name="MergeSlotMenuButton"
-                  Grid.Column="0"
-                  Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
-                  IsEnabled="{Binding CanMergeSelectedSlotAny}"
-                  ToolTip.Tip="دمج الخلية المحددة مع جارتها"
-                  AutomationProperties.Name="دمج الخلية مع جارتها">
-            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-              <TextBlock Text="دمج" VerticalAlignment="Center" />
-              <PathIcon Classes="workspaceIcon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
-            </StackPanel>
-            <Button.Flyout>
-              <MenuFlyout Placement="Bottom" ShowMode="Standard">
-                <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
-                <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
-                <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
-                <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-          <Button x:Name="SplitSlotAdvancedMenuButton"
-                  Grid.Column="2"
-                  Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
-                  IsEnabled="{Binding CanSplitSelectedSlot}"
-                  ToolTip.Tip="خيارات تقسيم متقدمة (ثلاثي وذهبي)"
-                  AutomationProperties.Name="تقسيم متقدم">
-            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
-              <TextBlock Text="تقسيم+" VerticalAlignment="Center" />
-              <PathIcon Classes="workspaceIcon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
-            </StackPanel>
-            <Button.Flyout>
-              <MenuFlyout Placement="Bottom" ShowMode="Standard">
-                <MenuItem Header="تقسيم عمودي ×3" Command="{Binding SplitSelectedSlotInto3VerticalCommand}" />
-                <MenuItem Header="تقسيم أفقي ×3" Command="{Binding SplitSelectedSlotInto3HorizontalCommand}" />
-                <Separator />
-                <MenuItem Header="نسبة ذهبية عمودياً" Command="{Binding SplitSelectedSlotGoldenVerticalCommand}" />
-                <MenuItem Header="نسبة ذهبية أفقياً" Command="{Binding SplitSelectedSlotGoldenHorizontalCommand}" />
-              </MenuFlyout>
-            </Button.Flyout>
-          </Button>
-          <Button x:Name="DeleteCollageSlotButton"
-                  Grid.Column="4"
-                  Classes="studioDestructive"
-                  HorizontalAlignment="Stretch"
-                  Command="{Binding DeleteSelectedSlotCommand}"
-                  IsEnabled="{Binding CanDeleteSelectedSlot}"
-                  ToolTip.Tip="حذف الخلية وتوسيع الجارة تلقائياً"
-                  AutomationProperties.Name="حذف خلية الكولاج"
-                  Content="حذف" />
-        </Grid>
-        <UniformGrid Columns="2" ColumnSpacing="5">
-          <Button x:Name="ToggleSlotLockButton"
-                  Classes="studioSubtle"
-                  Classes.active="{Binding CollageSlotIsLocked}"
-                  Command="{Binding ToggleSelectedSlotLockCommand}"
-                  ToolTip.Tip="حماية الخلية من التعديل أو الاستبدال الجماعي"
-                  AutomationProperties.Name="قفل أو فتح الخلية"
-                  Content="{Binding SelectedSlotLockToggleText}" />
-          <Button x:Name="ExtractSlotToFreeformButton"
-                  Classes="studioSubtle"
-                  Command="{Binding ExtractSelectedSlotToFreeformCommand}"
-                  IsVisible="{Binding IsCollageSlotWithImageSelected}"
-                  ToolTip.Tip="استخراج صورة الخانة كعنصر حر دون إزالة الشبكة"
-                  AutomationProperties.Name="فك الخانة كعنصر حر"
-                  Content="فك كعنصر حر" />
-        </UniformGrid>
+        <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+          <UniformGrid Columns="6">
+            <Button x:Name="SplitSlotVerticalButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
+                    ToolTip.Tip="تقسيم عمودي" AutomationProperties.Name="تقسيم الخلية عمودياً">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
+            </Button>
+            <Button x:Name="SplitSlotHorizontalButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
+                    ToolTip.Tip="تقسيم أفقي" AutomationProperties.Name="تقسيم الخلية أفقياً">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
+            </Button>
+            <Button x:Name="MergeSlotMenuButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    IsEnabled="{Binding CanMergeSelectedSlotAny}"
+                    ToolTip.Tip="دمج الخلية مع جارتها" AutomationProperties.Name="دمج الخلية مع جارتها">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMergeCells}" />
+              <Button.Flyout>
+                <MenuFlyout Placement="Bottom" ShowMode="Standard">
+                  <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
+                  <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
+                  <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />
+                  <MenuItem Header="دمج مع الأعلى" Command="{Binding MergeSelectedSlotUpCommand}" IsVisible="{Binding CanMergeSlotUp}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <Button x:Name="ToggleSlotLockButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Classes.active="{Binding CollageSlotIsLocked}"
+                    Command="{Binding ToggleSelectedSlotLockCommand}"
+                    ToolTip.Tip="{Binding SelectedSlotLockToggleText}" AutomationProperties.Name="قفل أو فتح الخلية">
+              <Grid>
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconLock}" IsVisible="{Binding CollageSlotIsLocked}" />
+                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUnlock}" IsVisible="{Binding !CollageSlotIsLocked}" />
+              </Grid>
+            </Button>
+            <Button x:Name="DeleteCollageSlotButton" Classes="workspaceAction iconOnly destructive" HorizontalAlignment="Stretch"
+                    Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}"
+                    ToolTip.Tip="حذف الخلية وتوسيع الجارة" AutomationProperties.Name="حذف خلية الكولاج">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+            </Button>
+            <Button x:Name="SlotCellMoreButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    ToolTip.Tip="المزيد من أوامر الخلية" AutomationProperties.Name="المزيد من أوامر الخلية">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft" ShowMode="Standard">
+                  <MenuItem Header="تقسيم عمودي ×3" Command="{Binding SplitSelectedSlotInto3VerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                  <MenuItem Header="تقسيم أفقي ×3" Command="{Binding SplitSelectedSlotInto3HorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                  <MenuItem Header="نسبة ذهبية عمودياً" Command="{Binding SplitSelectedSlotGoldenVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                  <MenuItem Header="نسبة ذهبية أفقياً" Command="{Binding SplitSelectedSlotGoldenHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                  <Separator />
+                  <MenuItem Header="تكرار كخانة عائمة" Command="{Binding DuplicateSelectedSlotAsFloatingCommand}" />
+                  <MenuItem Header="فك كعنصر حر" Command="{Binding ExtractSelectedSlotToFreeformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                  <Separator />
+                  <MenuItem Header="تقديم للمقدمة" Command="{Binding BringSelectedSlotToFrontCommand}" />
+                  <MenuItem Header="تأخير للخلف" Command="{Binding SendSelectedSlotToBackCommand}" />
+                  <MenuItem Header="إعادة الموضع والحجم" Command="{Binding ResetSelectedSlotGeometryCommand}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </UniformGrid>
+        </Border>
         <StackPanel Spacing="2" IsVisible="{Binding CanResizeSelectedSlotAny}">
           <controls:StudioSliderRow x:Name="CollageSlotWidthPercentSlider"
                                     IsVisible="{Binding CanResizeSelectedSlotWidth}"

@@ -39,51 +39,57 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <Button x:Name="RedetectScanRegionsButton"
-                Classes="studioSubtle"
-                Command="{Binding RedetectScanRegionsCommand}"
-                Content="كشف الحواف"
-                ToolTip.Tip="إعادة الكشف التلقائي لحواف مستند أو عدة بطاقات"
-                AutomationProperties.Name="كشف الحواف تلقائياً" />
-        <Button x:Name="RotateScanRegionButton"
-                Classes="studioSubtle"
-                Command="{Binding RotateSelectedScanRegionCommand}"
-                Content="تدوير 90°"
-                ToolTip.Tip="تدوير الإطار المحدد 90 درجة باتجاه عقارب الساعة"
-                AutomationProperties.Name="تدوير المستند 90 درجة" />
-        <Button x:Name="SplitCardHorizontalButton"
-                Classes="studioSubtle"
-                Command="{Binding SplitScanCardHorizontalCommand}"
-                Content="تقسيم أفقي"
-                ToolTip.Tip="تقسيم الإطار المحدد أفقياً إلى بطاقتي وجه وظهر"
-                AutomationProperties.Name="تقسيم بطاقة أفقياً" />
-        <Button x:Name="SplitCardVerticalButton"
-                Classes="studioSubtle"
-                Command="{Binding SplitScanCardVerticalCommand}"
-                Content="تقسيم عمودي"
-                ToolTip.Tip="تقسيم الإطار المحدد عمودياً إلى بطاقتين متجاورتين"
-                AutomationProperties.Name="تقسيم بطاقة عمودياً" />
-        <Border Classes="workspaceDivider" VerticalAlignment="Center" />
-        <Button x:Name="AddScanRegionButton"
-                Classes="studioSubtle"
-                Command="{Binding AddManualScanRegionCommand}"
-                Content="إضافة إطار"
-                ToolTip.Tip="إضافة إطار قص مستند جديد يدوياً"
-                AutomationProperties.Name="إضافة إطار مسح" />
-        <Button x:Name="ResetFullQuadButton"
-                Classes="studioSubtle"
-                Command="{Binding ResetSelectedScanRegionToFullImageCommand}"
-                Content="كامل الصورة"
-                ToolTip.Tip="ضبط زوايا الإطار المحدد لتشمل كامل الصورة"
-                AutomationProperties.Name="ضبط الإطار لكامل الصورة" />
-        <Button x:Name="RemoveScanRegionButton"
-                Classes="studioDestructive"
-                Command="{Binding RemoveSelectedScanRegionCommand}"
-                IsEnabled="{Binding CanRemoveScanRegion}"
-                Content="حذف الإطار"
-                ToolTip.Tip="حذف الإطار المحدد"
-                AutomationProperties.Name="حذف إطار المسح" />
-        <Border Classes="workspaceDivider" VerticalAlignment="Center" />
+        <Border Classes="toolGroup">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="RedetectScanRegionsButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding RedetectScanRegionsCommand}"
+                    ToolTip.Tip="إعادة الكشف التلقائي لحواف مستند أو عدة بطاقات"
+                    AutomationProperties.Name="كشف الحواف تلقائياً">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+            </Button>
+            <Button x:Name="RotateScanRegionButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding RotateSelectedScanRegionCommand}"
+                    ToolTip.Tip="تدوير الإطار المحدد 90°"
+                    AutomationProperties.Name="تدوير المستند 90 درجة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+            </Button>
+            <Button x:Name="SplitCardHorizontalButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding SplitScanCardHorizontalCommand}"
+                    ToolTip.Tip="تقسيم أفقي إلى بطاقتي وجه وظهر"
+                    AutomationProperties.Name="تقسيم بطاقة أفقياً">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
+            </Button>
+            <Button x:Name="SplitCardVerticalButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding SplitScanCardVerticalCommand}"
+                    ToolTip.Tip="تقسيم عمودي إلى بطاقتين متجاورتين"
+                    AutomationProperties.Name="تقسيم بطاقة عمودياً">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border Classes="toolGroup">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="AddScanRegionButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding AddManualScanRegionCommand}"
+                    ToolTip.Tip="إضافة إطار قص مستند جديد يدوياً"
+                    AutomationProperties.Name="إضافة إطار مسح">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+            </Button>
+            <Button x:Name="ResetFullQuadButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding ResetSelectedScanRegionToFullImageCommand}"
+                    ToolTip.Tip="ضبط الزوايا لكامل الصورة"
+                    AutomationProperties.Name="ضبط الإطار لكامل الصورة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFitPage}" />
+            </Button>
+            <Button x:Name="RemoveScanRegionButton" Classes="workspaceAction iconOnly destructive"
+                    Command="{Binding RemoveSelectedScanRegionCommand}"
+                    IsEnabled="{Binding CanRemoveScanRegion}"
+                    ToolTip.Tip="حذف الإطار المحدد"
+                    AutomationProperties.Name="حذف إطار المسح">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+            </Button>
+          </StackPanel>
+        </Border>
         <ComboBox x:Name="ScanFilterComboBox"
                   Width="180"
                   ItemsSource="{Binding AvailableScanFilterOptions}"
@@ -96,12 +102,12 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <Button x:Name="ApplyScanFilterAllButton"
-                Classes="studioSubtle"
+        <Button x:Name="ApplyScanFilterAllButton" Classes="workspaceAction iconOnly"
                 Command="{Binding ApplyScanFilterToAllRegionsCommand}"
-                Content="للكل"
-                ToolTip.Tip="تطبيق الفلتر المختار على جميع الإطارات المكتشفة"
-                AutomationProperties.Name="تعميم فلتر المستند" />
+                ToolTip.Tip="تطبيق الفلتر المختار على جميع الإطارات"
+                AutomationProperties.Name="تعميم فلتر المستند">
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconApplyAll}" />
+        </Button>
       </WrapPanel>
 
       <Grid Grid.Row="1" ColumnDefinitions="1.25*,*" ColumnSpacing="12">

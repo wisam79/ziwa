@@ -248,6 +248,11 @@ public sealed partial class SkiaViewportHost
                 canvas.RestoreToCount(selSave);
             }
 
+            if (_activeCropId is null)
+            {
+                DrawDirectNodeHandles(canvas, scale);
+            }
+
             if (!string.IsNullOrWhiteSpace(_dragHudText))
             {
                 RectMm aabb = HitTestEngine.ComputeRotatedAabb(b, selInfo.RotationDeg);

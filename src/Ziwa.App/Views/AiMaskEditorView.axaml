@@ -16,54 +16,64 @@
                               ScrollableBody="False">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
       <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-        <Button x:Name="EraseBrushModeButton"
-                Classes="studioSegment"
-                Classes.active="{Binding IsEraseBrushActive}"
-                Command="{Binding SetEraseMaskBrushCommand}"
-                Content="مسح"
-                ToolTip.Tip="مسح أجزاء من الخلفية"
-                AutomationProperties.Name="فرشاة المسح" />
-        <Button x:Name="RestoreBrushModeButton"
-                Classes="studioSegment"
-                Classes.active="{Binding IsRestoreBrushActive}"
-                Command="{Binding SetRestoreMaskBrushCommand}"
-                Content="استعادة"
-                ToolTip.Tip="استعادة أجزاء من الصورة الأصلية"
-                AutomationProperties.Name="فرشاة الاستعادة" />
-        <Border Classes="workspaceDivider" VerticalAlignment="Center" />
-        <Button x:Name="MaskStrokeUndoButton"
-                Classes="studioSubtle"
-                Command="{Binding UndoMaskStrokeCommand}"
-                IsEnabled="{Binding CanUndoMaskStroke}"
-                Content="تراجع"
-                ToolTip.Tip="تراجع عن آخر ضربة فرشاة"
-                AutomationProperties.Name="تراجع عن ضربة الفرشاة" />
-        <Button x:Name="MaskStrokeRedoButton"
-                Classes="studioSubtle"
-                Command="{Binding RedoMaskStrokeCommand}"
-                IsEnabled="{Binding CanRedoMaskStroke}"
-                Content="إعادة"
-                ToolTip.Tip="إعادة ضربة الفرشاة"
-                AutomationProperties.Name="إعادة ضربة الفرشاة" />
-        <Border Classes="workspaceDivider" VerticalAlignment="Center" />
-        <Button x:Name="InvertMaskButton"
-                Classes="studioSubtle"
-                Command="{Binding InvertMaskCommand}"
-                Content="عكس"
-                ToolTip.Tip="عكس مناطق الإظهار والإخفاء في القناع"
-                AutomationProperties.Name="عكس القناع" />
-        <Button x:Name="ResetAutoMaskButton"
-                Classes="studioSubtle"
-                Command="{Binding ResetMaskToAutoCommand}"
-                Content="تلقائي"
-                ToolTip.Tip="استعادة القناع الناتج عن العزل التلقائي"
-                AutomationProperties.Name="إعادة القناع التلقائي" />
-        <Button x:Name="ResetMaskViewButton"
-                Classes="studioSubtle"
-                Click="OnResetMaskViewClick"
-                Content="ملاءمة"
-                ToolTip.Tip="إعادة التكبير والموضع للعرض الكامل (R)"
-                AutomationProperties.Name="إعادة ضبط عرض القناع" />
+        <Border Classes="toolGroup">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="EraseBrushModeButton"
+                    Classes="workspaceAction iconOnly"
+                    Classes.active="{Binding IsEraseBrushActive}"
+                    Command="{Binding SetEraseMaskBrushCommand}"
+                    ToolTip.Tip="فرشاة المسح (إزالة الخلفية)"
+                    AutomationProperties.Name="فرشاة المسح">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconEraser}" />
+            </Button>
+            <Button x:Name="RestoreBrushModeButton"
+                    Classes="workspaceAction iconOnly"
+                    Classes.active="{Binding IsRestoreBrushActive}"
+                    Command="{Binding SetRestoreMaskBrushCommand}"
+                    ToolTip.Tip="فرشاة الاستعادة (إظهار الأصل)"
+                    AutomationProperties.Name="فرشاة الاستعادة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border Classes="toolGroup">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="MaskStrokeUndoButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding UndoMaskStrokeCommand}" IsEnabled="{Binding CanUndoMaskStroke}"
+                    ToolTip.Tip="تراجع عن آخر ضربة فرشاة"
+                    AutomationProperties.Name="تراجع عن ضربة الفرشاة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUndo}" />
+            </Button>
+            <Button x:Name="MaskStrokeRedoButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding RedoMaskStrokeCommand}" IsEnabled="{Binding CanRedoMaskStroke}"
+                    ToolTip.Tip="إعادة ضربة الفرشاة"
+                    AutomationProperties.Name="إعادة ضربة الفرشاة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRedo}" />
+            </Button>
+          </StackPanel>
+        </Border>
+        <Border Classes="toolGroup">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="InvertMaskButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding InvertMaskCommand}"
+                    ToolTip.Tip="عكس مناطق الإظهار والإخفاء في القناع"
+                    AutomationProperties.Name="عكس القناع">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconInvert}" />
+            </Button>
+            <Button x:Name="ResetAutoMaskButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding ResetMaskToAutoCommand}"
+                    ToolTip.Tip="استعادة القناع التلقائي"
+                    AutomationProperties.Name="إعادة القناع التلقائي">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconReset}" />
+            </Button>
+            <Button x:Name="ResetMaskViewButton" Classes="workspaceAction iconOnly"
+                    Click="OnResetMaskViewClick"
+                    ToolTip.Tip="ملاءمة العرض الكامل (R)"
+                    AutomationProperties.Name="إعادة ضبط عرض القناع">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFitPage}" />
+            </Button>
+          </StackPanel>
+        </Border>
         <ComboBox x:Name="MaskPreviewModeComboBox"
                   Width="206"
                   ItemsSource="{Binding AvailableMaskPreviewModes}"

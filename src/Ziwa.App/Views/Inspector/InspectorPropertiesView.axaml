@@ -165,24 +165,25 @@
             <TabItem x:Name="SvgTab" Header="الشعار" AutomationProperties.Name="لون الشعار" IsVisible="{Binding IsSvgSelected}">
               <StackPanel Spacing="8">
                 <controls:StudioCard IsVisible="{Binding IsSvgSelected}">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <ColorPicker x:Name="SvgTintColorPicker" Grid.Column="0" Color="{Binding SelectedSvgTintColor}"
                                  ToolTip.Tip="اختيار لون تلوين الشعار" AutomationProperties.Name="لون الشعار" />
-                    <Button x:Name="ToggleSvgTintButton"
-                            Grid.Column="1"
-                            Classes="studioPrimary"
-                            HorizontalAlignment="Stretch"
-                            Command="{Binding ToggleSvgTintCommand}"
-                            ToolTip.Tip="تلوين الشعار المتجه بضغطة واحدة"
-                            AutomationProperties.Name="تلوين الشعار"
-                            Content="تلوين" />
-                    <Button x:Name="ClearSvgTintButton"
-                            Grid.Column="2"
-                            Classes="studioSubtle"
-                            Command="{Binding ClearSvgTintCommand}"
-                            ToolTip.Tip="استعادة ألوان الشعار الأصلية"
-                            AutomationProperties.Name="إزالة تلوين الشعار"
-                            Content="أصلي" />
+                    <Border Grid.Column="2" Classes="toolGroup">
+                      <StackPanel Orientation="Horizontal">
+                        <Button x:Name="ToggleSvgTintButton" Classes="workspaceAction iconOnly"
+                                Command="{Binding ToggleSvgTintCommand}"
+                                ToolTip.Tip="تلوين الشعار المتجه بضغطة واحدة"
+                                AutomationProperties.Name="تلوين الشعار">
+                          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+                        </Button>
+                        <Button x:Name="ClearSvgTintButton" Classes="workspaceAction iconOnly"
+                                Command="{Binding ClearSvgTintCommand}"
+                                ToolTip.Tip="استعادة ألوان الشعار الأصلية"
+                                AutomationProperties.Name="إزالة تلوين الشعار">
+                          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconReset}" />
+                        </Button>
+                      </StackPanel>
+                    </Border>
                   </Grid>
                 </controls:StudioCard>
               </StackPanel>
@@ -206,29 +207,28 @@
                       <Binding Path="CanUngroup" />
                     </MultiBinding>
                   </controls:StudioCard.IsVisible>
-                  <WrapPanel ItemSpacing="6" LineSpacing="6">
-                    <Button x:Name="GroupButton"
-                            Classes="studioSubtle"
-                            Command="{Binding GroupCommand}"
-                            IsVisible="{Binding CanGroup}"
-                            ToolTip.Tip="تجميع العناصر المحددة (Ctrl+G)"
-                            AutomationProperties.Name="تجميع العناصر المحددة"
-                            Content="تجميع" />
-                    <Button x:Name="UngroupButton"
-                            Classes="studioSubtle"
-                            Command="{Binding UngroupCommand}"
-                            IsVisible="{Binding CanUngroup}"
-                            ToolTip.Tip="فك التجميع (Ctrl+Shift+G)"
-                            AutomationProperties.Name="فك التجميع"
-                            Content="فك التجميع" />
-                    <Button x:Name="MaskWithShapeButton"
-                            Classes="studioPrimary"
-                            Command="{Binding MaskWithShapeCommand}"
-                            IsVisible="{Binding CanMaskImageWithShape}"
-                            ToolTip.Tip="قنّع الصورة بهذا الشكل"
-                            AutomationProperties.Name="قنّع الصورة بهذا الشكل"
-                            Content="قنّع بالشكل" />
-                  </WrapPanel>
+                  <Border Classes="toolGroup" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                      <Button x:Name="GroupButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding GroupCommand}" IsVisible="{Binding CanGroup}"
+                              ToolTip.Tip="تجميع العناصر المحددة (Ctrl+G)"
+                              AutomationProperties.Name="تجميع العناصر المحددة">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconGroup}" />
+                      </Button>
+                      <Button x:Name="UngroupButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding UngroupCommand}" IsVisible="{Binding CanUngroup}"
+                              ToolTip.Tip="فك التجميع (Ctrl+Shift+G)"
+                              AutomationProperties.Name="فك التجميع">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUngroup}" />
+                      </Button>
+                      <Button x:Name="MaskWithShapeButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding MaskWithShapeCommand}" IsVisible="{Binding CanMaskImageWithShape}"
+                              ToolTip.Tip="قنّع الصورة بهذا الشكل"
+                              AutomationProperties.Name="قنّع الصورة بهذا الشكل">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMask}" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
                 </controls:StudioCard>
               </StackPanel>
             </TabItem>

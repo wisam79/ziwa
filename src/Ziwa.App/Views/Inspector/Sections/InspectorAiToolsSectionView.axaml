@@ -10,28 +10,38 @@
               IsVisible="{Binding IsPhotoAiTargetVisible}"
               Header="محلي" IsExpanded="False">
       <StackPanel Spacing="6">
-        <WrapPanel ItemSpacing="6" LineSpacing="6">
-          <Button x:Name="InspectorRemoveBgButton"
-                  Classes="studioPrimary"
-                  Command="{Binding RemoveBackgroundCommand}"
-                  IsEnabled="{Binding IsAllAiIdle}"
-                  ToolTip.Tip="عزل الخلفية محلياً (Ctrl+Shift+B)"
-                  AutomationProperties.Name="عزل الخلفية تلقائياً على الجهاز"
-                  Content="عزل الخلفية" />
-          <Button x:Name="InspectorEditMaskButton"
-                  Classes="studioSubtle"
-                  Command="{Binding OpenMaskEditorCommand}"
-                  IsEnabled="{Binding IsAllAiIdle}"
-                  ToolTip.Tip="تعديل القناع بالفرشاة"
-                  AutomationProperties.Name="تعديل القناع بالفرشاة"
-                  Content="تعديل القناع" />
-        </WrapPanel>
-        <TextBlock Text="معيار الهوية"
-                   FontSize="11"
-                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <Border Classes="toolGroup" HorizontalAlignment="Stretch">
+          <UniformGrid Columns="4">
+            <Button x:Name="InspectorRemoveBgButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding RemoveBackgroundCommand}" IsEnabled="{Binding IsAllAiIdle}"
+                    ToolTip.Tip="عزل الخلفية محلياً (Ctrl+Shift+B)"
+                    AutomationProperties.Name="عزل الخلفية تلقائياً على الجهاز">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMask}" />
+            </Button>
+            <Button x:Name="InspectorEditMaskButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding OpenMaskEditorCommand}" IsEnabled="{Binding IsAllAiIdle}"
+                    ToolTip.Tip="تعديل القناع بالفرشاة"
+                    AutomationProperties.Name="تعديل القناع بالفرشاة">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+            </Button>
+            <Button x:Name="InspectorAutoFrameFaceButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding AutoFrameFaceCommand}" IsEnabled="{Binding IsAllAiIdle}"
+                    ToolTip.Tip="تأطير الوجه (Ctrl+Shift+F)"
+                    AutomationProperties.Name="تأطير الوجه لصور الهوية">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFaceFrame}" />
+            </Button>
+            <Button x:Name="InspectorOpenScannerButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                    Command="{Binding OpenDocumentScannerCommand}" IsEnabled="{Binding IsScannerToolsEnabled}"
+                    ToolTip.Tip="مسح المستندات والبطاقات وتصحيح المنظور (Ctrl+Shift+D)"
+                    AutomationProperties.Name="ماسح المستندات والبطاقات">
+              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconScanner}" />
+            </Button>
+          </UniformGrid>
+        </Border>
         <ComboBox x:Name="FramingPresetComboBox"
                   ItemsSource="{Binding AvailableFramingPresets}"
                   SelectedItem="{Binding SelectedFramingPresetOption}"
+                  ToolTip.Tip="معيار تأطير الوجه للهوية"
                   AutomationProperties.Name="معيار تأطير الوجه للهوية"
                   HorizontalAlignment="Stretch">
           <ComboBox.ItemTemplate>
@@ -40,22 +50,6 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <WrapPanel ItemSpacing="6" LineSpacing="6">
-          <Button x:Name="InspectorAutoFrameFaceButton"
-                  Classes="studioSubtle"
-                  Command="{Binding AutoFrameFaceCommand}"
-                  IsEnabled="{Binding IsAllAiIdle}"
-                  ToolTip.Tip="تأطير الوجه (Ctrl+Shift+F)"
-                  AutomationProperties.Name="تأطير الوجه لصور الهوية"
-                  Content="تأطير الوجه" />
-          <Button x:Name="InspectorOpenScannerButton"
-                  Classes="studioSubtle"
-                  Command="{Binding OpenDocumentScannerCommand}"
-                  IsEnabled="{Binding IsScannerToolsEnabled}"
-                  ToolTip.Tip="مسح المستندات والبطاقات وتصحيح المنظور (Ctrl+Shift+D)"
-                  AutomationProperties.Name="ماسح المستندات والبطاقات"
-                  Content="مسح مستند" />
-        </WrapPanel>
       </StackPanel>
     </Expander>
     <controls:StudioCard x:Name="CloudAiCard"
@@ -76,8 +70,12 @@
                 Command="{Binding EnhancePhotoCloudCommand}"
                 IsEnabled="{Binding IsAllAiIdle}"
                 ToolTip.Tip="ترميم سحابي ومضاعفة الدقة (Ctrl+Shift+U)"
-                AutomationProperties.Name="إرسال الصورة للترميم السحابي ومضاعفة الدقة"
-                Content="ترميم ×2" />
+                AutomationProperties.Name="إرسال الصورة للترميم السحابي ومضاعفة الدقة">
+          <StackPanel Classes="workspaceActionLabel">
+            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+            <TextBlock Text="×2" />
+          </StackPanel>
+        </Button>
       </StackPanel>
     </controls:StudioCard>
   </StackPanel>
