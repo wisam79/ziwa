@@ -140,6 +140,8 @@ public sealed partial class MainWindowViewModel
 
         OnPropertyChanged(nameof(IsCropModeActive));
         OnPropertyChanged(nameof(IsNotCropModeActive));
+        OnPropertyChanged(nameof(IsFreeformCropModeActive));
+        OnPropertyChanged(nameof(IsSlotCropModeActive));
         OnPropertyChanged(nameof(IsSelectToolActive));
         OnPropertyChanged(nameof(CropZoomPercentText));
         if (!IsCropModeActive && ActiveCropAspectRatio is not null)

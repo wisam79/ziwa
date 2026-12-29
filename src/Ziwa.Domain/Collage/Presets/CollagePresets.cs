@@ -108,26 +108,41 @@ public static partial class CollagePresets
         GapYMm: 3.0,
         MarginMm: 5.0);
 
-    public static ImmutableArray<CollageGridSpec> All { get; } =
-    [
-        IdPassport35x45,
-        IdOfficial40x60,
-        IdArab30x40,
-        VisaSquare50x50,
-        IdCardFrontBackCr80,
-        WalletPhotos60x90,
-        MixedIdentitySheet,
-        Custom2x2Fit,
-        Custom3x3Fit,
-        CreativeHeroTop1x2,
-        CreativeTriptych3x1,
-        CreativeHeroSide1x2,
-        CreativeStoryStack2x1,
-        CreativeFilmStrip1x4,
-        CreativeDuoSide1x2,
-        CreativeGrid2x3Fit,
-        CreativeMagazine1Plus3,
-        CreativeCenterMosaic5,
-        CreativeEditorialShowcase6,
-    ];
+    private static ImmutableArray<CollageGridSpec> _all;
+
+    public static ImmutableArray<CollageGridSpec> All => _all.IsDefault
+        ? _all =
+        [
+            IdPassport35x45,
+            IdOfficial40x60,
+            IdNational40x50,
+            IdArab30x40,
+            VisaSquare50x50,
+            IdVisaUs2x2In,
+            IdCardFrontBackCr80,
+            WalletPhotos60x90,
+            MixedIdentitySheet,
+            Custom2x2Fit,
+            Custom3x3Fit,
+            CreativeHeroTop1x2,
+            CreativeTriptych3x1,
+            CreativeHeroSide1x2,
+            CreativeStoryStack2x1,
+            CreativeFilmStrip1x4,
+            CreativeDuoSide1x2,
+            CreativeGrid2x3Fit,
+            CreativeMagazine1Plus3,
+            CreativeCenterMosaic5,
+            CreativeEditorialShowcase6,
+            CreativeBento4,
+            CreativeDiagonalFeature4,
+            CreativePolaroidTrio3,
+            CreativeGoldenSpiral5,
+            CreativePanoramaStack3,
+            CreativeGallery7,
+            CreativeGrid2x4Fit,
+            CreativeContactSheet3x4,
+            ContactPrint4x4,
+        ]
+        : _all;
 }

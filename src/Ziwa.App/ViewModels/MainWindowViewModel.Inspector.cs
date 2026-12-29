@@ -173,10 +173,16 @@ public sealed partial class MainWindowViewModel
             if (IsCollageSlotWithImageSelected &&
                 SelectedCollageSlot is { AssignedAssetId: { IsEmpty: false } slotAsset } slot)
             {
-                bool swapsAxes = slot.QuarterTurns is 1 or 3;
-                double wMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
-                double hMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
-                return FormatPhotoResolutionText(slotAsset, wMm, hMm, slot.EffectiveCrop, ComputeSlotRotationZoomFactor(slot.RotationDeg));
+                if (_assetRegistrar?.TryGetAssetDimensions(slotAsset) is not { WidthPx: > 0, HeightPx: > 0 } slotDims)
+                {
+                    return "أبعاد الصورة: قيد التحديث";
+                }
+
+                double effDpi = Ziwa.Domain.Collage.CollageSlotMath.ComputeEffectiveDpi(slotDims, slot);
+                string status = effDpi < Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi
+                    ? "منخفضة للطباعة"
+                    : "مناسبة للطباعة";
+                return $"{slotDims.WidthPx}×{slotDims.HeightPx} px · {effDpi:0} DPI ({status})";
             }
 
             return string.Empty;
@@ -227,12 +233,12 @@ public sealed partial class MainWindowViewModel
         }
         else if (IsCollageSlotWithImageSelected && SelectedCollageSlot is { AssignedAssetId: { IsEmpty: false } slotAsset } slot)
         {
-            bool swapsAxes = slot.QuarterTurns is 1 or 3;
-            assetId = slotAsset;
-            widthMm = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
-            heightMm = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
-            crop = slot.EffectiveCrop;
-            zoomMultiplier = ComputeSlotRotationZoomFactor(slot.RotationDeg);
+            if (_assetRegistrar?.TryGetAssetDimensions(slotAsset) is not { WidthPx: > 0, HeightPx: > 0 } slotDims)
+            {
+                return null;
+            }
+
+            return Ziwa.Domain.Collage.CollageSlotMath.ComputeEffectiveDpi(slotDims, slot);
         }
 
         if (assetId.IsEmpty || widthMm <= 0 || heightMm <= 0 ||
@@ -291,6 +297,11 @@ public sealed partial class MainWindowViewModel
     }
 
     public bool HasNoFreeformLayers => ActivePage.Nodes.IsEmpty;
-    public bool HasNoLayerMatches => !HasNoFreeformLayers && LayerItems.Count == 0;
-    public string LayerCountBadgeText => FormattableString.Invariant($"{LayerItems.Count} / {ActivePage.Nodes.Length}");
+    public bool HasNoLayerMatches => IsCollageMode
+        ? (ActivePage.Nodes.Length + (ActivePage.CollageLayout?.Slots.Length ?? 0)) > 0 &&
+          LayerItems.Count == 0 && CollageSlotItems.Count == 0
+        : !HasNoFreeformLayers && LayerItems.Count == 0;
+    public string LayerCountBadgeText => IsCollageMode
+        ? FormattableString.Invariant($"{CollageSlotItems.Count + LayerItems.Count} / {(ActivePage.CollageLayout?.Slots.Length ?? 0) + ActivePage.Nodes.Length}")
+        : FormattableString.Invariant($"{LayerItems.Count} / {ActivePage.Nodes.Length}");
 }

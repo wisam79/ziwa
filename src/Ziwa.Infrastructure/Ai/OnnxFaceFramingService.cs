@@ -13,16 +13,16 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
 {
     private readonly AssetStore _assetStore;
     private readonly OfflineAiOptions _options;
-    private readonly ReaderWriterLockSlim _sessionLock = new();
-    private InferenceSession? _embeddedSession;
-    private InferenceSession? _externalSession;
-    private string? _externalSessionPath;
+    private readonly OnnxSessionHost _sessionHost;
     private bool _disposed;
 
     public OnnxFaceFramingService(AssetStore assetStore, OfflineAiOptions options)
     {
         _assetStore = assetStore;
         _options = options;
+        _sessionHost = new OnnxSessionHost(
+            () => _options.FaceDetectorModelPath,
+            opts => new InferenceSession(EmbeddedOnnxModelBuilder.BuildFaceDetectorModelBytes(), opts));
     }
 
     public async Task<FaceDetectionOutcome> DetectPrimaryFaceAsync(
@@ -53,17 +53,12 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
             int fullW = logicalBitmap.Width;
             int fullH = logicalBitmap.Height;
 
-            EnsureSessionReady();
-            _sessionLock.EnterReadLock();
-            try
+            return _sessionHost.ExecuteWithSession((session, usedExternal) =>
             {
-                ObjectDisposedException.ThrowIf(_disposed, this);
-                string externalPath = _options.FaceDetectorModelPath;
-                bool usedExternal = _externalSession is not null &&
-                    string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal);
-                InferenceSession session = usedExternal
-                    ? _externalSession!
-                    : _embeddedSession ?? throw new ObjectDisposedException(nameof(OnnxFaceFramingService));
+                if (session is null)
+                {
+                    throw new ObjectDisposedException(nameof(OnnxFaceFramingService));
+                }
 
                 string inputName = session.InputMetadata.Keys.First();
                 NodeMetadata inputMeta = session.InputMetadata[inputName];
@@ -105,89 +100,24 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
                     FillFaceFeatureTensor(inputTensor, infRgba, infW, infH);
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
+                using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = OnnxSessionHost.RunWithCancellation(
+                    session,
+                    [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
+                    cancellationToken);
 
-                using var runOptions = new RunOptions();
-                using CancellationTokenRegistration cancelReg = cancellationToken.Register(() =>
-                {
-                    try { runOptions.Terminate = true; }
-                    catch (ObjectDisposedException) { }
-                });
+                Tensor<float> heatmapTensor = outputs[0].AsTensor<float>();
+                int outH = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[2] : infH;
+                int outW = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[3] : infW;
+                FaceRectPx? faceBox = ExtractPrimaryFaceBox(heatmapTensor, outW, outH, fullW, fullH);
 
-                try
-                {
-                    using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = session.Run(
-                        [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
-                        session.OutputMetadata.Keys.ToArray(),
-                        runOptions);
-
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    Tensor<float> heatmapTensor = outputs[0].AsTensor<float>();
-                    int outH = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[2] : infH;
-                    int outW = heatmapTensor.Dimensions.Length >= 4 ? heatmapTensor.Dimensions[3] : infW;
-                    FaceRectPx? faceBox = ExtractPrimaryFaceBox(heatmapTensor, outW, outH, fullW, fullH);
-
-                    return new FaceDetectionOutcome(
-                        FaceFound: faceBox is not null,
-                        FaceBox: faceBox,
-                        ImageWidthPx: fullW,
-                        ImageHeightPx: fullH,
-                        UsedExternalModel: usedExternal);
-                }
-                catch (OnnxRuntimeException) when (cancellationToken.IsCancellationRequested)
-                {
-                    throw new OperationCanceledException(cancellationToken);
-                }
-            }
-            finally
-            {
-                _sessionLock.ExitReadLock();
-            }
+                return new FaceDetectionOutcome(
+                    FaceFound: faceBox is not null,
+                    FaceBox: faceBox,
+                    ImageWidthPx: fullW,
+                    ImageHeightPx: fullH,
+                    UsedExternalModel: usedExternal);
+            });
         }, cancellationToken).ConfigureAwait(false);
-    }
-
-    private void EnsureSessionReady()
-    {
-        string externalPath = _options.FaceDetectorModelPath;
-        bool externalExists = File.Exists(externalPath);
-        _sessionLock.EnterReadLock();
-        try
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (externalExists
-                ? _externalSession is not null && string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal)
-                : _embeddedSession is not null)
-            {
-                return;
-            }
-        }
-        finally { _sessionLock.ExitReadLock(); }
-
-        _sessionLock.EnterWriteLock();
-        try
-        {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (externalExists)
-            {
-                if (_externalSession is null || !string.Equals(_externalSessionPath, externalPath, StringComparison.Ordinal))
-                {
-                    _externalSession?.Dispose();
-                    using var opts = CreateSessionOptions();
-                    _externalSession = new InferenceSession(externalPath, opts);
-                    _externalSessionPath = externalPath;
-                }
-
-                return;
-            }
-
-            if (_embeddedSession is null)
-            {
-                using var opts = CreateSessionOptions();
-                _embeddedSession = new InferenceSession(EmbeddedOnnxModelBuilder.BuildFaceDetectorModelBytes(), opts);
-            }
-        }
-        finally { _sessionLock.ExitWriteLock(); }
     }
 
     private static void FillExternalRgbTensor(DenseTensor<float> tensor, ReadOnlySpan<byte> rgba, int w, int h)
@@ -434,26 +364,14 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
         return dst;
     }
 
-    private static SessionOptions CreateSessionOptions() =>
-        new()
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_BASIC,
-            InterOpNumThreads = 1,
-            IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4),
-        };
-
     public void Dispose()
     {
-        _sessionLock.EnterWriteLock();
-        try
+        if (_disposed)
         {
-            if (_disposed) { return; }
-            _disposed = true;
-            _embeddedSession?.Dispose();
-            _embeddedSession = null;
-            _externalSession?.Dispose();
-            _externalSession = null;
+            return;
         }
-        finally { _sessionLock.ExitWriteLock(); }
+
+        _disposed = true;
+        _sessionHost.Dispose();
     }
 }

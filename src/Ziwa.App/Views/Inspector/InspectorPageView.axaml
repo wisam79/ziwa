@@ -38,6 +38,13 @@
         </ItemsControl>
       </controls:StudioCard>
 
+      <controls:StudioCard x:Name="ActiveCollageGridCard"
+                           IsVisible="{Binding IsCollageMode}"
+                           Header="الكولاج"
+                           Subtitle="{Binding CollageSheetSummaryText}">
+        <sections:InspectorCollageGridSectionView />
+      </controls:StudioCard>
+
       <controls:StudioCard Header="الورقة">
         <StackPanel Spacing="8">
           <ComboBox ItemsSource="{Binding AvailablePaperPresets}" SelectedItem="{Binding SelectedPaperPreset}" HorizontalAlignment="Stretch"
@@ -87,8 +94,24 @@
         </StackPanel>
       </controls:StudioCard>
 
+      <controls:StudioCard Header="المشروع">
+        <Grid ColumnDefinitions="*,6,Auto">
+          <TextBox x:Name="DocumentTitleInputBox" Grid.Column="0"
+                   Text="{Binding EditableDocumentTitle}"
+                   Watermark="اسم المشروع"
+                   ToolTip.Tip="تعديل اسم المشروع"
+                   AutomationProperties.Name="اسم المشروع" />
+          <Button x:Name="RenameDocumentButton" Grid.Column="2"
+                  Classes="studioSubtle"
+                  Command="{Binding RenameDocumentCommand}"
+                  ToolTip.Tip="حفظ الاسم الجديد للمشروع"
+                  AutomationProperties.Name="تسمية المشروع"
+                  Content="حفظ" />
+        </Grid>
+      </controls:StudioCard>
+
       <controls:StudioCard x:Name="EnableCollageCard"
-                           IsVisible="{Binding !IsCollageMode}"
+                           IsVisible="{Binding IsFreeformMode}"
                            Header="الكولاج">
         <StackPanel Spacing="8">
           <ComboBox x:Name="InactiveCollagePresetComboBox"
@@ -111,28 +134,6 @@
                   AutomationProperties.Name="تفعيل شبكة الكولاج"
                   Content="تفعيل" />
         </StackPanel>
-      </controls:StudioCard>
-
-      <controls:StudioCard IsVisible="{Binding IsCollageMode}"
-                           Header="الكولاج"
-                           Subtitle="{Binding CollageSheetSummaryText}">
-        <sections:InspectorCollageGridSectionView />
-      </controls:StudioCard>
-
-      <controls:StudioCard Header="المشروع">
-        <Grid ColumnDefinitions="*,6,Auto">
-          <TextBox x:Name="DocumentTitleInputBox" Grid.Column="0"
-                   Text="{Binding EditableDocumentTitle}"
-                   Watermark="اسم المشروع"
-                   ToolTip.Tip="تعديل اسم المشروع"
-                   AutomationProperties.Name="اسم المشروع" />
-          <Button x:Name="RenameDocumentButton" Grid.Column="2"
-                  Classes="studioSubtle"
-                  Command="{Binding RenameDocumentCommand}"
-                  ToolTip.Tip="حفظ الاسم الجديد للمشروع"
-                  AutomationProperties.Name="تسمية المشروع"
-                  Content="حفظ" />
-        </Grid>
       </controls:StudioCard>
     </StackPanel>
   </ScrollViewer>

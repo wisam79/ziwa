@@ -115,6 +115,10 @@
               <MenuItem Header="بنية الخلية" IsVisible="{Binding IsCollageSlotSelected}">
                 <MenuItem Header="تقسيم عمودي" Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
                 <MenuItem Header="تقسيم أفقي" Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                <MenuItem Header="تقسيم عمودي ×3" Command="{Binding SplitSelectedSlotInto3VerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                <MenuItem Header="تقسيم أفقي ×3" Command="{Binding SplitSelectedSlotInto3HorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                <MenuItem Header="{Binding SelectedSlotLockToggleText}" Command="{Binding ToggleSelectedSlotLockCommand}" />
+                <MenuItem Header="فك كعنصر حر" Command="{Binding ExtractSelectedSlotToFreeformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                 <Separator IsVisible="{Binding CanMergeSelectedSlotAny}" />
                 <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
                 <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
@@ -124,7 +128,7 @@
                 <MenuItem Header="توزيع متساوٍ للخلايا" Command="{Binding EqualizeCollageCellsCommand}" IsEnabled="{Binding CanEditCollageStructure}" />
                 <MenuItem Header="حذف الخلية" Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}" />
               </MenuItem>
-              <MenuItem Header="تحويل">
+              <MenuItem Header="تحويل" IsVisible="{Binding HasAnySelection}">
                 <MenuItem Header="قص الصورة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsFreeformPhotoTargetSelected}" />
                 <MenuItem Header="قص الخانة" Command="{Binding EnterSelectedCropModeCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                 <MenuItem Header="استبدال الصورة…" Command="{Binding ReplaceSelectedPhotoCommand}" IsVisible="{Binding CanReplaceSelectedPhoto}" />
@@ -141,7 +145,7 @@
                 <MenuItem Header="إعادة ضبط الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                 <MenuItem Header="تفريغ (Delete)" Command="{Binding ClearSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
               </MenuItem>
-              <MenuItem Header="الترتيب">
+              <MenuItem Header="الترتيب" IsVisible="{Binding HasSelection}">
                 <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
                 <MenuItem Header="تقديم (Ctrl+])" Command="{Binding BringForwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
                 <MenuItem Header="تأخير (Ctrl+[)" Command="{Binding SendBackwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
@@ -384,6 +388,11 @@
                     <Separator IsVisible="{Binding IsCollageSlotSelected}" />
                     <MenuItem Header="تقسيم الخلية عمودياً" Command="{Binding SplitSelectedSlotVerticalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
                     <MenuItem Header="تقسيم الخلية أفقياً" Command="{Binding SplitSelectedSlotHorizontalCommand}" IsVisible="{Binding IsCollageSlotSelected}" IsEnabled="{Binding CanSplitSelectedSlot}" />
+                    <MenuItem Header="نسخ للتالية الفارغة" Command="{Binding CloneSelectedSlotToNextEmptyCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                    <MenuItem Header="نسخ نمط الخانة" Command="{Binding CopySelectedSlotStyleCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                    <MenuItem Header="لصق نمط الخانة" Command="{Binding PasteSelectedSlotStyleCommand}" IsVisible="{Binding CanPasteSlotStyle}" />
+                    <MenuItem Header="{Binding SelectedSlotLockToggleText}" Command="{Binding ToggleSelectedSlotLockCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
+                    <MenuItem Header="فك كعنصر حر" Command="{Binding ExtractSelectedSlotToFreeformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                     <MenuItem Header="دمج مع اليمين" Command="{Binding MergeSelectedSlotRightCommand}" IsVisible="{Binding CanMergeSlotRight}" />
                     <MenuItem Header="دمج مع اليسار" Command="{Binding MergeSelectedSlotLeftCommand}" IsVisible="{Binding CanMergeSlotLeft}" />
                     <MenuItem Header="دمج مع الأسفل" Command="{Binding MergeSelectedSlotDownCommand}" IsVisible="{Binding CanMergeSlotDown}" />

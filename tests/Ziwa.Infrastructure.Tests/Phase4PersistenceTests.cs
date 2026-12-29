@@ -344,7 +344,7 @@ public sealed class Phase4PersistenceTests
             Directory.CreateDirectory(Root);
             Store = new ZiwaProjectStore(Writer);
             Assets = new RenderingProjectAssetStore(AssetStore);
-            byte[] image = ProceduralEmblemPngBuilder.BuildEmblemPngBytes();
+            byte[] image = ProceduralEmblemRenderer.BuildEmblemPngBytes();
             AssetId original = AssetStore.RegisterAsset(image);
             using var bitmap = new SkiaSharp.SKBitmap(8, 8);
             bitmap.Erase(SkiaSharp.SKColors.Green);

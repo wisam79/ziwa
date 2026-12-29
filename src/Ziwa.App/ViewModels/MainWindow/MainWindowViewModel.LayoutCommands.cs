@@ -438,5 +438,8 @@ public sealed partial class MainWindowViewModel
             "كولاج",
             () => IsCollageMode,
             _ => { SmartFitCollageLayout(); return Task.CompletedTask; }));
+
+        RegisterCollageProCommands();
+        RegisterWorkspaceModeCommands();
     }
 }

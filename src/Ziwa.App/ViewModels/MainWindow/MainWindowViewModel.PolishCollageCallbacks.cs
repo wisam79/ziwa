@@ -373,12 +373,7 @@ public sealed partial class MainWindowViewModel
                 bleed,
                 doc.ActivePage.SafeMarginMm);
 
-            if (updated.ActivePage.CollageLayout is { } layout)
-            {
-                updated = CollageOperations.EnableOrUpdateCollageSpec(updated, layout.Spec);
-            }
-
-            return updated;
+            return CollageOperations.ReflowAllPagesCollageAfterPaperChange(updated);
         });
 
         StatusMessage = $"مقاس الورقة: {w:0.#}×{h:0.#} مم";

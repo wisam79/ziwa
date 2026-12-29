@@ -15,8 +15,24 @@ public static partial class CollageOperations
             return doc;
         }
 
-        List<CollageSlot> filled = layout.Slots.Where(s => s.AssignedAssetId is { IsEmpty: false }).ToList();
-        if (filled.Count == 0 || filled.Count == layout.Slots.Length)
+        List<int> unlockedIndices = [];
+        List<CollageSlot> filled = [];
+        for (int i = 0; i < layout.Slots.Length; i++)
+        {
+            CollageSlot slot = layout.Slots[i];
+            if (slot.IsLocked)
+            {
+                continue;
+            }
+
+            unlockedIndices.Add(i);
+            if (slot.AssignedAssetId is { IsEmpty: false })
+            {
+                filled.Add(slot);
+            }
+        }
+
+        if (filled.Count == 0 || filled.Count == unlockedIndices.Count)
         {
             return doc;
         }
@@ -24,7 +40,7 @@ public static partial class CollageOperations
         bool alreadyCompact = true;
         for (int i = 0; i < filled.Count; i++)
         {
-            if (layout.Slots[i].AssignedAssetId is null)
+            if (layout.Slots[unlockedIndices[i]].AssignedAssetId is null)
             {
                 alreadyCompact = false;
                 break;
@@ -36,32 +52,14 @@ public static partial class CollageOperations
             return doc;
         }
 
-        var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(layout.Slots.Length);
-        for (int i = 0; i < layout.Slots.Length; i++)
+        ImmutableArray<CollageSlot>.Builder nextSlots = layout.Slots.ToBuilder();
+        for (int k = 0; k < unlockedIndices.Count; k++)
         {
-            CollageSlot frame = layout.Slots[i];
-            if (i < filled.Count)
-            {
-                CollageSlot src = filled[i];
-                nextSlots.Add(frame with
-                {
-                    AssignedAssetId = src.AssignedAssetId,
-                    OriginalAssetId = src.OriginalAssetId,
-                    Crop = src.Crop,
-                    QuarterTurns = src.QuarterTurns,
-                    FlipHorizontal = src.FlipHorizontal,
-                    FlipVertical = src.FlipVertical,
-                    RotationDeg = src.RotationDeg,
-                    Opacity = src.Opacity,
-                    Filters = src.Filters,
-                    FitMode = src.FitMode,
-                    BackgroundColor = src.BackgroundColor,
-                });
-            }
-            else
-            {
-                nextSlots.Add(ResetSlotContent(frame));
-            }
+            int slotIdx = unlockedIndices[k];
+            CollageSlot frame = layout.Slots[slotIdx];
+            nextSlots[slotIdx] = k < filled.Count
+                ? CopySlotContent(frame, filled[k])
+                : ResetSlotContent(frame);
         }
 
         return ReplaceCollageLayout(doc, layout with { Slots = nextSlots.ToImmutable() });
@@ -77,7 +75,7 @@ public static partial class CollageOperations
         List<int> filledIndices = [];
         for (int i = 0; i < layout.Slots.Length; i++)
         {
-            if (layout.Slots[i].AssignedAssetId is { IsEmpty: false })
+            if (!layout.Slots[i].IsLocked && layout.Slots[i].AssignedAssetId is { IsEmpty: false })
             {
                 filledIndices.Add(i);
             }
@@ -101,20 +99,7 @@ public static partial class CollageOperations
             int dstSlotIdx = filledIndices[(k + normalizedStep) % n];
             CollageSlot dstFrame = layout.Slots[dstSlotIdx];
             CollageSlot srcContent = layout.Slots[filledIndices[k]];
-            nextSlots[dstSlotIdx] = dstFrame with
-            {
-                AssignedAssetId = srcContent.AssignedAssetId,
-                OriginalAssetId = srcContent.OriginalAssetId,
-                Crop = srcContent.Crop,
-                QuarterTurns = srcContent.QuarterTurns,
-                FlipHorizontal = srcContent.FlipHorizontal,
-                FlipVertical = srcContent.FlipVertical,
-                RotationDeg = srcContent.RotationDeg,
-                Opacity = srcContent.Opacity,
-                Filters = srcContent.Filters,
-                FitMode = srcContent.FitMode,
-                BackgroundColor = srcContent.BackgroundColor,
-            };
+            nextSlots[dstSlotIdx] = CopySlotContent(dstFrame, srcContent);
         }
 
         return ReplaceCollageLayout(doc, layout with { Slots = nextSlots.ToImmutable() });
@@ -130,7 +115,7 @@ public static partial class CollageOperations
         List<int> filledIndices = [];
         for (int i = 0; i < layout.Slots.Length; i++)
         {
-            if (layout.Slots[i].AssignedAssetId is { IsEmpty: false })
+            if (!layout.Slots[i].IsLocked && layout.Slots[i].AssignedAssetId is { IsEmpty: false })
             {
                 filledIndices.Add(i);
             }
@@ -171,22 +156,7 @@ public static partial class CollageOperations
         for (int k = 0; k < filledIndices.Count; k++)
         {
             int slotIdx = filledIndices[k];
-            CollageSlot targetFrame = nextSlots[slotIdx];
-            CollageSlot sourceContent = shuffled[k];
-            nextSlots[slotIdx] = targetFrame with
-            {
-                AssignedAssetId = sourceContent.AssignedAssetId,
-                OriginalAssetId = sourceContent.OriginalAssetId,
-                Crop = sourceContent.Crop,
-                QuarterTurns = sourceContent.QuarterTurns,
-                FlipHorizontal = sourceContent.FlipHorizontal,
-                FlipVertical = sourceContent.FlipVertical,
-                RotationDeg = sourceContent.RotationDeg,
-                Opacity = sourceContent.Opacity,
-                Filters = sourceContent.Filters,
-                FitMode = sourceContent.FitMode,
-                BackgroundColor = sourceContent.BackgroundColor,
-            };
+            nextSlots[slotIdx] = CopySlotContent(nextSlots[slotIdx], shuffled[k]);
         }
 
         return ReplaceCollageLayout(doc, layout with { Slots = nextSlots.ToImmutable() });
@@ -367,19 +337,21 @@ public static partial class CollageOperations
                 continue;
             }
 
-            if (slot.BackgroundColor is { A: > 0 })
+            if (slot.HasMatFrame || slot.BackgroundColor is { A: > 0 })
             {
-                added.Add(BuildSlotFrameShape(slot, includeStrokeAndShadow: false));
+                added.Add(BuildSlotFrameShape(slot, includeStrokeAndShadow: slot.HasMatFrame));
             }
 
+            RectMm effBounds = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+            RectMm imgRect = slot.HasMatFrame ? CollageSlotMath.ComputeInnerContentRectMm(slot) : effBounds;
             bool swapsAxes = slot.QuarterTurns is 1 or 3;
             RectMm nodeBounds = swapsAxes
                 ? new RectMm(
-                    slot.BoundsMm.CenterX - (slot.BoundsMm.Height * 0.5),
-                    slot.BoundsMm.CenterY - (slot.BoundsMm.Width * 0.5),
-                    slot.BoundsMm.Height,
-                    slot.BoundsMm.Width)
-                : slot.BoundsMm;
+                    imgRect.CenterX - (imgRect.Height * 0.5),
+                    imgRect.CenterY - (imgRect.Width * 0.5),
+                    imgRect.Height,
+                    imgRect.Width)
+                : imgRect;
 
             var imgNode = new ImageNode(
                 Id: NodeId.New(),
@@ -389,17 +361,34 @@ public static partial class CollageOperations
                 OriginalAssetId: slot.OriginalAssetId ?? assetId,
                 Crop: slot.EffectiveCrop,
                 Mask: slot.Mask,
-                CornerRadiusMm: slot.CornerRadiusMm,
+                CornerRadiusMm: slot.HasMatFrame ? Math.Max(0.0, slot.CornerRadiusMm * 0.45) : slot.CornerRadiusMm,
                 Filters: slot.Filters,
-                Border: slot.Border,
-                Shadow: slot.Shadow,
+                Border: slot.HasMatFrame ? null : slot.Border,
+                Shadow: slot.HasMatFrame ? null : slot.Shadow,
                 FlipHorizontal: slot.FlipHorizontal,
                 FlipVertical: slot.FlipVertical,
-                RotationDeg: slot.TotalRotationDeg,
+                RotationDeg: slot.TotalRotationDeg + slot.FrameRotationDeg,
                 Opacity: slot.EffectiveOpacity);
 
             added.Add(imgNode);
             selectedIds.Add(imgNode.Id);
+
+            if (slot.HasCaption)
+            {
+                double bottomBand = Math.Max(4.0, effBounds.Bottom - imgRect.Bottom);
+                ColorRgba bgRef = slot.MatColor is { A: > 0 } mc ? mc : (slot.BackgroundColor is { A: > 0 } bc ? bc : ColorRgba.White);
+                added.Add(new TextNode(
+                    Id: NodeId.New(),
+                    Name: $"تعليق خانة #{slot.Index + 1}",
+                    BoundsMm: new RectMm(effBounds.X + 1.0, effBounds.Bottom - bottomBand, Math.Max(4.0, effBounds.Width - 2.0), bottomBand),
+                    Text: slot.Caption!.Trim(),
+                    FontFamily: "Cairo",
+                    FontSizePt: Math.Clamp(bottomBand * 1.15, 7.0, 14.0),
+                    FontWeight: 600,
+                    Color: slot.CaptionColor is { A: > 0 } cc ? cc : CollageSlotMath.PickContrastingTextColor(bgRef),
+                    Alignment: TextAlignmentKind.Center,
+                    Direction: TextDirectionMode.AutoRtl));
+            }
         }
 
         createdNodeIds = selectedIds.ToImmutable();
@@ -433,19 +422,20 @@ public static partial class CollageOperations
         };
 
         CornerRadiiMm radii = slot.Mask == MaskShapeKind.None
-            ? new CornerRadiiMm(slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm)
+            ? (slot.CustomCornerRadii ?? new CornerRadiiMm(slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm, slot.CornerRadiusMm))
             : CornerRadiiMm.None;
 
         return new ShapeNode(
             Id: NodeId.New(),
             Name: $"خلفية خانة #{slot.Index + 1}",
-            BoundsMm: slot.BoundsMm,
+            BoundsMm: CollageSlotMath.ComputeEffectiveBoundsMm(slot),
             Kind: kind,
             Fill: slot.BackgroundColor is { A: > 0 } bg ? new SolidShapeFill(bg) : new SolidShapeFill(ColorRgba.Transparent),
             Radii: radii,
             Stroke: includeStrokeAndShadow ? slot.Border : null,
             Shadow: includeStrokeAndShadow ? slot.Shadow : null,
             PolygonSides: polygonSides,
-            InnerRadiusRatio: innerRatio);
+            InnerRadiusRatio: innerRatio,
+            RotationDeg: slot.FrameRotationDeg);
     }
 }

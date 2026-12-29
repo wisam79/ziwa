@@ -66,6 +66,7 @@ public sealed partial class MainWindowViewModel
             PageTabItemViewModel tab = PageTabs[i];
             tab.Index = i;
             tab.Name = page.Name;
+            tab.IsCollagePage = page.CollageLayout is not null;
             tab.IsActive = i == Document.ActivePageIndex;
             tab.PageCount = Document.Pages.Length;
         }
@@ -143,6 +144,7 @@ public sealed partial class MainWindowViewModel
         SyncInspectorPolishFields();
         SyncCanvasInteractionFields();
         SyncPrintExportOptions();
+        RefreshCollageSlotRowsAndModeProperties();
     }
 
     private void SyncFilterFields(ImageFilterSpec filters)

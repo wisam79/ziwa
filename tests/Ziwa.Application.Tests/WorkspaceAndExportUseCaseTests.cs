@@ -11,9 +11,6 @@ public sealed class WorkspaceAndExportUseCaseTests
     [Fact]
     public void SampleVerticalSliceFactory_ProducesSchemaValidDocument()
     {
-        byte[] emblem = ProceduralEmblemPngBuilder.BuildEmblemPngBytes(64);
-        Assert.True(emblem.Length > 100);
-
         var assetId = new AssetId("sample-emblem-sha256");
         var doc = SampleVerticalSliceFactory.CreateShowcaseDocument(assetId);
         var service = new WorkspaceDocumentService(doc);

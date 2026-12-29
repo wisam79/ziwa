@@ -8,6 +8,7 @@ public sealed partial class PageTabItemViewModel(MainWindowViewModel workspace, 
 {
     public PageId Id { get; } = id;
     public string DisplayLabel => $"{Index + 1}. {Name}";
+    public string ModeToolTipText => IsCollagePage ? $"{Name} — شيت كولاج" : $"{Name} — صفحة حرة";
     public string AccessibleLabel => IsActive ? $"{DisplayLabel} — الصفحة النشطة" : DisplayLabel;
 
     [ObservableProperty]
@@ -16,8 +17,12 @@ public sealed partial class PageTabItemViewModel(MainWindowViewModel workspace, 
     private int _index;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DisplayLabel), nameof(AccessibleLabel))]
+    [NotifyPropertyChangedFor(nameof(DisplayLabel), nameof(ModeToolTipText), nameof(AccessibleLabel))]
     private string _name = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModeToolTipText), nameof(AccessibleLabel))]
+    private bool _isCollagePage;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(AccessibleLabel))]
@@ -33,6 +38,9 @@ public sealed partial class PageTabItemViewModel(MainWindowViewModel workspace, 
 
     [RelayCommand]
     private void Duplicate() => workspace.DuplicatePage(Id);
+
+    [RelayCommand]
+    private void TogglePageCollageMode() => workspace.TogglePageCollageMode(Id);
 
     [RelayCommand(CanExecute = nameof(CanMoveEarlier))]
     private void MoveEarlier() => workspace.MovePage(Id, -1);

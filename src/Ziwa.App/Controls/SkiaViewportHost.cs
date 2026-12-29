@@ -120,6 +120,8 @@ public sealed partial class SkiaViewportHost : Control
     private SlotId _sourceSlotId;
     private SlotId? _hoveredSlotId;
     private SlotId? _hoveredSwapTargetSlotId;
+    private bool _isSlotCopyDrag;
+    private (double OffsetXMm, double OffsetYMm) _slotOffsetDragStart;
     private CollageDividerSegment? _hoveredDivider;
     private CollageDividerSegment? _activeDivider;
     private CollageDividerSegment? _activeDividerVisual;
@@ -468,7 +470,9 @@ public sealed partial class SkiaViewportHost : Control
             displayDivider,
             isDraggingDivider,
             isDraggingDivider ? _activeDividerSnapGuideNorm : null,
-            _activeDividerFrame));
+            _activeDividerFrame,
+            _isSlotCopyDrag,
+            AssetRegistrar));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

@@ -16,4 +16,7 @@ public partial class WorkspaceRailView : UserControl
 
     private void OnTextMenuItemClick(object? sender, RoutedEventArgs e) =>
         Dispatcher.UIThread.Post(() => TextPresetsButton.Flyout?.Hide(), DispatcherPriority.Background);
+
+    private void OnOverlayMenuItemClick(object? sender, RoutedEventArgs e) =>
+        Dispatcher.UIThread.Post(() => CollageOverlayInsertButton.Flyout?.Hide(), DispatcherPriority.Background);
 }

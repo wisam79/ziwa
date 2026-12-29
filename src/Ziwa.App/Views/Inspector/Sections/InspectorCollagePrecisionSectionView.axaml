@@ -156,12 +156,74 @@
                   ToolTip.Tip="توحيد الفجوة الأفقية والرأسية معاً"
                   AutomationProperties.Name="توحيد الفجوات"
                   Content="توحيد الفجوات" />
+        <CheckBox x:Name="LinkCollageMarginsCheckBox"
+                  IsChecked="{Binding IsCollageMarginLinked}"
+                  ToolTip.Tip="توحيد الهوامش الأربعة أو فصلها"
+                  AutomationProperties.Name="توحيد الهوامش"
+                  Content="توحيد الهوامش" />
         <CheckBox x:Name="CollagePrintCutGuidesCheckBox"
                   IsChecked="{Binding CollageShowPrintCutGuides}"
                   ToolTip.Tip="علامات قص الخانات عند الطباعة"
                   AutomationProperties.Name="طباعة علامات قص الخانات"
                   Content="علامات قص" />
       </WrapPanel>
+      <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding !IsCollageMarginLinked}">
+        <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="أعلى" Unit="مم"
+                                    Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageMarginTopMm}"
+                                    ToolTip.Tip="الهامش العلوي بالمليمتر" AccessibleName="الهامش العلوي" />
+        <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="أسفل" Unit="مم"
+                                    Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageMarginBottomMm}"
+                                    ToolTip.Tip="الهامش السفلي بالمليمتر" AccessibleName="الهامش السفلي" />
+        <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="يمين" Unit="مم"
+                                    Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageMarginRightMm}"
+                                    ToolTip.Tip="الهامش الأيمن بالمليمتر" AccessibleName="الهامش الأيمن" />
+        <controls:StudioNumberField Grid.Row="1" Grid.Column="2" Label="يسار" Unit="مم"
+                                    Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
+                                    Value="{Binding CollageMarginLeftMm}"
+                                    ToolTip.Tip="الهامش الأيسر بالمليمتر" AccessibleName="الهامش الأيسر" />
+      </Grid>
+      <StackPanel Spacing="4" IsVisible="{Binding CollageShowPrintCutGuides}">
+        <TextBlock Text="نمط علامات القص" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <ComboBox x:Name="CollageCutGuideStyleComboBox"
+                  ItemsSource="{Binding AvailableCollageCutGuideOptions}"
+                  SelectedItem="{Binding SelectedCollageCutGuideOption}"
+                  HorizontalAlignment="Stretch"
+                  ToolTip.Tip="اختيار نمط خطوط القص أثناء الطباعة"
+                  AutomationProperties.Name="نمط علامات القص">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CollageCutGuideOption">
+              <TextBlock Text="{Binding TitleAr}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+          <CheckBox x:Name="CollageSheetBorderCheckBox" Grid.Column="0"
+                    IsChecked="{Binding CollageSheetHasBorder}"
+                    ToolTip.Tip="إطار خارجي موحد حول كامل الشيت"
+                    AutomationProperties.Name="إطار الشيت الخارجي"
+                    Content="إطار الشيت" />
+          <ColorPicker x:Name="CollageSheetBorderColorPicker" Grid.Column="1"
+                       Color="{Binding CollageSheetBorderColor}"
+                       IsVisible="{Binding CollageSheetHasBorder}"
+                       ToolTip.Tip="لون إطار الشيت الخارجي"
+                       AutomationProperties.Name="لون إطار الشيت" />
+        </Grid>
+        <Grid ColumnDefinitions="*,6,*" IsVisible="{Binding CollageSheetHasBorder}">
+          <controls:StudioNumberField Grid.Column="0" Label="سُمك" Unit="مم"
+                                      Minimum="0.1" Maximum="12" Increment="0.2" FormatString="0.#"
+                                      Value="{Binding CollageSheetBorderWidthMm}"
+                                      ToolTip.Tip="سُمك إطار الشيت بالمليمتر" AccessibleName="سُمك إطار الشيت" />
+          <controls:StudioNumberField Grid.Column="2" Label="استدارة" Unit="مم"
+                                      Minimum="0" Maximum="30" Increment="0.5" FormatString="0.#"
+                                      Value="{Binding CollageSheetCornerRadiusMm}"
+                                      ToolTip.Tip="استدارة أركان إطار الشيت بالمليمتر" AccessibleName="استدارة إطار الشيت" />
+        </Grid>
+      </StackPanel>
     </StackPanel>
   </Expander>
 </UserControl>

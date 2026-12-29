@@ -2,6 +2,7 @@ using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using SkiaSharp;
 using Ziwa.Domain.Scanner;
+using Ziwa.Infrastructure.Ai;
 using Ziwa.Rendering.Ai;
 
 namespace Ziwa.Infrastructure.Scanner;
@@ -50,36 +51,18 @@ public sealed partial class OnnxDocumentCornerDetector
             }
         }
 
-        cancellationToken.ThrowIfCancellationRequested();
+        using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = OnnxSessionHost.RunWithCancellation(
+            session,
+            [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
+            cancellationToken);
 
-        using var runOptions = new RunOptions();
-        using CancellationTokenRegistration cancelReg = cancellationToken.Register(() =>
-        {
-            try { runOptions.Terminate = true; }
-            catch (ObjectDisposedException) { }
-        });
+        DisposableNamedOnnxValue? chosen = outputs.FirstOrDefault(o =>
+            o.Name.Contains("heatmap", StringComparison.OrdinalIgnoreCase))
+            ?? outputs.FirstOrDefault();
 
-        try
-        {
-            using IDisposableReadOnlyCollection<DisposableNamedOnnxValue> outputs = session.Run(
-                [NamedOnnxValue.CreateFromTensor(inputName, inputTensor)],
-                session.OutputMetadata.Keys.ToArray(),
-                runOptions);
+        if (chosen is null) { return null; }
 
-            cancellationToken.ThrowIfCancellationRequested();
-
-            DisposableNamedOnnxValue? chosen = outputs.FirstOrDefault(o =>
-                o.Name.Contains("heatmap", StringComparison.OrdinalIgnoreCase))
-                ?? outputs.FirstOrDefault();
-
-            if (chosen is null) { return null; }
-
-            return DecodeOutputTensor(chosen.AsTensor<float>(), inputBitmap.Width, inputBitmap.Height, padX, padY, originalW, originalH, usedExternal);
-        }
-        catch (OnnxRuntimeException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw new OperationCanceledException(cancellationToken);
-        }
+        return DecodeOutputTensor(chosen.AsTensor<float>(), inputBitmap.Width, inputBitmap.Height, padX, padY, originalW, originalH, usedExternal);
     }
 
     private static NeuralDocumentDetection? DecodeOutputTensor(

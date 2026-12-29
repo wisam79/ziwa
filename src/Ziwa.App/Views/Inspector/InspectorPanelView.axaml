@@ -29,13 +29,13 @@
       <TabControl.ItemsPanel>
         <ItemsPanelTemplate><UniformGrid Rows="1" Columns="3" /></ItemsPanelTemplate>
       </TabControl.ItemsPanel>
-      <TabItem x:Name="PropertiesTab" Header="خصائص" AutomationProperties.Name="خصائص التحديد">
+      <TabItem x:Name="PropertiesTab" Header="{Binding PropertiesTabHeaderText}" AutomationProperties.Name="خصائص التحديد">
         <local:InspectorPropertiesView />
       </TabItem>
-      <TabItem x:Name="LayersTab" Header="طبقات" AutomationProperties.Name="طبقات الصفحة">
+      <TabItem x:Name="LayersTab" Header="{Binding LayersTabHeaderText}" AutomationProperties.Name="{Binding LayersTabAccessibleName}">
         <local:InspectorLayersView />
       </TabItem>
-      <TabItem x:Name="PageTab" Header="صفحة" AutomationProperties.Name="إعدادات الصفحة">
+      <TabItem x:Name="PageTab" Header="{Binding PageTabHeaderText}" AutomationProperties.Name="{Binding PageTabAccessibleName}">
         <local:InspectorPageView x:Name="PageSettings" />
       </TabItem>
     </TabControl>

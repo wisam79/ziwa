@@ -214,6 +214,38 @@ public static partial class CollageOperations
         return AutoDistributePendingToSlots(updated);
     }
 
+    public static ZiwaDocument ReflowAllPagesCollageAfterPaperChange(ZiwaDocument doc)
+    {
+        if (doc.Pages.IsDefaultOrEmpty)
+        {
+            return doc;
+        }
+
+        bool anyChanged = false;
+        var nextPages = ImmutableArray.CreateBuilder<PageModel>(doc.Pages.Length);
+        foreach (PageModel page in doc.Pages)
+        {
+            if (page.CollageLayout is { } layout)
+            {
+                CollageLayoutModel reflowed = PhysicalGridBuilder.BuildOrReflowLayout(
+                    page.WidthMm,
+                    page.HeightMm,
+                    layout.Spec,
+                    layout);
+                nextPages.Add(page with { CollageLayout = reflowed });
+                anyChanged = true;
+            }
+            else
+            {
+                nextPages.Add(page);
+            }
+        }
+
+        return anyChanged
+            ? doc with { Pages = nextPages.ToImmutable(), UpdatedAtUtc = DateTimeOffset.UtcNow }
+            : doc;
+    }
+
     public static ZiwaDocument DisableCollageGrid(ZiwaDocument doc)
     {
         if (doc.ActivePage.CollageLayout is null)

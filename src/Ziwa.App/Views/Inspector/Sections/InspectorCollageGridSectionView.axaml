@@ -7,22 +7,29 @@
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
   <StackPanel Spacing="10">
-    <!-- معرض القوالب المرئي مع تصنيف ثنائي -->
+    <!-- معرض القوالب المرئي مع تصنيف ثلاثي ونسبة ورق ديناميكية -->
     <StackPanel Spacing="6">
-      <UniformGrid Columns="2" ColumnSpacing="4">
+      <UniformGrid Columns="3" ColumnSpacing="4">
         <Button x:Name="CollageCategoryCreativeButton"
                 Classes="studioSegment"
                 Classes.active="{Binding IsCreativePresetCategorySelected}"
                 Command="{Binding SelectCreativePresetsCategoryCommand}"
-                ToolTip.Tip="عرض قوالب الكولاج الإبداعي والشبكات"
-                AutomationProperties.Name="قوالب إبداعي وشبكات"
+                ToolTip.Tip="عرض قوالب الكولاج الإبداعي"
+                AutomationProperties.Name="قوالب إبداعي"
                 Content="إبداعي" />
+        <Button x:Name="CollageCategoryAlbumButton"
+                Classes="studioSegment"
+                Classes.active="{Binding IsAlbumPresetCategorySelected}"
+                Command="{Binding SelectAlbumPresetsCategoryCommand}"
+                ToolTip.Tip="عرض قوالب الألبوم وشيتات المعاينة"
+                AutomationProperties.Name="قوالب ألبوم"
+                Content="ألبوم" />
         <Button x:Name="CollageCategoryIdentityButton"
                 Classes="studioSegment"
                 Classes.active="{Binding IsIdentityPresetCategorySelected}"
                 Command="{Binding SelectIdentityPresetsCategoryCommand}"
                 ToolTip.Tip="عرض قوالب صور الهوية والطباعة"
-                AutomationProperties.Name="قوالب هوية وطباعة"
+                AutomationProperties.Name="قوالب هوية"
                 Content="هوية" />
       </UniformGrid>
       <ItemsControl x:Name="CollagePresetGallery"
@@ -39,14 +46,30 @@
                     CommandParameter="{Binding}"
                     ToolTip.Tip="{Binding TitleAr}"
                     AutomationProperties.Name="{Binding TitleAr}">
-              <StackPanel Spacing="4" HorizontalAlignment="Stretch">
-                <controls:CollagePresetThumbControl Spec="{Binding Spec}"
-                                                    Height="36"
-                                                    HorizontalAlignment="Stretch"
-                                                    SheetFill="{DynamicResource ZiwaCardBrush}"
-                                                    SheetBorder="{DynamicResource ZiwaHairlineBorderBrush}"
-                                                    CellFill="{DynamicResource ZiwaPrimarySubtleBrush}"
-                                                    CellStroke="{DynamicResource ZiwaPrimaryActionBrush}" />
+              <StackPanel Spacing="3" HorizontalAlignment="Stretch">
+                <Grid>
+                  <controls:CollagePresetThumbControl Spec="{Binding Spec}"
+                                                      PageAspectRatio="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ActivePageAspectRatio}"
+                                                      Height="36"
+                                                      HorizontalAlignment="Stretch"
+                                                      SheetFill="{DynamicResource ZiwaCardBrush}"
+                                                      SheetBorder="{DynamicResource ZiwaHairlineBorderBrush}"
+                                                      CellFill="{DynamicResource ZiwaPrimarySubtleBrush}"
+                                                      CellStroke="{DynamicResource ZiwaPrimaryActionBrush}" />
+                  <Border HorizontalAlignment="Left"
+                          VerticalAlignment="Top"
+                          Padding="3,0"
+                          CornerRadius="{StaticResource PillCornerRadius}"
+                          Background="{DynamicResource ZiwaElevatedCardBrush}"
+                          BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                          BorderThickness="{StaticResource HairlineBorderThickness}">
+                    <TextBlock Text="{Binding SlotCount}"
+                               FontSize="8.5"
+                               FontWeight="SemiBold"
+                               FlowDirection="LeftToRight"
+                               Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  </Border>
+                </Grid>
                 <TextBlock Text="{Binding ShortTitleAr}"
                            FontSize="10"
                            HorizontalAlignment="Center"
@@ -54,6 +77,31 @@
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
               </StackPanel>
             </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- الأنماط البصرية المتكاملة للشيت -->
+    <StackPanel Spacing="4">
+      <TextBlock Text="نمط الشيت" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <ItemsControl x:Name="CollageStylePresetsGallery"
+                    ItemsSource="{Binding AvailableCollageStylePresets}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="3" ColumnSpacing="4" RowSpacing="4" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CollageStylePresetOption">
+            <Button Classes="studioSubtle"
+                    HorizontalAlignment="Stretch"
+                    Padding="4,4"
+                    Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyCollageStylePresetCommand}"
+                    CommandParameter="{Binding}"
+                    ToolTip.Tip="{Binding TitleAr}"
+                    AutomationProperties.Name="{Binding TitleAr}"
+                    Content="{Binding TitleAr}" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
@@ -68,24 +116,14 @@
               CornerRadius="{StaticResource ControlCornerRadius}"
               Padding="6,4">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-          <Button x:Name="DecrementCollageRowsButton"
-                  Classes="studioSubtle"
-                  MinWidth="24" MinHeight="24" Padding="0"
-                  Command="{Binding DecrementCollageRowsCommand}"
-                  ToolTip.Tip="إنقاص صف"
-                  AutomationProperties.Name="إنقاص صفوف الكولاج"
-                  Content="−" />
+          <Button x:Name="DecrementCollageRowsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+                  Command="{Binding DecrementCollageRowsCommand}" ToolTip.Tip="إنقاص صف" AutomationProperties.Name="إنقاص صفوف الكولاج" Content="−" />
           <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="{Binding CollageRowsInput}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
             <TextBlock Text="صفوف" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           </StackPanel>
-          <Button x:Name="IncrementCollageRowsButton"
-                  Classes="studioSubtle"
-                  MinWidth="24" MinHeight="24" Padding="0"
-                  Command="{Binding IncrementCollageRowsCommand}"
-                  ToolTip.Tip="إضافة صف"
-                  AutomationProperties.Name="زيادة صفوف الكولاج"
-                  Content="+" />
+          <Button x:Name="IncrementCollageRowsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+                  Command="{Binding IncrementCollageRowsCommand}" ToolTip.Tip="إضافة صف" AutomationProperties.Name="زيادة صفوف الكولاج" Content="+" />
         </Grid>
       </Border>
       <Border Grid.Column="2"
@@ -95,24 +133,14 @@
               CornerRadius="{StaticResource ControlCornerRadius}"
               Padding="6,4">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-          <Button x:Name="DecrementCollageColsButton"
-                  Classes="studioSubtle"
-                  MinWidth="24" MinHeight="24" Padding="0"
-                  Command="{Binding DecrementCollageColumnsCommand}"
-                  ToolTip.Tip="إنقاص عمود"
-                  AutomationProperties.Name="إنقاص أعمدة الكولاج"
-                  Content="−" />
+          <Button x:Name="DecrementCollageColsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+                  Command="{Binding DecrementCollageColumnsCommand}" ToolTip.Tip="إنقاص عمود" AutomationProperties.Name="إنقاص أعمدة الكولاج" Content="−" />
           <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="{Binding CollageColumnsInput}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
             <TextBlock Text="أعمدة" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           </StackPanel>
-          <Button x:Name="IncrementCollageColsButton"
-                  Classes="studioSubtle"
-                  MinWidth="24" MinHeight="24" Padding="0"
-                  Command="{Binding IncrementCollageColumnsCommand}"
-                  ToolTip.Tip="إضافة عمود"
-                  AutomationProperties.Name="زيادة أعمدة الكولاج"
-                  Content="+" />
+          <Button x:Name="IncrementCollageColsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+                  Command="{Binding IncrementCollageColumnsCommand}" ToolTip.Tip="إضافة عمود" AutomationProperties.Name="زيادة أعمدة الكولاج" Content="+" />
         </Grid>
       </Border>
     </Grid>
@@ -134,140 +162,129 @@
                                 AutomationProperties.Name="هامش شبكة الكولاج" />
     </StackPanel>
 
-    <!-- أدوات التوزيع وتوازن الخلايا -->
+    <!-- أدوات التوزيع والتخطيط الذكي -->
     <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="5">
-      <Button x:Name="EqualizeCollageCellsButton"
-              Classes="studioSubtle"
-              Command="{Binding EqualizeCollageCellsCommand}"
-              IsEnabled="{Binding CanEditCollageStructure}"
-              ToolTip.Tip="توزيع مساحات الخلايا بالتساوي"
-              AutomationProperties.Name="توزيع متساوٍ للخلايا"
-              Content="توزيع متساوٍ" />
-      <Button x:Name="SmartFitCollageButton"
-              Classes="studioSubtle"
-              Command="{Binding SmartFitCollageLayoutCommand}"
-              ToolTip.Tip="اختيار تخطيط متوازن تلقائياً حسب عدد الصور"
-              AutomationProperties.Name="توزيع ذكي حسب الصور"
-              Content="توزيع ذكي" />
-      <Button x:Name="AutoPackCollageButton"
-              Classes="studioSubtle"
-              Command="{Binding AutoPackCollageSheetCommand}"
-              ToolTip.Tip="أقصى عدد صور للورقة بالمقاس الثابت"
-              AutomationProperties.Name="أقصى تعبئة للورقة"
-              Content="أقصى تعبئة" />
-      <Button x:Name="TransposeCollageButton"
-              Classes="studioSubtle"
-              Command="{Binding TransposeCollageGridCommand}"
-              ToolTip.Tip="عكس الصفوف والأعمدة وأبعاد الخلية"
-              AutomationProperties.Name="عكس الصفوف والأعمدة"
-              Content="عكس الشبكة" />
-      <Button x:Name="MirrorCollageHorizontalButton"
-              Classes="studioSubtle"
-              Command="{Binding MirrorCollageHorizontalCommand}"
-              IsEnabled="{Binding CanEditCollageStructure}"
-              ToolTip.Tip="قلب توزيع الخلايا أفقياً (يمين ⇄ يسار)"
-              AutomationProperties.Name="قلب التخطيط أفقياً"
-              Content="قلب أفقي" />
-      <Button x:Name="MirrorCollageVerticalButton"
-              Classes="studioSubtle"
-              Command="{Binding MirrorCollageVerticalCommand}"
-              IsEnabled="{Binding CanEditCollageStructure}"
-              ToolTip.Tip="قلب توزيع الخلايا رأسياً (أعلى ⇄ أسفل)"
-              AutomationProperties.Name="قلب التخطيط رأسياً"
-              Content="قلب رأسي" />
-      <Button x:Name="CompactCollageSlotsButton"
-              Classes="studioSubtle"
-              Command="{Binding CompactCollageSlotsCommand}"
-              IsVisible="{Binding CanCompactCollageSlots}"
-              ToolTip.Tip="إزالة الفراغات وترتيب الصور الممتلئة بالتسلسل"
-              AutomationProperties.Name="ضغط الفراغات بين الصور"
-              Content="ضغط الفراغات" />
-      <Button x:Name="ShiftCollageSlotsButton"
-              Classes="studioSubtle"
-              Command="{Binding ShiftCollageSlotsForwardCommand}"
-              IsVisible="{Binding CanShuffleCollage}"
-              ToolTip.Tip="تدوير ترتيب الصور خطوة للأمام"
-              AutomationProperties.Name="إزاحة الصور"
-              Content="إزاحة الصور" />
-      <Button x:Name="ShuffleCollageButton"
-              Classes="studioSubtle"
-              Command="{Binding ShuffleCollageSlotsCommand}"
-              IsVisible="{Binding CanShuffleCollage}"
-              ToolTip.Tip="خلط الصور عشوائياً بين الخانات"
-              AutomationProperties.Name="خلط صور الكولاج"
-              Content="خلط الصور" />
+      <Button x:Name="EqualizeCollageCellsButton" Classes="studioSubtle" Command="{Binding EqualizeCollageCellsCommand}"
+              IsEnabled="{Binding CanEditCollageStructure}" ToolTip.Tip="توزيع مساحات الخلايا بالتساوي" AutomationProperties.Name="توزيع متساوٍ للخلايا" Content="توزيع متساوٍ" />
+      <Button x:Name="SmartFitCollageButton" Classes="studioSubtle" Command="{Binding SmartFitCollageLayoutCommand}"
+              ToolTip.Tip="اختيار تخطيط متوازن تلقائياً حسب عدد الصور" AutomationProperties.Name="توزيع ذكي حسب الصور" Content="توزيع ذكي" />
+      <Button x:Name="CycleSmartCollageButton" Classes="studioSubtle" Command="{Binding CycleSmartCollageLayoutCommand}"
+              ToolTip.Tip="تبديل التخطيط الذكي البديل لنفس عدد الصور" AutomationProperties.Name="تخطيط ذكي بديل" Content="بديل" />
+      <Button x:Name="AutoPackCollageButton" Classes="studioSubtle" Command="{Binding AutoPackCollageSheetCommand}"
+              ToolTip.Tip="أقصى عدد صور للورقة بالمقاس الثابت" AutomationProperties.Name="أقصى تعبئة للورقة" Content="أقصى تعبئة" />
+      <Button x:Name="TransposeCollageButton" Classes="studioSubtle" Command="{Binding TransposeCollageGridCommand}"
+              ToolTip.Tip="عكس الصفوف والأعمدة وأبعاد الخلية" AutomationProperties.Name="عكس الصفوف والأعمدة" Content="عكس الشبكة" />
+      <Button x:Name="RotateCollageLayoutButton" Classes="studioSubtle" Command="{Binding RotateCollageLayout90Command}"
+              IsEnabled="{Binding CanEditCollageStructure}" ToolTip.Tip="تدوير بنية التخطيط 90°" AutomationProperties.Name="تدوير التخطيط" Content="تدوير 90°" />
+      <Button x:Name="MirrorCollageHorizontalButton" Classes="studioSubtle" Command="{Binding MirrorCollageHorizontalCommand}"
+              IsEnabled="{Binding CanEditCollageStructure}" ToolTip.Tip="قلب توزيع الخلايا أفقياً" AutomationProperties.Name="قلب التخطيط أفقياً" Content="قلب أفقي" />
+      <Button x:Name="MirrorCollageVerticalButton" Classes="studioSubtle" Command="{Binding MirrorCollageVerticalCommand}"
+              IsEnabled="{Binding CanEditCollageStructure}" ToolTip.Tip="قلب توزيع الخلايا رأسياً" AutomationProperties.Name="قلب التخطيط رأسياً" Content="قلب رأسي" />
+      <Button x:Name="AppendCollageRowButton" Classes="studioSubtle" Command="{Binding AppendCollageRowCommand}"
+              ToolTip.Tip="إضافة صف جديد كامل العرض" AutomationProperties.Name="إضافة صف مخصص" Content="+ صف" />
+      <Button x:Name="AppendCollageColumnButton" Classes="studioSubtle" Command="{Binding AppendCollageColumnCommand}"
+              ToolTip.Tip="إضافة عمود جديد كامل الارتفاع" AutomationProperties.Name="إضافة عمود مخصص" Content="+ عمود" />
     </WrapPanel>
+
+    <!-- أدوات ترتيب ومعالجة صور الشيت -->
+    <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="5" IsVisible="{Binding CanConvertOrShuffleCollage}">
+      <Button x:Name="OptimizeCollageAspectButton" Classes="studioSubtle" Command="{Binding OptimizeCollageByAspectCommand}"
+              IsVisible="{Binding CanShuffleCollage}" ToolTip.Tip="مطابقة الصور الأفقية والرأسية مع أبعاد الخانات" AutomationProperties.Name="مطابقة النسب" Content="مطابقة نسب" />
+      <Button x:Name="AutoOrientAllButton" Classes="studioSubtle" Command="{Binding AutoOrientAllCollageSlotsCommand}"
+              ToolTip.Tip="توجيه كل صورة تلقائياً لملاءمة خانتها" AutomationProperties.Name="توجيه الكل" Content="توجيه الكل" />
+      <Button x:Name="AutoEnhanceAllButton" Classes="studioTinted" Command="{Binding AutoEnhanceAllCollageSlotsCommand}"
+              ToolTip.Tip="تحسين الإضاءة والتباين تلقائياً لكل خانات الشيت" AutomationProperties.Name="تحسين الكل" Content="تحسين الكل" />
+      <Button x:Name="CompactCollageSlotsButton" Classes="studioSubtle" Command="{Binding CompactCollageSlotsCommand}"
+              IsVisible="{Binding CanCompactCollageSlots}" ToolTip.Tip="إزالة الفراغات وترتيب الصور بالتسلسل" AutomationProperties.Name="ضغط الفراغات بين الصور" Content="ضغط الفراغات" />
+      <Button x:Name="ShiftCollageSlotsButton" Classes="studioSubtle" Command="{Binding ShiftCollageSlotsForwardCommand}"
+              IsVisible="{Binding CanShuffleCollage}" ToolTip.Tip="تدوير ترتيب الصور خطوة للأمام" AutomationProperties.Name="إزاحة الصور" Content="إزاحة الصور" />
+      <Button x:Name="ReverseCollageSlotsButton" Classes="studioSubtle" Command="{Binding ReverseCollageSlotsCommand}"
+              IsVisible="{Binding CanShuffleCollage}" ToolTip.Tip="عكس ترتيب الصور في الشيت" AutomationProperties.Name="عكس ترتيب الصور" Content="عكس الترتيب" />
+      <Button x:Name="ShuffleCollageButton" Classes="studioSubtle" Command="{Binding ShuffleCollageSlotsCommand}"
+              IsVisible="{Binding CanShuffleCollage}" ToolTip.Tip="خلط الصور عشوائياً بين الخانات" AutomationProperties.Name="خلط صور الكولاج" Content="خلط الصور" />
+      <Button x:Name="UnlockAllCollageSlotsButton" Classes="studioSubtle" Command="{Binding UnlockAllCollageSlotsCommand}"
+              IsVisible="{Binding HasLockedCollageSlots}" ToolTip.Tip="فتح جميع الخلايا المقفلة" AutomationProperties.Name="فتح الكل" Content="فتح الكل" />
+    </WrapPanel>
+
+    <!-- التوزيع المكاني والإضافات العائمة -->
+    <StackPanel Spacing="4">
+      <TextBlock Text="توزيع مكاني" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+        <ItemsControl ItemsSource="{Binding AvailableCollageSpatialArrangements}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CollageSpatialArrangementOption">
+              <Button Classes="studioSubtle"
+                      Padding="7,3"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyCollageSpatialArrangementCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="{Binding TitleAr}"
+                      AutomationProperties.Name="{Binding TitleAr}"
+                      Content="{Binding TitleAr}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button x:Name="AddFloatingSlotButton" Classes="studioTinted" Padding="7,3"
+                Command="{Binding AddFloatingCollageSlotCommand}"
+                ToolTip.Tip="إضافة خانة عائمة مستقلة وسط الشيت"
+                AutomationProperties.Name="إضافة خانة عائمة"
+                Content="+ خانة" />
+      </WrapPanel>
+    </StackPanel>
 
     <sections:InspectorCollagePrecisionSectionView />
 
     <!-- إجراءات الشبكة والصفحة -->
     <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="5">
-      <Button x:Name="ApplyCollageGridButton"
-              Classes="studioPrimary"
-              Command="{Binding ApplyCollageGridAdjustmentsCommand}"
-              ToolTip.Tip="تطبيق شبكة منتظمة حسب الصفوف والأعمدة والمقاسات"
-              AutomationProperties.Name="تطبيق شبكة الكولاج"
-              Content="تطبيق" />
-      <Button x:Name="ApplyCollageSpecAllPagesButton"
-              Classes="studioSubtle"
-              Command="{Binding ApplyCollageSpecToAllPagesCommand}"
-              ToolTip.Tip="تطبيق تخطيط الكولاج الحالي على كل الصفحات"
-              AutomationProperties.Name="تطبيق الشبكة على كل الصفحات"
-              Content="لكل الصفحات" />
-      <Button x:Name="ToggleAutoRepeatButton"
-              Classes="studioSubtle"
-              Command="{Binding ToggleAutoRepeatCommand}"
-              ToolTip.Tip="تكرار الصورة على كامل الشيت"
-              AutomationProperties.Name="تكرار صورة الهوية"
-              Content="{Binding AutoRepeatToggleText}" />
-      <Button x:Name="ResetAllSlotTransformsButton"
-              Classes="studioSubtle"
-              Command="{Binding ResetAllSlotTransformsCommand}"
-              ToolTip.Tip="إعادة ضبط تأطير كل الخانات"
-              AutomationProperties.Name="إعادة ضبط كل الخانات"
-              Content="إعادة ضبط" />
-      <Button x:Name="ConvertCollageToFreeformButton"
-              Classes="studioSubtle"
-              Command="{Binding ConvertCollageToFreeformCommand}"
-              IsVisible="{Binding CanConvertOrShuffleCollage}"
-              ToolTip.Tip="تحويل الخانات لعناصر حرة مستقلة"
-              AutomationProperties.Name="تحويل لعناصر حرة"
-              Content="عناصر حرة" />
-      <Button x:Name="ClearAllCollageSlotsButton"
-              Classes="studioDestructive"
-              Command="{Binding ClearAllCollageSlotsCommand}"
-              ToolTip.Tip="تفريغ كل الخانات من الصور"
-              AutomationProperties.Name="تفريغ كل الخانات"
-              Content="تفريغ الكل" />
-      <Button x:Name="DisableCollageGridButton"
-              Classes="studioSubtle"
-              Command="{Binding DisableCollageGridCommand}"
-              ToolTip.Tip="إزالة شبكة الكولاج من الصفحة"
-              AutomationProperties.Name="إلغاء شبكة الكولاج"
-              Content="إلغاء" />
+      <Button x:Name="ApplyCollageGridButton" Classes="studioPrimary" Command="{Binding ApplyCollageGridAdjustmentsCommand}"
+              ToolTip.Tip="تطبيق شبكة منتظمة حسب الصفوف والأعمدة والمقاسات" AutomationProperties.Name="تطبيق شبكة الكولاج" Content="تطبيق" />
+      <Button x:Name="ApplyCollageSpecAllPagesButton" Classes="studioSubtle" Command="{Binding ApplyCollageSpecToAllPagesCommand}"
+              ToolTip.Tip="تطبيق تخطيط الكولاج الحالي على كل الصفحات" AutomationProperties.Name="تطبيق الشبكة على كل الصفحات" Content="لكل الصفحات" />
+      <Button x:Name="ToggleAutoRepeatButton" Classes="studioSubtle" Command="{Binding ToggleAutoRepeatCommand}"
+              ToolTip.Tip="تكرار الصورة على كامل الشيت" AutomationProperties.Name="تكرار صورة الهوية" Content="{Binding AutoRepeatToggleText}" />
+      <Button x:Name="ResetAllSlotTransformsButton" Classes="studioSubtle" Command="{Binding ResetAllSlotTransformsCommand}"
+              ToolTip.Tip="إعادة ضبط تأطير كل الخانات" AutomationProperties.Name="إعادة ضبط كل الخانات" Content="إعادة ضبط" />
+      <Button x:Name="ConvertCollageToFreeformButton" Classes="studioSubtle" Command="{Binding ConvertCollageToFreeformCommand}"
+              IsVisible="{Binding CanConvertOrShuffleCollage}" ToolTip.Tip="تحويل الخانات لعناصر حرة مستقلة" AutomationProperties.Name="تحويل لعناصر حرة" Content="عناصر حرة" />
+      <Button x:Name="ClearAllCollageSlotsButton" Classes="studioDestructive" Command="{Binding ClearAllCollageSlotsCommand}"
+              ToolTip.Tip="تفريغ كل الخانات من الصور" AutomationProperties.Name="تفريغ كل الخانات" Content="تفريغ الكل" />
+      <Button x:Name="DisableCollageGridButton" Classes="studioSubtle" Command="{Binding DisableCollageGridCommand}"
+              ToolTip.Tip="إزالة شبكة الكولاج من الصفحة" AutomationProperties.Name="إلغاء شبكة الكولاج" Content="إلغاء" />
     </WrapPanel>
 
+    <!-- قائمة الانتظار التفاعلية -->
     <StackPanel Spacing="6" IsVisible="{Binding HasPendingCollageAssets}">
       <TextBlock Text="{Binding CollagePendingBadgeText}" FontSize="11" Foreground="{DynamicResource ZiwaInfoBrush}" />
+      <ItemsControl x:Name="PendingCollageQueueList" ItemsSource="{Binding PendingCollageItems}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CollagePendingItemViewModel">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,3">
+              <TextBlock Grid.Column="0" Text="{Binding DisplayLabel}" FontSize="11" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+              <Button Grid.Column="1" Classes="studioSubtle" Padding="6,2" MinHeight="22"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).AssignPendingItemToSelectedSlotCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="إدراج في الخانة المحددة" AutomationProperties.Name="إدراج الصورة المنتظرة" Content="إدراج" />
+              <Button Grid.Column="2" Classes="studioSubtle" Padding="5,2" MinHeight="22"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).PromotePendingItemCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="تقديم لأول القائمة" AutomationProperties.Name="تقديم الصورة المنتظرة" Content="↑" />
+              <Button Grid.Column="3" Classes="studioDestructive" Padding="5,2" MinHeight="22"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemovePendingItemCommand}"
+                      CommandParameter="{Binding}" ToolTip.Tip="إزالة من القائمة" AutomationProperties.Name="إزالة الصورة المنتظرة" Content="×" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
       <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
-        <Button x:Name="DistributePendingCollageButton"
-                Classes="studioSubtle"
-                Command="{Binding AutoDistributePendingCollageAssetsCommand}"
-                ToolTip.Tip="توزيع الصور المنتظرة"
-                AutomationProperties.Name="توزيع الصور المنتظرة"
-                Content="توزيع" />
-        <Button x:Name="DistributePendingAcrossPagesButton"
-                Classes="studioPrimary"
-                Command="{Binding DistributePendingAcrossPagesCommand}"
-                ToolTip.Tip="توزيع على صفحات إضافية"
-                AutomationProperties.Name="توزيع الفائض على صفحات جديدة"
-                Content="صفحات جديدة" />
-        <Button x:Name="ClearPendingCollageButton"
-                Classes="studioSubtle"
-                Command="{Binding ClearPendingCollageAssetsCommand}"
-                ToolTip.Tip="مسح الصور المنتظرة في القائمة"
-                AutomationProperties.Name="مسح قائمة الانتظار"
-                Content="مسح" />
+        <Button x:Name="DistributePendingCollageButton" Classes="studioSubtle" Command="{Binding AutoDistributePendingCollageAssetsCommand}"
+                ToolTip.Tip="توزيع الصور المنتظرة" AutomationProperties.Name="توزيع الصور المنتظرة" Content="توزيع" />
+        <Button x:Name="DistributePendingAcrossPagesButton" Classes="studioPrimary" Command="{Binding DistributePendingAcrossPagesCommand}"
+                ToolTip.Tip="توزيع على صفحات إضافية" AutomationProperties.Name="توزيع الفائض على صفحات جديدة" Content="صفحات جديدة" />
+        <Button x:Name="ClearPendingCollageButton" Classes="studioSubtle" Command="{Binding ClearPendingCollageAssetsCommand}"
+                ToolTip.Tip="مسح الصور المنتظرة في القائمة" AutomationProperties.Name="مسح قائمة الانتظار" Content="مسح" />
       </WrapPanel>
     </StackPanel>
   </StackPanel>

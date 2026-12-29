@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.IO.Hashing;
+using ImageMagick;
 using Ziwa.Domain.Math;
 
 namespace Ziwa.Rendering.Export;
@@ -6,7 +8,6 @@ namespace Ziwa.Rendering.Export;
 public static class RasterDpiMetadataInjector
 {
     private static ReadOnlySpan<byte> PngSignature => [137, 80, 78, 71, 13, 10, 26, 10];
-    private static readonly uint[] CrcTable = BuildCrcTable();
 
     public static byte[] InjectPngPhysChunk(ReadOnlySpan<byte> pngBytes, double dpi)
     {
@@ -103,68 +104,47 @@ public static class RasterDpiMetadataInjector
         return output;
     }
 
-    public static bool TryReadPngDpi(ReadOnlySpan<byte> pngBytes, out double dpiX, out double dpiY)
+    public static bool TryReadPngDpi(ReadOnlySpan<byte> pngBytes, out double dpiX, out double dpiY) =>
+        TryReadRasterDpi(pngBytes, isPng: true, out dpiX, out dpiY);
+
+    public static bool TryReadJpegDpi(ReadOnlySpan<byte> jpegBytes, out double dpiX, out double dpiY) =>
+        TryReadRasterDpi(jpegBytes, isPng: false, out dpiX, out dpiY);
+
+    private static bool TryReadRasterDpi(ReadOnlySpan<byte> bytes, bool isPng, out double dpiX, out double dpiY)
     {
         dpiX = 0.0;
         dpiY = 0.0;
 
-        if (pngBytes.Length < 33 || !pngBytes[..8].SequenceEqual(PngSignature))
+        if (bytes.Length < 8)
         {
             return false;
         }
 
-        int offset = 8;
-        while (offset + 12 <= pngBytes.Length)
+        try
         {
-            int length = BinaryPrimitives.ReadInt32BigEndian(pngBytes.Slice(offset, 4));
-            if (length < 0 || offset + 12 + length > pngBytes.Length)
+            var info = new MagickImageInfo(bytes);
+            bool formatMatches = isPng
+                ? info.Format is MagickFormat.Png or MagickFormat.Png8 or MagickFormat.Png24 or MagickFormat.Png32 or MagickFormat.Png48 or MagickFormat.Png64 or MagickFormat.Png00
+                : info.Format is MagickFormat.Jpeg or MagickFormat.Jpg or MagickFormat.Pjpeg;
+            if (!formatMatches || info.Density is null || info.Density.Units == DensityUnit.Undefined)
             {
                 return false;
             }
 
-            ReadOnlySpan<byte> type = pngBytes.Slice(offset + 4, 4);
-            if (type.SequenceEqual("pHYs"u8) && length == 9)
+            Density inchDensity = info.Density.ChangeUnits(DensityUnit.PixelsPerInch);
+            if (!double.IsFinite(inchDensity.X) || !double.IsFinite(inchDensity.Y) || inchDensity.X <= 0 || inchDensity.Y <= 0)
             {
-                ReadOnlySpan<byte> data = pngBytes.Slice(offset + 8, 9);
-                if (data[8] != 1)
-                {
-                    return false;
-                }
-
-                uint ppmX = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(0, 4));
-                uint ppmY = BinaryPrimitives.ReadUInt32BigEndian(data.Slice(4, 4));
-                dpiX = (ppmX * DomainMath.MmPerInch) / 1000.0;
-                dpiY = (ppmY * DomainMath.MmPerInch) / 1000.0;
-                return true;
+                return false;
             }
 
-            offset += 12 + length;
+            dpiX = inchDensity.X;
+            dpiY = inchDensity.Y;
+            return true;
         }
-
-        return false;
-    }
-
-    public static bool TryReadJpegDpi(ReadOnlySpan<byte> jpegBytes, out double dpiX, out double dpiY)
-    {
-        dpiX = 0.0;
-        dpiY = 0.0;
-
-        if (jpegBytes.Length < 20 || jpegBytes[0] != 0xFF || jpegBytes[1] != 0xD8)
+        catch (MagickException)
         {
             return false;
         }
-
-        if (jpegBytes[2] == 0xFF &&
-            jpegBytes[3] == 0xE0 &&
-            jpegBytes.Slice(6, 5).SequenceEqual("JFIF\0"u8) &&
-            jpegBytes[13] == 1)
-        {
-            dpiX = BinaryPrimitives.ReadUInt16BigEndian(jpegBytes.Slice(14, 2));
-            dpiY = BinaryPrimitives.ReadUInt16BigEndian(jpegBytes.Slice(16, 2));
-            return dpiX > 0 && dpiY > 0;
-        }
-
-        return false;
     }
 
     private static void WritePhysChunk(Stream stream, uint pixelsPerMeter)
@@ -180,40 +160,11 @@ public static class RasterDpiMetadataInjector
         stream.Write("pHYs"u8);
         stream.Write(data);
 
-        uint crc = 0xFFFF_FFFFu;
-        crc = UpdateCrc(crc, "pHYs"u8);
-        crc = UpdateCrc(crc, data);
-        crc ^= 0xFFFF_FFFFu;
-
+        var crc = new Crc32();
+        crc.Append("pHYs"u8);
+        crc.Append(data);
         Span<byte> crcBytes = stackalloc byte[4];
-        BinaryPrimitives.WriteUInt32BigEndian(crcBytes, crc);
+        BinaryPrimitives.WriteUInt32BigEndian(crcBytes, crc.GetCurrentHashAsUInt32());
         stream.Write(crcBytes);
-    }
-
-    private static uint UpdateCrc(uint crc, ReadOnlySpan<byte> bytes)
-    {
-        foreach (byte b in bytes)
-        {
-            crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
-        }
-
-        return crc;
-    }
-
-    private static uint[] BuildCrcTable()
-    {
-        uint[] table = new uint[256];
-        for (uint n = 0; n < 256; n++)
-        {
-            uint c = n;
-            for (int k = 0; k < 8; k++)
-            {
-                c = (c & 1) != 0 ? 0xEDB8_8320u ^ (c >> 1) : c >> 1;
-            }
-
-            table[n] = c;
-        }
-
-        return table;
     }
 }

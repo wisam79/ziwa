@@ -159,7 +159,7 @@ public static partial class CollageOperations
         }
 
         ImmutableArray<CollageSlot> next = layout.Slots.Select(s =>
-            s.Id == sourceSlotId
+            s.Id == sourceSlotId || s.IsLocked
                 ? s
                 : s with
                 {
@@ -176,6 +176,10 @@ public static partial class CollageOperations
                     FitMode = source.FitMode,
                     BackgroundColor = source.BackgroundColor,
                     Shadow = source.Shadow,
+                    InnerPaddingMm = source.InnerPaddingMm,
+                    BottomMatExtraMm = source.BottomMatExtraMm,
+                    MatColor = source.MatColor,
+                    CaptionColor = source.CaptionColor,
                 }).ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with { Slots = next });
@@ -190,21 +194,8 @@ public static partial class CollageOperations
         }
 
         ImmutableArray<CollageSlot> next = layout.Slots.Select(s =>
-            s.Id == targetSlotId
-                ? s with
-                {
-                    AssignedAssetId = srcAsset,
-                    OriginalAssetId = sourceSnapshot.OriginalAssetId ?? srcAsset,
-                    Crop = sourceSnapshot.Crop ?? CropSpec.Identity,
-                    QuarterTurns = ((sourceSnapshot.QuarterTurns % 4) + 4) % 4,
-                    FlipHorizontal = sourceSnapshot.FlipHorizontal,
-                    FlipVertical = sourceSnapshot.FlipVertical,
-                    RotationDeg = sourceSnapshot.RotationDeg,
-                    Opacity = sourceSnapshot.Opacity,
-                    Filters = sourceSnapshot.Filters,
-                    FitMode = sourceSnapshot.FitMode,
-                    BackgroundColor = sourceSnapshot.BackgroundColor,
-                }
+            s.Id == targetSlotId && !s.IsLocked
+                ? CopySlotContent(s, sourceSnapshot) with { Crop = sourceSnapshot.Crop ?? CropSpec.Identity }
                 : s).ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with { Slots = next });

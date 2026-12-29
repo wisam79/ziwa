@@ -11,11 +11,15 @@
     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
       <StackPanel x:Name="PageActions" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
         <Button x:Name="AddPageButton" Classes="workspaceAction subtleAction" Command="{Binding AddPageCommand}"
-                ToolTip.Tip="إضافة صفحة جديدة (Ctrl+Shift+N)" AutomationProperties.Name="إضافة صفحة">
+                ToolTip.Tip="إضافة صفحة حرة (Ctrl+Shift+N)" AutomationProperties.Name="إضافة صفحة">
           <StackPanel Classes="workspaceActionLabel">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
             <TextBlock Text="صفحة" />
           </StackPanel>
+        </Button>
+        <Button x:Name="AddCollagePageButton" Classes="workspaceAction iconOnly subtleAction" Command="{Binding AddCollagePageCommand}"
+                ToolTip.Tip="إضافة صفحة كولاج" AutomationProperties.Name="إضافة صفحة كولاج">
+          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
         </Button>
         <Button x:Name="FrontBackToggleButton" Classes="workspaceAction subtleAction" Command="{Binding EnsureOrToggleFrontBackCommand}"
                 ToolTip.Tip="وجه وظهر" AutomationProperties.Name="وجه وظهر" Content="وجه / ظهر" />
@@ -54,10 +58,11 @@
             <DataTemplate x:DataType="vm:PageTabItemViewModel">
               <Button x:Name="PageTabButton" Classes="workspaceAction pageTab" Classes.active="{Binding IsActive}"
                       Command="{Binding $parent[local:PageStripView].((vm:MainWindowViewModel)DataContext).SelectPageByIndexCommand}"
-                      CommandParameter="{Binding Index}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding AccessibleLabel}">
+                      CommandParameter="{Binding Index}" ToolTip.Tip="{Binding ModeToolTipText}" AutomationProperties.Name="{Binding AccessibleLabel}">
                 <Button.ContextMenu>
                   <ContextMenu DataContext="{Binding #PageTabButton.DataContext}" FlowDirection="RightToLeft" x:DataType="vm:PageTabItemViewModel">
                     <MenuItem Header="تكرار الصفحة" Command="{Binding DuplicateCommand}" />
+                    <MenuItem Header="تبديل الكولاج / الحر" Command="{Binding TogglePageCollageModeCommand}" />
                     <MenuItem Header="تقديم الصفحة" Command="{Binding MoveEarlierCommand}" />
                     <MenuItem Header="تأخير الصفحة" Command="{Binding MoveLaterCommand}" />
                     <Separator />
@@ -67,6 +72,9 @@
                 <StackPanel Classes="workspaceActionLabel">
                   <Ellipse Classes="pageTabMarker" Width="6" Height="6" VerticalAlignment="Center"
                            Fill="{DynamicResource ZiwaFocusStrokeBrush}" />
+                  <PathIcon Data="{StaticResource IconCollage}" Width="12" Height="12" VerticalAlignment="Center"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
+                            IsVisible="{Binding IsCollagePage}" IsHitTestVisible="False" />
                   <TextBlock Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis" MaxWidth="144" />
                 </StackPanel>
               </Button>

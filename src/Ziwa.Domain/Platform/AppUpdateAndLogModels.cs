@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text.RegularExpressions;
 
 namespace Ziwa.Domain.Platform;
@@ -44,6 +45,7 @@ public static class AppUpdatePolicy
 {
     public const long MaxInstallerBytes = 250L * 1024L * 1024L;
     public const int Sha256HexLength = 64;
+    private static readonly SearchValues<char> LowerHexChars = SearchValues.Create("0123456789abcdef");
 
     public static bool TryNormalizeSha256Hex(string? candidate, out string normalizedHex)
     {
@@ -54,20 +56,10 @@ public static class AppUpdatePolicy
         }
 
         string trimmed = candidate.Trim().ToLowerInvariant();
-        if (trimmed.Length != Sha256HexLength)
+        if (trimmed.Length != Sha256HexLength || trimmed.AsSpan().IndexOfAnyExcept(LowerHexChars) >= 0)
         {
             normalizedHex = string.Empty;
             return false;
-        }
-
-        foreach (char c in trimmed)
-        {
-            bool isHex = (c is >= '0' and <= '9') || (c is >= 'a' and <= 'f');
-            if (!isHex)
-            {
-                normalizedHex = string.Empty;
-                return false;
-            }
         }
 
         normalizedHex = trimmed;

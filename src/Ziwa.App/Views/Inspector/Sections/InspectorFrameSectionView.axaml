@@ -65,15 +65,21 @@
                          Color="{Binding CollageSlotBorderColor}"
                          ToolTip.Tip="اختيار لون إطار خانة الكولاج"
                          AutomationProperties.Name="لون إطار الخانة" />
-            <CheckBox x:Name="CollageSlotShadowCheckBox"
+            <ComboBox x:Name="CollageSlotShadowComboBox"
                       Grid.Column="2"
-                      HorizontalAlignment="Right"
-                      IsChecked="{Binding CollageSlotHasShadow}"
-                      ToolTip.Tip="ظل ناعم للخانة"
-                      AutomationProperties.Name="ظل ناعم للخانة"
-                      Content="ظل" />
+                      ItemsSource="{Binding AvailableCollageShadowOptions}"
+                      SelectedItem="{Binding SelectedCollageShadowOption}"
+                      HorizontalAlignment="Stretch"
+                      ToolTip.Tip="مستوى ظل خانة الكولاج"
+                      AutomationProperties.Name="ظل خانة الكولاج">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:CollageShadowPresetOption">
+                  <TextBlock Text="{Binding TitleAr}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
           </Grid>
-          <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto" ColumnSpacing="8">
+          <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
             <CheckBox x:Name="CollageSlotHasBackgroundCheckBox"
                       Grid.Column="0"
                       IsChecked="{Binding CollageSlotHasBackground}"
@@ -85,8 +91,51 @@
                          Color="{Binding CollageSlotBackgroundColor}"
                          ToolTip.Tip="اختيار لون خلفية خانة الكولاج"
                          AutomationProperties.Name="لون خلفية الخانة" />
+            <Button x:Name="ApplySlotBgAllButton"
+                    Grid.Column="2"
+                    Classes="studioSubtle"
+                    HorizontalAlignment="Right"
+                    Command="{Binding ApplySlotBackgroundToAllCommand}"
+                    ToolTip.Tip="تعميم لون الخلفية على كل الخانات"
+                    AutomationProperties.Name="خلفية للكل"
+                    Content="خلفية للكل" />
           </Grid>
         </Grid>
+        <Expander x:Name="CollageSlotMatAndCaptionExpander" Header="حشوة بولارويد وتعليق" IsExpanded="False">
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,6,*">
+              <controls:StudioNumberField Grid.Column="0" Label="حشوة" Unit="مم"
+                                          Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
+                                          Value="{Binding CollageSlotInnerPaddingMm}"
+                                          ToolTip.Tip="حشوة الإطار الداخلي حول الصورة بالمليمتر" AccessibleName="حشوة داخلية" />
+              <controls:StudioNumberField Grid.Column="2" Label="سفلية" Unit="مم"
+                                          Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
+                                          Value="{Binding CollageSlotBottomMatExtraMm}"
+                                          ToolTip.Tip="حافة إضافية سفلية بأسلوب بولارويد للتعليق" AccessibleName="حافة بولارويد السفلية" />
+            </Grid>
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+              <CheckBox Grid.Column="0" IsChecked="{Binding CollageSlotHasMatColor}"
+                        ToolTip.Tip="لون حشوة الإطار الداخلي" AutomationProperties.Name="لون الحشوة" Content="لون الحشوة" />
+              <ColorPicker Grid.Column="1" Color="{Binding CollageSlotMatColor}"
+                           ToolTip.Tip="اختيار لون الحشوة" AutomationProperties.Name="اختيار لون الحشوة" />
+              <Button Grid.Column="2" Classes="studioSubtle" HorizontalAlignment="Right"
+                      Command="{Binding ApplySlotMatAndCaptionToAllCommand}"
+                      ToolTip.Tip="تعميم الحشوة على كل الخانات" AutomationProperties.Name="تعميم الحشوة" Content="للكل" />
+            </Grid>
+            <TextBox x:Name="CollageSlotCaptionTextBox"
+                     Text="{Binding CollageSlotCaptionText}"
+                     Watermark="تعليق قصير أسفل الصورة…"
+                     MaxLength="200"
+                     ToolTip.Tip="تعليق عربي أو إنجليزي يُرسم داخل الخانة"
+                     AutomationProperties.Name="تعليق الخانة" />
+          </StackPanel>
+        </Expander>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+          <Button x:Name="CopySlotStyleButton" Classes="studioSubtle" Command="{Binding CopySelectedSlotStyleCommand}"
+                  ToolTip.Tip="نسخ مظهر الخانة (الإطار، الظل، الحشوة، المرشح)" AutomationProperties.Name="نسخ النمط" Content="نسخ نمط" />
+          <Button x:Name="PasteSlotStyleButton" Classes="studioSubtle" Command="{Binding PasteSelectedSlotStyleCommand}"
+                  IsEnabled="{Binding CanPasteSlotStyle}" ToolTip.Tip="لصق مظهر الخانة المنسوخ" AutomationProperties.Name="لصق النمط" Content="لصق نمط" />
+        </WrapPanel>
         <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
           <Button x:Name="SlotBgWhitePresetButton"
                   Classes="studioSubtle"

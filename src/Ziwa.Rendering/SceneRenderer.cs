@@ -78,7 +78,23 @@ public sealed partial class SceneRenderer : IDisposable
 
             if (page.CollageLayout is { Slots.IsDefaultOrEmpty: false } collage)
             {
-                foreach (CollageSlot slot in collage.Slots)
+                DrawCollageSheetFrame(canvas, collage);
+
+                bool needsZSort = false;
+                for (int i = 0; i < collage.Slots.Length; i++)
+                {
+                    if (collage.Slots[i].ZOrder != 0)
+                    {
+                        needsZSort = true;
+                        break;
+                    }
+                }
+
+                IEnumerable<CollageSlot> orderedSlots = needsZSort
+                    ? collage.Slots.OrderBy(s => s.ZOrder).ThenBy(s => s.Index)
+                    : collage.Slots;
+
+                foreach (CollageSlot slot in orderedSlots)
                 {
                     if (!canvas.QuickReject(ComputeSlotCullRect(slot)))
                     {
@@ -88,7 +104,7 @@ public sealed partial class SceneRenderer : IDisposable
 
                 if (collage.Spec.ShowPrintCutGuides && collage.Slots.Length > 1)
                 {
-                    DrawCollagePrintCutGuides(canvas, collage.Slots);
+                    DrawCollagePrintCutGuides(canvas, collage);
                 }
             }
 

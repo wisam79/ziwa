@@ -100,6 +100,22 @@ public static partial class SchemaValidator
             if (!Enum.IsDefined(layout.Spec.SizingMode)) { errors.Add($"{prefix}.Spec.SizingMode is unsupported."); }
             if (!Enum.IsDefined(layout.Spec.Alignment)) { errors.Add($"{prefix}.Spec.Alignment is unsupported."); }
             if (!Enum.IsDefined(layout.Spec.MixedOrientation)) { errors.Add($"{prefix}.Spec.MixedOrientation is unsupported."); }
+            if (!Enum.IsDefined(layout.Spec.CutGuideStyle)) { errors.Add($"{prefix}.Spec.CutGuideStyle is unsupported."); }
+            if (layout.Spec.CustomMargins is { } cm &&
+                (!IsFiniteNonNegative(cm.Top) || cm.Top > MaxPageDimensionMm ||
+                 !IsFiniteNonNegative(cm.Right) || cm.Right > MaxPageDimensionMm ||
+                 !IsFiniteNonNegative(cm.Bottom) || cm.Bottom > MaxPageDimensionMm ||
+                 !IsFiniteNonNegative(cm.Left) || cm.Left > MaxPageDimensionMm))
+            {
+                errors.Add($"{prefix}.Spec.CustomMargins must be finite within [0, {MaxPageDimensionMm}].");
+            }
+
+            if (!IsFiniteNonNegative(layout.Spec.SheetCornerRadiusMm) || layout.Spec.SheetCornerRadiusMm > MaxPageDimensionMm)
+            {
+                errors.Add($"{prefix}.Spec.SheetCornerRadiusMm must be finite within [0, {MaxPageDimensionMm}].");
+            }
+
+            ValidateStroke(layout.Spec.SheetBorder, $"{prefix}.Spec.SheetBorder", errors);
             if (layout.Spec.Rows < 1 || layout.Spec.Columns < 1 ||
                 layout.Spec.Rows > CollageCellLayoutEngine.MaxCustomCells ||
                 layout.Spec.Columns > CollageCellLayoutEngine.MaxCustomCells)
@@ -213,6 +229,50 @@ public static partial class SchemaValidator
             if (!IsFiniteNonNegative(slot.CornerRadiusMm))
             {
                 errors.Add($"{slotPrefix}.CornerRadiusMm must be finite and >= 0.");
+            }
+
+            if (!IsFiniteNonNegative(slot.InnerPaddingMm) || slot.InnerPaddingMm > MaxPageDimensionMm)
+            {
+                errors.Add($"{slotPrefix}.InnerPaddingMm must be finite within [0, {MaxPageDimensionMm}].");
+            }
+
+            if (!IsFiniteNonNegative(slot.BottomMatExtraMm) || slot.BottomMatExtraMm > MaxPageDimensionMm)
+            {
+                errors.Add($"{slotPrefix}.BottomMatExtraMm must be finite within [0, {MaxPageDimensionMm}].");
+            }
+
+            if (slot.Caption is { Length: > 200 })
+            {
+                errors.Add($"{slotPrefix}.Caption cannot exceed 200 characters.");
+            }
+
+            if (!Enum.IsDefined(slot.Shape))
+            {
+                errors.Add($"{slotPrefix}.Shape is unsupported.");
+            }
+
+            if (slot.CustomCornerRadii is { } ccr &&
+                (!IsFiniteNonNegative(ccr.TopLeft) || !IsFiniteNonNegative(ccr.TopRight) ||
+                 !IsFiniteNonNegative(ccr.BottomRight) || !IsFiniteNonNegative(ccr.BottomLeft)))
+            {
+                errors.Add($"{slotPrefix}.CustomCornerRadii values must be finite and >= 0.");
+            }
+
+            if (!double.IsFinite(slot.FrameRotationDeg) || slot.FrameRotationDeg < -180.0 || slot.FrameRotationDeg > 180.0)
+            {
+                errors.Add($"{slotPrefix}.FrameRotationDeg must be finite within [-180, 180].");
+            }
+
+            if (!double.IsFinite(slot.FrameScale) ||
+                (System.Math.Abs(slot.FrameScale) > 1e-6 && (slot.FrameScale < 0.25 || slot.FrameScale > 2.5)))
+            {
+                errors.Add($"{slotPrefix}.FrameScale must be 0 (default) or finite within [0.25, 2.5].");
+            }
+
+            if (!double.IsFinite(slot.OffsetXMm) || System.Math.Abs(slot.OffsetXMm) > MaxPageDimensionMm ||
+                !double.IsFinite(slot.OffsetYMm) || System.Math.Abs(slot.OffsetYMm) > MaxPageDimensionMm)
+            {
+                errors.Add($"{slotPrefix}.OffsetXMm/OffsetYMm must be finite within [-{MaxPageDimensionMm}, {MaxPageDimensionMm}].");
             }
 
             if (!double.IsFinite(slot.RotationDeg) || slot.RotationDeg < -180.0 || slot.RotationDeg > 180.0)

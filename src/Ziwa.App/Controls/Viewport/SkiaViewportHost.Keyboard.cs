@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Avalonia.Input;
 using Ziwa.App.Services;
 using Ziwa.Application.Collage;
@@ -220,6 +221,95 @@ public sealed partial class SkiaViewportHost
                 "تحريك بالأسهم",
                 doc => FreeformSceneOperations.TranslateNodes(doc, selectedSet, dx, dy),
                 coalesceKey);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.OemPlus or Key.Add or Key.OemMinus or Key.Subtract &&
+            Session.ActiveCropSlotId is { } zoomCropSlotId &&
+            Session.EffectiveDocument.ActivePage.CollageLayout?.Slots.FirstOrDefault(s => s.Id == zoomCropSlotId) is { AssignedAssetId: not null } zoomSlot)
+        {
+            double zoomFactor = e.Key is Key.OemPlus or Key.Add ? 1.1 : (1.0 / 1.1);
+            CropSpec nextCrop = zoomSlot.EffectiveCrop with
+            {
+                Zoom = Math.Clamp(zoomSlot.EffectiveCrop.Zoom * zoomFactor, 1.0, 20.0),
+            };
+            Session.UpdateTransientPreview(doc => CollageOperations.TransformSlotContent(doc, zoomCropSlotId, crop: nextCrop));
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down &&
+            Session.ActiveCropSlotId is null &&
+            Session.ActiveCropNodeId is null &&
+            Session.ActiveTextEditNodeId is null &&
+            Session.SelectedNodeIds.IsDefaultOrEmpty &&
+            Session.SelectedCollageSlotId is { } navSlotId &&
+            Session.EffectiveDocument.ActivePage.CollageLayout is { Slots.Length: > 1 } navLayout)
+        {
+            Ziwa.Domain.Collage.CollageMergeDirection dir = e.Key switch
+            {
+                Key.Right => Ziwa.Domain.Collage.CollageMergeDirection.Right,
+                Key.Left => Ziwa.Domain.Collage.CollageMergeDirection.Left,
+                Key.Down => Ziwa.Domain.Collage.CollageMergeDirection.Down,
+                _ => Ziwa.Domain.Collage.CollageMergeDirection.Up,
+            };
+
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            {
+                (double ndx, double ndy) = e.Key switch
+                {
+                    Key.Right => (2.0, 0.0),
+                    Key.Left => (-2.0, 0.0),
+                    Key.Down => (0.0, 2.0),
+                    _ => (0.0, -2.0),
+                };
+                Session.ApplyCommand("إزاحة موضع الخانة", doc => CollageOperations.NudgeSlotOffset(doc, navSlotId, ndx, ndy), $"slot.nudge:{navSlotId.Value}");
+            }
+            else if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+            {
+                SlotId? swappedTarget = null;
+                if (Session.ApplyCommand("تبديل الخانة مع المجاورة", doc => CollageOperations.SwapSlotWithAdjacent(doc, navSlotId, dir, out swappedTarget)) &&
+                    swappedTarget is { } nextId)
+                {
+                    Session.SelectCollageSlot(nextId);
+                }
+            }
+            else
+            {
+                int curIdx = -1;
+                for (int i = 0; i < navLayout.Slots.Length; i++)
+                {
+                    if (navLayout.Slots[i].Id == navSlotId)
+                    {
+                        curIdx = i;
+                        break;
+                    }
+                }
+
+                if (curIdx >= 0)
+                {
+                    ImmutableArray<RectMm> rects = [.. navLayout.Slots.Select(s => s.BoundsMm)];
+                    int adjIdx = Ziwa.Domain.Collage.CollageCellLayoutEngine.FindAdjacentCellIndex(rects, curIdx, dir);
+                    if (adjIdx >= 0)
+                    {
+                        Session.SelectCollageSlot(navLayout.Slots[adjIdx].Id);
+                    }
+                }
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Delete &&
+            e.KeyModifiers == KeyModifiers.Shift &&
+            Session.ActiveTextEditNodeId is null &&
+            Session.SelectedNodeIds.IsDefaultOrEmpty &&
+            Session.SelectedCollageSlotId is { } deleteSlotId &&
+            Session.EffectiveDocument.ActivePage.CollageLayout is { Slots.Length: > 1 })
+        {
+            Session.ApplyCommand("حذف خلية من الكولاج", doc => CollageOperations.DeleteSlot(doc, deleteSlotId));
             e.Handled = true;
             return;
         }

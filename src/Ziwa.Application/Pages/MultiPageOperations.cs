@@ -38,6 +38,43 @@ public static class MultiPageOperations
         };
     }
 
+    public static ZiwaDocument AddCollagePage(ZiwaDocument doc, CollageGridSpec spec, string? customName = null)
+    {
+        ArgumentNullException.ThrowIfNull(doc);
+        ArgumentNullException.ThrowIfNull(spec);
+
+        PageModel reference = doc.ActivePage;
+        string name = string.IsNullOrWhiteSpace(customName)
+            ? $"كولاج {doc.Pages.Length + 1}"
+            : customName.Trim();
+
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(
+            reference.WidthMm,
+            reference.HeightMm,
+            spec,
+            previous: null);
+
+        var collagePage = new PageModel(
+            Id: PageId.New(),
+            Name: name,
+            WidthMm: reference.WidthMm,
+            HeightMm: reference.HeightMm,
+            BleedMm: reference.BleedMm,
+            SafeMarginMm: reference.SafeMarginMm,
+            Background: reference.Background,
+            Nodes: [],
+            CollageLayout: layout);
+
+        ImmutableArray<PageModel> nextPages = doc.Pages.Add(collagePage);
+        return doc with
+        {
+            Mode = EditorWorkflow.Collage,
+            Pages = nextPages,
+            ActivePageIndex = nextPages.Length - 1,
+            UpdatedAtUtc = DateTimeOffset.UtcNow,
+        };
+    }
+
     public static ZiwaDocument DuplicatePage(ZiwaDocument doc, int pageIndex)
     {
         ArgumentNullException.ThrowIfNull(doc);

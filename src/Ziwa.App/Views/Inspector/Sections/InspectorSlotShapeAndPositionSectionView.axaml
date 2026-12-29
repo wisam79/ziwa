@@ -1,0 +1,131 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorSlotShapeAndPositionSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <StackPanel Spacing="8" IsVisible="{Binding IsCollageSlotSelected}">
+    <!-- معرض أشكال الخانات (22 شكلاً مرئياً عبر Skia) -->
+    <controls:StudioCard x:Name="CollageSlotShapeGalleryCard" Header="شكل الخانة">
+      <StackPanel Spacing="6">
+        <ItemsControl x:Name="CollageSlotShapeGallery"
+                      ItemsSource="{Binding AvailableCollageSlotShapes}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Columns="4" ColumnSpacing="4" RowSpacing="4" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CollageSlotShapeOption">
+              <Button Classes="slotShapeTile"
+                      Padding="2,3"
+                      MinHeight="34"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyCollageSlotShapeCommand}"
+                      CommandParameter="{Binding}"
+                      ToolTip.Tip="{Binding TitleAr}"
+                      AutomationProperties.Name="{Binding TitleAr}">
+                <controls:CollageSlotShapeThumbControl SlotShape="{Binding Shape}"
+                                                       FallbackMask="{Binding FallbackMask}"
+                                                       Width="24" Height="24"
+                                                       FillBrush="{DynamicResource ZiwaPrimarySubtleBrush}"
+                                                       StrokeBrush="{DynamicResource ZiwaPrimaryActionBrush}" />
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <UniformGrid Columns="2" ColumnSpacing="5">
+          <Button x:Name="ApplySlotShapeAllButton"
+                  Classes="studioSubtle"
+                  Command="{Binding ApplySelectedSlotShapeToAllCommand}"
+                  ToolTip.Tip="تطبيق شكل الخانة المحددة على كل الخانات"
+                  AutomationProperties.Name="تعميم الشكل على الكل"
+                  Content="شكل للكل" />
+          <Button x:Name="AlternatingSlotShapesButton"
+                  Classes="studioSubtle"
+                  Command="{Binding ApplyAlternatingCollageShapesCommand}"
+                  ToolTip.Tip="توزيع تشكيلة متناغمة من الأشكال على الشيت"
+                  AutomationProperties.Name="تنويع الأشكال"
+                  Content="تنويع الأشكال" />
+        </UniformGrid>
+      </StackPanel>
+    </controls:StudioCard>
+
+    <!-- الأركان المستقلة -->
+    <Expander x:Name="CollageSlotIndependentCornersExpander" Header="أركان مستقلة" IsExpanded="False">
+      <StackPanel Spacing="6">
+        <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="6">
+          <controls:StudioNumberField Grid.Row="0" Grid.Column="0" Label="أعلى يمين" Unit="مم"
+                                      Minimum="0" Maximum="40" Increment="1" FormatString="0.#"
+                                      Value="{Binding SlotCornerTopRightMm}"
+                                      ToolTip.Tip="نصف قطر الزاوية العليا اليمنى" AccessibleName="الزاوية العليا اليمنى" />
+          <controls:StudioNumberField Grid.Row="0" Grid.Column="2" Label="أعلى يسار" Unit="مم"
+                                      Minimum="0" Maximum="40" Increment="1" FormatString="0.#"
+                                      Value="{Binding SlotCornerTopLeftMm}"
+                                      ToolTip.Tip="نصف قطر الزاوية العليا اليسرى" AccessibleName="الزاوية العليا اليسرى" />
+          <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="أسفل يمين" Unit="مم"
+                                      Minimum="0" Maximum="40" Increment="1" FormatString="0.#"
+                                      Value="{Binding SlotCornerBottomRightMm}"
+                                      ToolTip.Tip="نصف قطر الزاوية السفلى اليمنى" AccessibleName="الزاوية السفلى اليمنى" />
+          <controls:StudioNumberField Grid.Row="1" Grid.Column="2" Label="أسفل يسار" Unit="مم"
+                                      Minimum="0" Maximum="40" Increment="1" FormatString="0.#"
+                                      Value="{Binding SlotCornerBottomLeftMm}"
+                                      ToolTip.Tip="نصف قطر الزاوية السفلى اليسرى" AccessibleName="الزاوية السفلى اليسرى" />
+        </Grid>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+          <Button Classes="studioSubtle" Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="archTop"
+                  ToolTip.Tip="تقويس أعلى الخانة فقط" AutomationProperties.Name="قوس علوي" Content="قوس علوي" />
+          <Button Classes="studioSubtle" Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="leaf"
+                  ToolTip.Tip="تقويس زاويتين متقابلتين (ورقة)" AutomationProperties.Name="زاويتا ورقة" Content="ورقة" />
+          <Button Classes="studioSubtle" Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="ticket"
+                  ToolTip.Tip="تقويس متقابل عكسي" AutomationProperties.Name="متقابل عكسي" Content="عكسي" />
+          <Button Classes="studioSubtle" Command="{Binding ApplyCornerRadiiPresetCommand}" CommandParameter="reset"
+                  ToolTip.Tip="تصفير الأركان المستقلة" AutomationProperties.Name="تصفير الأركان" Content="تصفير" />
+        </WrapPanel>
+      </StackPanel>
+    </Expander>
+
+    <!-- الموضع والمقياس والإمالة وترتيب الطبقات -->
+    <controls:StudioCard x:Name="CollageSlotPlacementCard" Header="الموضع والمستوى">
+      <StackPanel Spacing="6">
+        <controls:StudioSliderRow x:Name="CollageSlotFrameScaleSlider"
+                                  Label="الحجم"
+                                  Minimum="35" Maximum="180" TickFrequency="5" DefaultValue="100"
+                                  DisplayFormat="0" Unit="%"
+                                  Value="{Binding CollageSlotFrameScalePercent}"
+                                  ToolTip.Tip="تكبير أو تصغير إطار الخانة حول مركزه"
+                                  AutomationProperties.Name="مقياس إطار الخانة" />
+        <controls:StudioSliderRow x:Name="CollageSlotFrameRotationSlider"
+                                  Label="إمالة"
+                                  Minimum="-45" Maximum="45" TickFrequency="0.5" DefaultValue="0"
+                                  DisplayFormat="0.#" Unit="°"
+                                  Value="{Binding CollageSlotFrameRotationDeg}"
+                                  ToolTip.Tip="إمالة إطار الخانة بالكامل (أو Shift+سحب لتحريك الموضع)"
+                                  AutomationProperties.Name="إمالة إطار الخانة" />
+        <Grid ColumnDefinitions="*,6,*">
+          <controls:StudioNumberField Grid.Column="0" Label="إزاحة X" Unit="مم"
+                                      Minimum="-200" Maximum="200" Increment="1" FormatString="0.#"
+                                      Value="{Binding CollageSlotOffsetXMm}"
+                                      ToolTip.Tip="إزاحة أفقية لموضع الخانة (Shift+سحب على الكانفاس)"
+                                      AccessibleName="إزاحة أفقية للخانة" />
+          <controls:StudioNumberField Grid.Column="2" Label="إزاحة Y" Unit="مم"
+                                      Minimum="-200" Maximum="200" Increment="1" FormatString="0.#"
+                                      Value="{Binding CollageSlotOffsetYMm}"
+                                      ToolTip.Tip="إزاحة رأسية لموضع الخانة (Shift+سحب على الكانفاس)"
+                                      AccessibleName="إزاحة رأسية للخانة" />
+        </Grid>
+        <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4">
+          <Button x:Name="SlotBringFrontButton" Classes="studioSubtle" Command="{Binding BringSelectedSlotToFrontCommand}"
+                  ToolTip.Tip="تقديم الخانة فوق جميع الخانات" AutomationProperties.Name="تقديم للمقدمة" Content="للمقدمة" />
+          <Button x:Name="SlotSendBackButton" Classes="studioSubtle" Command="{Binding SendSelectedSlotToBackCommand}"
+                  ToolTip.Tip="تأخير الخانة خلف جميع الخانات" AutomationProperties.Name="تأخير للخلف" Content="للخلف" />
+          <Button x:Name="SlotDuplicateFloatingButton" Classes="studioSubtle" Command="{Binding DuplicateSelectedSlotAsFloatingCommand}"
+                  ToolTip.Tip="تكرار الخانة كبطاقة عائمة مزاحة فوقها" AutomationProperties.Name="تكرار عائمة" Content="تكرار عائمة" />
+          <Button x:Name="SlotResetGeometryButton" Classes="studioSubtle" Command="{Binding ResetSelectedSlotGeometryCommand}"
+                  ToolTip.Tip="إعادة الإزاحة والحجم والإمالة للصفر" AutomationProperties.Name="إعادة الموضع" Content="إعادة" />
+        </WrapPanel>
+      </StackPanel>
+    </controls:StudioCard>
+  </StackPanel>
+</UserControl>

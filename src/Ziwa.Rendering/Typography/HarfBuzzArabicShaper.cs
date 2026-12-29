@@ -35,6 +35,7 @@ public sealed class HarfBuzzArabicShaper
     private sealed record ShapeCacheEntry(ShapeCacheKey Key, ShapedLineResult Value);
 
     private readonly FontRegistry _fontRegistry;
+    public FontRegistry FontRegistry => _fontRegistry;
     private readonly Lock _shapeCacheLock = new();
     private readonly Dictionary<ShapeCacheKey, LinkedListNode<ShapeCacheEntry>> _shapeCache = new();
     private readonly LinkedList<ShapeCacheEntry> _shapeLru = new();

@@ -14,6 +14,7 @@ public enum QuickStartPresetKind
     BusinessCardFront,
     StickerSheetA5,
     BlankFreeformA4,
+    CreativeCollageA4,
 }
 
 public sealed record StudioBrandKit(
@@ -56,6 +57,7 @@ public static class QuickStartAndBrandService
             QuickStartPresetKind.IdPhotoSheet4x6 => CreateIdPhotoSheet(sampleAssetId),
             QuickStartPresetKind.BusinessCardFront => CreateBusinessCardDoc(),
             QuickStartPresetKind.StickerSheetA5 => CreateStickerSheetDoc(),
+            QuickStartPresetKind.CreativeCollageA4 => CreateCreativeCollageA4Doc(),
             _ => CreateBlankFreeformA4Doc(),
         };
     }
@@ -190,6 +192,36 @@ public static class QuickStartAndBrandService
             1,
             "شيت ملصقات وأختام جاهز",
             EditorWorkflow.Freeform,
+            [page],
+            0,
+            new PrintTicketSpec(300.0),
+            DateTimeOffset.UtcNow);
+    }
+
+    private static ZiwaDocument CreateCreativeCollageA4Doc()
+    {
+        PaperPreset paper = PaperPresets.A4;
+        CollageLayoutModel layout = PhysicalGridBuilder.BuildOrReflowLayout(
+            paper.WidthMm,
+            paper.HeightMm,
+            CollagePresets.CreativeEditorialShowcase6);
+
+        var page = new PageModel(
+            PageId.New(),
+            "كولاج إبداعي A4",
+            paper.WidthMm,
+            paper.HeightMm,
+            0.0,
+            paper.DefaultSafeMarginMm,
+            new SolidBackground(ColorRgba.White),
+            [],
+            layout);
+
+        return new ZiwaDocument(
+            DocumentId.New(),
+            1,
+            "ألبوم كولاج إبداعي A4",
+            EditorWorkflow.Collage,
             [page],
             0,
             new PrintTicketSpec(300.0),

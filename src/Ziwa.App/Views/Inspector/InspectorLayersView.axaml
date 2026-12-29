@@ -47,7 +47,72 @@
     <ScrollViewer x:Name="LayerRowsScroller" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
                   AllowAutoHide="False">
       <StackPanel Spacing="5">
-        <TextBlock x:Name="EmptyLayersMessage" IsVisible="{Binding HasNoFreeformLayers}"
+        <StackPanel x:Name="CollageSlotsSection" Spacing="4" IsVisible="{Binding IsCollageMode}">
+          <Grid ColumnDefinitions="*,Auto" Margin="2,2,2,0">
+            <TextBlock Grid.Column="0" Text="خانات الكولاج" FontSize="11" FontWeight="SemiBold"
+                       VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Border Grid.Column="1" Classes="statusPill" Padding="6,0">
+              <TextBlock Text="{Binding CollageSlotItems.Count}" FontSize="10.5" FontWeight="SemiBold"
+                         FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </Border>
+          </Grid>
+          <ItemsControl x:Name="CollageSlotsListControl" ItemsSource="{Binding CollageSlotItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CollageSlotListItemViewModel">
+                <Border Padding="4"
+                        Background="{DynamicResource ZiwaCardBrush}"
+                        BorderThickness="{StaticResource HairlineBorderThickness}"
+                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        CornerRadius="{StaticResource GroupCornerRadius}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+                    <Button Classes="workspaceAction statusAction" Classes.active="{Binding IsSelected}"
+                            MinHeight="34" MinWidth="28" Padding="6,3"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectCollageSlotItemCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="{Binding Title}"
+                            AutomationProperties.Name="{Binding SelectAccessibleName}">
+                      <StackPanel Spacing="2">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                          <PathIcon Grid.Column="0" Data="{StaticResource IconImage}" Width="11" Height="11"
+                                    VerticalAlignment="Center" Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
+                                    IsVisible="{Binding HasImage}" IsHitTestVisible="False" />
+                          <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                          <TextBlock Text="{Binding StatusBadgeAr}" FontSize="10.5" FontWeight="Medium"
+                                     Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
+                          <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="10.5"
+                                     FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                        </Grid>
+                      </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1" Classes="workspaceAction iconOnly statusAction" Classes.active="{Binding IsLocked}"
+                            Width="30" Height="30" VerticalAlignment="Center"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ToggleCollageSlotItemLockCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="{Binding LockAccessibleName}"
+                            AutomationProperties.Name="{Binding LockAccessibleName}">
+                      <Grid>
+                        <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
+                        <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
+                      </Grid>
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="studioDivider" Margin="2,4" IsVisible="{Binding HasFreeformOverlayLayers}" />
+          <TextBlock Text="طبقات فوق الكولاج" FontSize="11" FontWeight="SemiBold" Margin="2,0"
+                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                     IsVisible="{Binding HasFreeformOverlayLayers}" />
+        </StackPanel>
+        <TextBlock x:Name="EmptyLayersMessage" IsVisible="{Binding ShowEmptyFreeformLayersMessage}"
                    Text="لا طبقات"
                    TextWrapping="Wrap" FontSize="12" Margin="2,6"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />

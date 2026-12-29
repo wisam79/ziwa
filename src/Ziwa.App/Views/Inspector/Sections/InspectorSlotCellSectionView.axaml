@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
              xmlns:controls="using:Ziwa.App.Controls"
+             xmlns:sections="using:Ziwa.App.Views.Inspector.Sections"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorSlotCellSectionView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
@@ -25,7 +26,7 @@
                   AutomationProperties.Name="تقسيم الخلية أفقياً"
                   Content="تقسيم أفقي" />
         </UniformGrid>
-        <Grid ColumnDefinitions="*,5,*">
+        <Grid ColumnDefinitions="*,5,*,5,*">
           <Button x:Name="MergeSlotMenuButton"
                   Grid.Column="0"
                   Classes="studioSubtle"
@@ -46,8 +47,29 @@
               </MenuFlyout>
             </Button.Flyout>
           </Button>
-          <Button x:Name="DeleteCollageSlotButton"
+          <Button x:Name="SplitSlotAdvancedMenuButton"
                   Grid.Column="2"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch"
+                  IsEnabled="{Binding CanSplitSelectedSlot}"
+                  ToolTip.Tip="خيارات تقسيم متقدمة (ثلاثي وذهبي)"
+                  AutomationProperties.Name="تقسيم متقدم">
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+              <TextBlock Text="تقسيم+" VerticalAlignment="Center" />
+              <PathIcon Classes="workspaceIcon" Width="12" Height="12" Data="{StaticResource IconChevronDown}" />
+            </StackPanel>
+            <Button.Flyout>
+              <MenuFlyout Placement="Bottom" ShowMode="Standard">
+                <MenuItem Header="تقسيم عمودي ×3" Command="{Binding SplitSelectedSlotInto3VerticalCommand}" />
+                <MenuItem Header="تقسيم أفقي ×3" Command="{Binding SplitSelectedSlotInto3HorizontalCommand}" />
+                <Separator />
+                <MenuItem Header="نسبة ذهبية عمودياً" Command="{Binding SplitSelectedSlotGoldenVerticalCommand}" />
+                <MenuItem Header="نسبة ذهبية أفقياً" Command="{Binding SplitSelectedSlotGoldenHorizontalCommand}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="DeleteCollageSlotButton"
+                  Grid.Column="4"
                   Classes="studioDestructive"
                   HorizontalAlignment="Stretch"
                   Command="{Binding DeleteSelectedSlotCommand}"
@@ -56,6 +78,22 @@
                   AutomationProperties.Name="حذف خلية الكولاج"
                   Content="حذف" />
         </Grid>
+        <UniformGrid Columns="2" ColumnSpacing="5">
+          <Button x:Name="ToggleSlotLockButton"
+                  Classes="studioSubtle"
+                  Classes.active="{Binding CollageSlotIsLocked}"
+                  Command="{Binding ToggleSelectedSlotLockCommand}"
+                  ToolTip.Tip="حماية الخلية من التعديل أو الاستبدال الجماعي"
+                  AutomationProperties.Name="قفل أو فتح الخلية"
+                  Content="{Binding SelectedSlotLockToggleText}" />
+          <Button x:Name="ExtractSlotToFreeformButton"
+                  Classes="studioSubtle"
+                  Command="{Binding ExtractSelectedSlotToFreeformCommand}"
+                  IsVisible="{Binding IsCollageSlotWithImageSelected}"
+                  ToolTip.Tip="استخراج صورة الخانة كعنصر حر دون إزالة الشبكة"
+                  AutomationProperties.Name="فك الخانة كعنصر حر"
+                  Content="فك كعنصر حر" />
+        </UniformGrid>
         <StackPanel Spacing="2" IsVisible="{Binding CanResizeSelectedSlotAny}">
           <controls:StudioSliderRow x:Name="CollageSlotWidthPercentSlider"
                                     IsVisible="{Binding CanResizeSelectedSlotWidth}"
@@ -82,5 +120,6 @@
         </StackPanel>
       </StackPanel>
     </controls:StudioCard>
+    <sections:InspectorSlotShapeAndPositionSectionView />
   </StackPanel>
 </UserControl>

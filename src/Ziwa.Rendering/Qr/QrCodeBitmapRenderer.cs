@@ -1,51 +1,44 @@
+using System.Collections;
 using System.Text;
+using QRCoder;
 using SkiaSharp;
 
 namespace Ziwa.Rendering.Qr;
 
 /// <summary>
-/// Pure ISO/IEC 18004 Byte-mode (ECC Level M, Versions 1..12) QR encoder and SkiaSharp renderer.
+/// ISO/IEC 18004 QR encoder backed by QRCoder (ECC Level M) and SkiaSharp renderer.
 /// </summary>
 public static class QrCodeBitmapRenderer
 {
+    private const int MaxSupportedByteCount = 256;
+    private const int QrCoderDefaultQuietZoneModules = 4;
+
     public static QrCodeMatrix Encode(string text)
     {
         ArgumentException.ThrowIfNullOrEmpty(text);
 
-        byte[] payload = Encoding.UTF8.GetBytes(text);
-        QrVersionSpec spec = QrCodeMatrixEncoder.SelectVersion(payload.Length);
-        byte[] dataCodewords = QrCodeMatrixEncoder.BuildDataCodewords(payload, spec);
-        byte[] interleaved = QrCodeMatrixEncoder.BuildInterleavedCodewords(dataCodewords, spec);
-
-        int size = 17 + (4 * spec.Version);
-        var functionMask = new bool[size * size];
-        var baseModules = new bool[size * size];
-
-        QrCodeMatrixEncoder.DrawFunctionPatterns(spec, size, baseModules, functionMask);
-        QrCodeMatrixEncoder.PlaceDataBits(size, baseModules, functionMask, interleaved);
-
-        int bestPenalty = int.MaxValue;
-        bool[] bestModules = baseModules;
-
-        for (int mask = 0; mask < 8; mask++)
+        if (Encoding.UTF8.GetByteCount(text) > MaxSupportedByteCount)
         {
-            var candidate = (bool[])baseModules.Clone();
-            QrCodeMatrixEncoder.ApplyMask(size, candidate, functionMask, mask);
-            QrCodeMatrixEncoder.DrawFormatInfo(size, candidate, mask);
-            if (spec.Version >= 7)
-            {
-                QrCodeMatrixEncoder.DrawVersionInfo(size, candidate, spec.Version);
-            }
+            throw new ArgumentException($"QR payload exceeds supported {MaxSupportedByteCount}-byte limit.", nameof(text));
+        }
 
-            int penalty = QrCodeMatrixEncoder.ComputePenalty(size, candidate);
-            if (penalty < bestPenalty)
+        using var generator = new QRCodeGenerator();
+        using QRCodeData data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        List<BitArray> moduleMatrix = data.ModuleMatrix;
+        int rawSize = moduleMatrix.Count - (QrCoderDefaultQuietZoneModules * 2);
+        bool[] modules = new bool[rawSize * rawSize];
+
+        for (int y = 0; y < rawSize; y++)
+        {
+            BitArray row = moduleMatrix[y + QrCoderDefaultQuietZoneModules];
+            int rowOffset = y * rawSize;
+            for (int x = 0; x < rawSize; x++)
             {
-                bestPenalty = penalty;
-                bestModules = candidate;
+                modules[rowOffset + x] = row[x + QrCoderDefaultQuietZoneModules];
             }
         }
 
-        return new QrCodeMatrix(size, bestModules);
+        return new QrCodeMatrix(rawSize, modules);
     }
 
     public static SKBitmap RenderBitmap(string text, int pixelSize = 360, int quietZoneModules = 4)

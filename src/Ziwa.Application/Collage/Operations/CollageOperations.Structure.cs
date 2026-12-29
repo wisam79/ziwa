@@ -22,7 +22,7 @@ public static partial class CollageOperations
         }
 
         int slotIndex = FindSlotIndex(layout.Slots, slotId);
-        if (slotIndex < 0)
+        if (slotIndex < 0 || layout.Slots[slotIndex].IsLocked)
         {
             return doc;
         }
@@ -78,7 +78,11 @@ public static partial class CollageOperations
             Border: source.Border,
             FitMode: source.FitMode,
             BackgroundColor: source.BackgroundColor,
-            Shadow: source.Shadow);
+            Shadow: source.Shadow,
+            InnerPaddingMm: source.InnerPaddingMm,
+            BottomMatExtraMm: source.BottomMatExtraMm,
+            MatColor: source.MatColor,
+            CaptionColor: source.CaptionColor);
 
         var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(nextRects.Length);
         int oldCursor = 0;
@@ -114,7 +118,7 @@ public static partial class CollageOperations
         }
 
         int slotIndex = FindSlotIndex(layout.Slots, slotId);
-        if (slotIndex < 0)
+        if (slotIndex < 0 || layout.Slots[slotIndex].IsLocked)
         {
             return doc;
         }
@@ -210,7 +214,7 @@ public static partial class CollageOperations
         }
 
         int slotIndex = FindSlotIndex(layout.Slots, slotId);
-        if (slotIndex < 0)
+        if (slotIndex < 0 || layout.Slots[slotIndex].IsLocked)
         {
             return doc;
         }
@@ -334,7 +338,7 @@ public static partial class CollageOperations
         }
 
         int slotIndex = FindSlotIndex(layout.Slots, slotId);
-        if (slotIndex < 0)
+        if (slotIndex < 0 || layout.Slots[slotIndex].IsLocked)
         {
             return doc;
         }

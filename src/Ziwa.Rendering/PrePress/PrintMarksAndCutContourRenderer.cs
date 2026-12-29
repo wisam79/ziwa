@@ -23,15 +23,24 @@ public static class PrintMarksAndCutContourRenderer
         {
             foreach (CollageSlot slot in collage.Slots)
             {
-                if (slot.AssignedAssetId is not { IsEmpty: false } ||
+                bool hasVisibleFrame = slot.HasMatFrame ||
+                    slot.BackgroundColor is { A: > 0 } ||
+                    slot.Border is { WidthMm: > 0.0, Color.A: > 0 };
+                if ((slot.AssignedAssetId is not { IsEmpty: false } && !hasVisibleFrame) ||
                     slot.BoundsMm.Width <= 0.0 ||
                     slot.BoundsMm.Height <= 0.0)
                 {
                     continue;
                 }
 
-                SKRect slotRect = ToSkRect(slot.BoundsMm);
-                using SKPath slotPath = MaskPathBuilder.BuildMaskPath(slot.Mask, slotRect, slot.CornerRadiusMm);
+                RectMm effBounds = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+                SKRect slotRect = ToSkRect(effBounds);
+                using SKPath slotPath = MaskPathBuilder.BuildSlotMaskPath(slot, slotRect);
+                if (Math.Abs(slot.FrameRotationDeg) > RotationEpsilon)
+                {
+                    slotPath.Transform(SKMatrix.CreateRotationDegrees((float)slot.FrameRotationDeg, slotRect.MidX, slotRect.MidY));
+                }
+
                 UnionContour(accumulated, slotPath);
             }
         }

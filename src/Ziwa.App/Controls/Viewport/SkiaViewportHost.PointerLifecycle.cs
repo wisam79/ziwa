@@ -197,16 +197,29 @@ public sealed partial class SkiaViewportHost
         {
             Session.SelectCollageSlot(hitSlot.Id);
             _sourceSlotId = hitSlot.Id;
-            if (e.KeyModifiers.HasFlag(KeyModifiers.Alt))
+            if (e.KeyModifiers.HasFlag(KeyModifiers.Alt) && hitSlot.AssignedAssetId is { IsEmpty: false })
             {
                 Session.BeginInteraction("تحريك قص الخانة");
                 _dragMode = DragMode.SlotCropPan;
                 SetCursorIfChanged(SizeAllCursor);
             }
-            else
+            else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && !hitSlot.IsLocked)
             {
+                _slotOffsetDragStart = (hitSlot.OffsetXMm, hitSlot.OffsetYMm);
+                Session.BeginInteraction("إزاحة موضع الخانة");
+                _dragMode = DragMode.CollageSlotOffset;
+                SetCursorIfChanged(SizeAllCursor);
+            }
+            else if (!hitSlot.IsLocked || e.KeyModifiers.HasFlag(KeyModifiers.Control))
+            {
+                _isSlotCopyDrag = e.KeyModifiers.HasFlag(KeyModifiers.Control) && hitSlot.AssignedAssetId is { IsEmpty: false };
                 _dragMode = DragMode.CollageSlotSwap;
                 SetCursorIfChanged(HandCursor);
+            }
+            else
+            {
+                e.Handled = true;
+                return;
             }
 
             e.Pointer.Capture(this);
@@ -301,6 +314,7 @@ public sealed partial class SkiaViewportHost
             _activeDivider = null;
             _activeDividerVisual = null;
             _activeDividerSnapGuideNorm = null;
+            _isSlotCopyDrag = false;
             _sourceSlotId = SlotId.Empty;
             _marqueeBaseSelection = [];
             if (Session is { IsInteracting: true, ActiveCropNodeId: null, ActiveCropSlotId: null })
@@ -376,13 +390,26 @@ public sealed partial class SkiaViewportHost
             Point releaseDip = e.GetPosition(this);
             (double rxMm, double ryMm) = Viewport.DipToPageMm(releaseDip.X, releaseDip.Y);
             CollageSlot? targetSlot = HitTestCollageSlot(Session.EffectiveDocument.ActivePage, rxMm, ryMm);
-            if (targetSlot is not null && targetSlot.Id != _sourceSlotId)
+            if (targetSlot is not null && targetSlot.Id != _sourceSlotId && !targetSlot.IsLocked)
             {
-                Session.ApplyCommand(
-                    "تبديل خانتي الكولاج",
-                    doc => CollageOperations.SwapSlots(doc, _sourceSlotId, targetSlot.Id));
+                if (_isSlotCopyDrag &&
+                    Session.EffectiveDocument.ActivePage.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { AssignedAssetId: { IsEmpty: false } } srcSlot)
+                {
+                    Session.ApplyCommand(
+                        "نسخ صورة الخانة",
+                        doc => CollageOperations.CopySlotToSlot(doc, srcSlot, targetSlot.Id));
+                }
+                else
+                {
+                    Session.ApplyCommand(
+                        "تبديل خانتي الكولاج",
+                        doc => CollageOperations.SwapSlots(doc, _sourceSlotId, targetSlot.Id));
+                }
+
                 Session.SelectCollageSlot(targetSlot.Id);
             }
+
+            _isSlotCopyDrag = false;
         }
         else if (finishedMode == DragMode.SlotCropPan)
         {
@@ -391,7 +418,7 @@ public sealed partial class SkiaViewportHost
                 Session?.CommitInteraction();
             }
         }
-        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection or DragMode.CollageDividerResize)
+        else if (finishedMode is DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection or DragMode.CollageDividerResize or DragMode.CollageSlotOffset)
         {
             Session?.CommitInteraction();
         }

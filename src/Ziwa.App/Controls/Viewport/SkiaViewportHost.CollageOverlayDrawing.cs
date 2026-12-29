@@ -44,7 +44,7 @@ public sealed partial class SkiaViewportHost
             using var swapFillPaint = new SKPaint
             {
                 Style = SKPaintStyle.Fill,
-                Color = _accentColor.WithAlpha(48),
+                Color = _isSlotCopyDrag ? new SKColor(16, 185, 129, 54) : _accentColor.WithAlpha(48),
             };
             using var swapSourceFillPaint = new SKPaint
             {
@@ -71,94 +71,129 @@ public sealed partial class SkiaViewportHost
             bool drawCutTicks = layout.Slots.Length > 1;
             SKRect? activeSlotHudRect = null;
 
-            foreach (CollageSlot slot in layout.Slots)
+            foreach (CollageSlot slot in layout.Slots.OrderBy(s => s.ZOrder).ThenBy(s => s.Index))
             {
-                (double slx, double sly) = _viewport.PageMmToDip(slot.BoundsMm.X, slot.BoundsMm.Y);
+                RectMm effMm = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+                (double slx, double sly) = _viewport.PageMmToDip(effMm.X, effMm.Y);
                 var slRect = SKRect.Create(
                     (float)slx,
                     (float)sly,
-                    (float)(slot.BoundsMm.Width * scale),
-                    (float)(slot.BoundsMm.Height * scale));
+                    (float)(effMm.Width * scale),
+                    (float)(effMm.Height * scale));
 
-                if (drawCutTicks && slRect.Width >= 16f && slRect.Height >= 16f)
-                {
-                    float tick = Math.Min(4.5f, Math.Min(slRect.Width, slRect.Height) * 0.14f);
-                    canvas.DrawLine(slRect.Left, slRect.Top + tick, slRect.Left, slRect.Top, cutTickPaint);
-                    canvas.DrawLine(slRect.Left, slRect.Top, slRect.Left + tick, slRect.Top, cutTickPaint);
-                    canvas.DrawLine(slRect.Right - tick, slRect.Top, slRect.Right, slRect.Top, cutTickPaint);
-                    canvas.DrawLine(slRect.Right, slRect.Top, slRect.Right, slRect.Top + tick, cutTickPaint);
-                    canvas.DrawLine(slRect.Left, slRect.Bottom - tick, slRect.Left, slRect.Bottom, cutTickPaint);
-                    canvas.DrawLine(slRect.Left, slRect.Bottom, slRect.Left + tick, slRect.Bottom, cutTickPaint);
-                    canvas.DrawLine(slRect.Right - tick, slRect.Bottom, slRect.Right, slRect.Bottom, cutTickPaint);
-                    canvas.DrawLine(slRect.Right, slRect.Bottom - tick, slRect.Right, slRect.Bottom, cutTickPaint);
-                }
+                using SKPath slotShapePath = MaskPathBuilder.BuildSlotMaskPath(
+                    slot,
+                    slRect,
+                    slot.CornerRadiusMm * scale);
 
-                if (_swapSourceSlotId == slot.Id)
+                int overlaySave = canvas.Save();
+                try
                 {
-                    canvas.DrawRect(slRect, swapSourceFillPaint);
-                }
-
-                if (_swapTargetSlotId == slot.Id)
-                {
-                    canvas.DrawRect(slRect, swapFillPaint);
-                    canvas.DrawRect(slRect, selectedSlotPaint);
-                    activeSlotHudRect = slRect;
-                }
-                else if (_selectedSlotId == slot.Id || _activeCropSlotId == slot.Id)
-                {
-                    if (_isSlotCropActive || _activeCropSlotId == slot.Id)
+                    if (Math.Abs(slot.FrameRotationDeg) > 0.0001)
                     {
-                        DrawSlotCropGhost(canvas, slot, slRect, scale);
-                        SKColor amberCrop = new(245, 158, 11, 240);
-                        using var slotCropPaint = new SKPaint
+                        canvas.RotateDegrees((float)slot.FrameRotationDeg, slRect.MidX, slRect.MidY);
+                    }
+
+                    if (drawCutTicks && slRect.Width >= 16f && slRect.Height >= 16f && !slot.HasCustomFramePlacement)
+                    {
+                        float tick = Math.Min(4.5f, Math.Min(slRect.Width, slRect.Height) * 0.14f);
+                        canvas.DrawLine(slRect.Left, slRect.Top + tick, slRect.Left, slRect.Top, cutTickPaint);
+                        canvas.DrawLine(slRect.Left, slRect.Top, slRect.Left + tick, slRect.Top, cutTickPaint);
+                        canvas.DrawLine(slRect.Right - tick, slRect.Top, slRect.Right, slRect.Top, cutTickPaint);
+                        canvas.DrawLine(slRect.Right, slRect.Top, slRect.Right, slRect.Top + tick, cutTickPaint);
+                        canvas.DrawLine(slRect.Left, slRect.Bottom - tick, slRect.Left, slRect.Bottom, cutTickPaint);
+                        canvas.DrawLine(slRect.Left, slRect.Bottom, slRect.Left + tick, slRect.Bottom, cutTickPaint);
+                        canvas.DrawLine(slRect.Right - tick, slRect.Bottom, slRect.Right, slRect.Bottom, cutTickPaint);
+                        canvas.DrawLine(slRect.Right, slRect.Bottom - tick, slRect.Right, slRect.Bottom, cutTickPaint);
+                    }
+
+                    if (_swapSourceSlotId == slot.Id)
+                    {
+                        canvas.DrawPath(slotShapePath, swapSourceFillPaint);
+                    }
+
+                    if (_swapTargetSlotId == slot.Id)
+                    {
+                        canvas.DrawPath(slotShapePath, swapFillPaint);
+                        canvas.DrawPath(slotShapePath, selectedSlotPaint);
+                        activeSlotHudRect = slRect;
+                    }
+                    else if (_selectedSlotId == slot.Id || _activeCropSlotId == slot.Id)
+                    {
+                        if (_isSlotCropActive || _activeCropSlotId == slot.Id)
                         {
-                            Style = SKPaintStyle.Stroke,
-                            Color = amberCrop,
-                            StrokeWidth = 2f,
-                            IsAntialias = true,
-                        };
-                        canvas.DrawRect(slRect, slotCropPaint);
-                        DrawCropGuides(canvas, slRect, amberCrop, TransformHandleKind.None);
-                    }
-                    else
-                    {
-                        canvas.DrawRect(slRect, selectedSlotPaint);
-                    }
-
-                    activeSlotHudRect ??= slRect;
-                }
-                else if (_hoveredSlotId == slot.Id)
-                {
-                    canvas.DrawRect(slRect, hoverSlotPaint);
-                }
-                else if (slot.AssignedAssetId is null)
-                {
-                    canvas.DrawRect(slRect, emptySlotPaint);
-                }
-
-                if (slot.AssignedAssetId is null && slRect.Width >= 42f && slRect.Height >= 26f)
-                {
-                    using SKTextBlob? badge = SKTextBlob.Create($"+ #{slot.Index + 1}", emptyHintFont);
-                    if (badge is not null)
-                    {
-                        SKRect b = badge.Bounds;
-                        float labelY = slRect.Height >= 46f
-                            ? slRect.MidY - 5f - b.MidY
-                            : slRect.MidY - b.MidY;
-                        canvas.DrawText(badge, slRect.MidX - b.MidX, labelY, emptyHintTextPaint);
-                    }
-
-                    if (slRect.Width >= 56f && slRect.Height >= 46f)
-                    {
-                        using SKTextBlob? sizeBlob = SKTextBlob.Create(
-                            $"{slot.BoundsMm.Width:0.#}x{slot.BoundsMm.Height:0.#} mm",
-                            emptySubFont);
-                        if (sizeBlob is not null)
+                            DrawSlotCropGhost(canvas, slot, slRect, scale);
+                            SKColor amberCrop = new(245, 158, 11, 240);
+                            using var slotCropPaint = new SKPaint
+                            {
+                                Style = SKPaintStyle.Stroke,
+                                Color = amberCrop,
+                                StrokeWidth = 2f,
+                                IsAntialias = true,
+                            };
+                            canvas.DrawPath(slotShapePath, slotCropPaint);
+                            DrawCropGuides(canvas, slRect, amberCrop, TransformHandleKind.None);
+                        }
+                        else
                         {
-                            SKRect sb = sizeBlob.Bounds;
-                            canvas.DrawText(sizeBlob, slRect.MidX - sb.MidX, slRect.MidY + 9f - sb.MidY, emptyHintTextPaint);
+                            canvas.DrawPath(slotShapePath, selectedSlotPaint);
+                        }
+
+                        activeSlotHudRect ??= slRect;
+                    }
+                    else if (_hoveredSlotId == slot.Id)
+                    {
+                        canvas.DrawPath(slotShapePath, hoverSlotPaint);
+                    }
+                    else if (slot.AssignedAssetId is null)
+                    {
+                        canvas.DrawPath(slotShapePath, emptySlotPaint);
+                    }
+
+                    if (slot.AssignedAssetId is null && slRect.Width >= 42f && slRect.Height >= 26f)
+                    {
+                        using SKTextBlob? badge = SKTextBlob.Create($"+ #{slot.Index + 1}", emptyHintFont);
+                        if (badge is not null)
+                        {
+                            SKRect b = badge.Bounds;
+                            float labelY = slRect.Height >= 46f
+                                ? slRect.MidY - 5f - b.MidY
+                                : slRect.MidY - b.MidY;
+                            canvas.DrawText(badge, slRect.MidX - b.MidX, labelY, emptyHintTextPaint);
+                        }
+
+                        if (slRect.Width >= 56f && slRect.Height >= 46f)
+                        {
+                            using SKTextBlob? sizeBlob = SKTextBlob.Create(
+                                $"{effMm.Width:0.#}x{effMm.Height:0.#} mm",
+                                emptySubFont);
+                            if (sizeBlob is not null)
+                            {
+                                SKRect sb = sizeBlob.Bounds;
+                                canvas.DrawText(sizeBlob, slRect.MidX - sb.MidX, slRect.MidY + 9f - sb.MidY, emptyHintTextPaint);
+                            }
                         }
                     }
+
+                    if (slot.IsLocked && slRect.Width >= 22f && slRect.Height >= 22f)
+                    {
+                        DrawSlotLockBadge(canvas, slRect.Right - 14f, slRect.Top + 6f);
+                    }
+
+                    if (slot.AssignedAssetId is { IsEmpty: false } aid &&
+                        _assetRegistrar?.TryGetAssetDimensions(aid) is { WidthPx: > 0, HeightPx: > 0 } slotDims &&
+                        CollageSlotMath.ComputeEffectiveDpi(slotDims, slot) < CollageSlotMath.MinimumRecommendedPrintDpi &&
+                        slRect.Width >= 20f && slRect.Height >= 20f)
+                    {
+                        using var warnDotFill = new SKPaint { Style = SKPaintStyle.Fill, Color = new SKColor(245, 158, 11, 240), IsAntialias = true };
+                        using var warnDotStroke = new SKPaint { Style = SKPaintStyle.Stroke, Color = SKColors.White, StrokeWidth = 1.2f, IsAntialias = true };
+                        canvas.DrawCircle(slRect.Left + 9f, slRect.Top + 9f, 4f, warnDotFill);
+                        canvas.DrawCircle(slRect.Left + 9f, slRect.Top + 9f, 4f, warnDotStroke);
+                    }
+                }
+                finally
+                {
+                    canvas.RestoreToCount(overlaySave);
                 }
             }
 
@@ -228,8 +263,7 @@ public sealed partial class SkiaViewportHost
                 double fineRot = double.IsFinite(slot.RotationDeg) ? slot.RotationDeg : 0.0;
                 if (Math.Abs(fineRot) > 0.0001)
                 {
-                    double rad = fineRot * Math.PI / 180.0;
-                    float expand = (float)(Math.Abs(Math.Cos(rad)) + Math.Abs(Math.Sin(rad)));
+                    float expand = (float)CollageSlotMath.ComputeRotationCoverExpand(logicalMm.Width, logicalMm.Height, fineRot);
                     canvas.RotateDegrees((float)fineRot);
                     canvas.Scale(expand, expand);
                 }
@@ -262,6 +296,19 @@ public sealed partial class SkiaViewportHost
             {
                 canvas.RestoreToCount(ghostSave);
             }
+        }
+
+        private static void DrawSlotLockBadge(SKCanvas canvas, float x, float y)
+        {
+            var pill = SKRect.Create(x - 4f, y - 2f, 14f, 14f);
+            using var bg = new SKPaint { Style = SKPaintStyle.Fill, Color = new SKColor(15, 23, 42, 195), IsAntialias = true };
+            canvas.DrawRoundRect(pill, 4f, 4f, bg);
+
+            using var iconPaint = new SKPaint { Style = SKPaintStyle.Stroke, Color = SKColors.White, StrokeWidth = 1.2f, IsAntialias = true };
+            canvas.DrawRoundRect(SKRect.Create(x - 0.5f, y + 4.5f, 7f, 5f), 1.2f, 1.2f, iconPaint);
+            using var shackle = new SKPath();
+            shackle.AddArc(SKRect.Create(x + 1f, y + 1f, 4f, 6f), 180f, 180f);
+            canvas.DrawPath(shackle, iconPaint);
         }
 
         private void DrawCollageDividerHandle(

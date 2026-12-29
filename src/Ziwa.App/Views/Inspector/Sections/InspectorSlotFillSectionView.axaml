@@ -26,6 +26,13 @@
                   Content="احتواء" />
         </UniformGrid>
         <StackPanel Spacing="2" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+          <controls:StudioSliderRow x:Name="CollageSlotZoomSlider"
+                                    Label="تكبير"
+                                    Minimum="100" Maximum="500" TickFrequency="5" DefaultValue="100"
+                                    DisplayFormat="0" Unit="%"
+                                    Value="{Binding CollageSlotZoomPercent}"
+                                    ToolTip.Tip="تكبير وتأطير الصورة داخل الخانة"
+                                    AutomationProperties.Name="تكبير صورة الخانة" />
           <controls:StudioSliderRow x:Name="CollageSlotRotationSlider"
                                     Label="تدوير"
                                     Minimum="-45" Maximum="45" TickFrequency="0.5" DefaultValue="0"
@@ -40,6 +47,20 @@
                                     Value="{Binding CollageSlotOpacityPercent}"
                                     ToolTip.Tip="شفافية صورة الخانة"
                                     AutomationProperties.Name="شفافية صورة الخانة" />
+          <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="4" Margin="0,4,0,0">
+            <Button x:Name="SlotRotateCcwButton" Classes="studioSubtle" Command="{Binding RotateSelectedSlotCcwCommand}"
+                    ToolTip.Tip="تدوير 90° عكس عقارب الساعة" AutomationProperties.Name="تدوير عكسي" Content="90°-" />
+            <Button x:Name="SlotRotateCwButton" Classes="studioSubtle" Command="{Binding RotateSelectedSlotCommand}"
+                    ToolTip.Tip="تدوير 90° باتجاه عقارب الساعة" AutomationProperties.Name="تدوير" Content="90°+" />
+            <Button x:Name="SlotAutoOrientButton" Classes="studioSubtle" Command="{Binding AutoOrientSelectedSlotCommand}"
+                    ToolTip.Tip="تدوير الصورة تلقائياً لتطابق اتجاه الخانة" AutomationProperties.Name="توجيه تلقائي" Content="توجيه" />
+            <Button x:Name="SlotCloneNextEmptyButton" Classes="studioSubtle" Command="{Binding CloneSelectedSlotToNextEmptyCommand}"
+                    ToolTip.Tip="نسخ الصورة للخانة الفارغة التالية" AutomationProperties.Name="نسخ للتالية" Content="نسخ للتالية" />
+            <Button x:Name="SlotSwapPrevButton" Classes="studioSubtle" Command="{Binding SwapSelectedSlotPreviousCommand}"
+                    ToolTip.Tip="تبديل مع الخانة السابقة" AutomationProperties.Name="تبديل مع السابقة" Content="⇄ سابق" />
+            <Button x:Name="SlotSwapNextButton" Classes="studioSubtle" Command="{Binding SwapSelectedSlotNextCommand}"
+                    ToolTip.Tip="تبديل مع الخانة التالية" AutomationProperties.Name="تبديل مع التالية" Content="تالي ⇄" />
+          </WrapPanel>
         </StackPanel>
       </StackPanel>
     </controls:StudioCard>

@@ -25,6 +25,9 @@ public static partial class PhysicalGridBuilder
             Alignment = TransposeAlignment(spec.Alignment),
             MixedBands = transposedBands.ToImmutable(),
             MixedOrientation = MixedBandsOrientation.HorizontalRows,
+            CustomMargins = spec.CustomMargins is { } cm
+                ? new MarginEdgesMm(cm.Left, cm.Bottom, cm.Right, cm.Top)
+                : null,
         };
 
         ImmutableArray<RectMm> transposedRects = BuildMixedBandSlotRects(pageHeightMm, pageWidthMm, transposedSpec);
@@ -78,13 +81,10 @@ public static partial class PhysicalGridBuilder
 
         int totalRows = sanitizedBands.Sum(b => b.Rows);
         int maxBandCols = sanitizedBands.Max(b => b.Cols);
-        double maxMargin = System.Math.Max(
-            0.0,
-            System.Math.Min((pageWidthMm - (maxBandCols * MinCellSizeMm)) * 0.5, (pageHeightMm - (totalRows * MinCellSizeMm)) * 0.5));
-        double margin = System.Math.Clamp(SanitizeNonNegative(spec.MarginMm), 0.0, maxMargin);
+        MarginEdgesMm margins = CollageSlotMath.ResolveClampedMargins(pageWidthMm, pageHeightMm, spec, maxBandCols, totalRows);
 
-        double availW = System.Math.Max(maxBandCols * MinCellSizeMm, pageWidthMm - (2.0 * margin));
-        double availH = System.Math.Max(totalRows * MinCellSizeMm, pageHeightMm - (2.0 * margin));
+        double availW = System.Math.Max(maxBandCols * MinCellSizeMm, pageWidthMm - margins.Left - margins.Right);
+        double availH = System.Math.Max(totalRows * MinCellSizeMm, pageHeightMm - margins.Top - margins.Bottom);
 
         double maxGapX = maxBandCols > 1 ? System.Math.Max(0.0, (availW - (maxBandCols * MinCellSizeMm)) / (maxBandCols - 1)) : 0.0;
         double maxGapY = totalRows > 1 ? System.Math.Max(0.0, (availH - (totalRows * MinCellSizeMm)) / (totalRows - 1)) : 0.0;
@@ -138,7 +138,7 @@ public static partial class PhysicalGridBuilder
 
         double totalH = totalCellsH + (System.Math.Max(0, totalRows - 1) * gapY);
         double maxTotalW = bandMeta.Max(b => (b.Cols * b.CellW) + (System.Math.Max(0, b.Cols - 1) * gapX));
-        (_, double startY) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margin, maxTotalW, totalH, spec.Alignment);
+        (_, double startY) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margins, maxTotalW, totalH, spec.Alignment);
 
         var rects = ImmutableArray.CreateBuilder<RectMm>();
         double curY = startY;
@@ -146,7 +146,7 @@ public static partial class PhysicalGridBuilder
         {
             (double bandW, double bandGapX) = FitAxisToAvailable(availW, cols, cellW, gapX);
             double bandTotalW = (cols * bandW) + (System.Math.Max(0, cols - 1) * bandGapX);
-            (double startX, _) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margin, bandTotalW, totalH, spec.Alignment);
+            (double startX, _) = ComputeAlignedOrigin(pageWidthMm, pageHeightMm, margins, bandTotalW, totalH, spec.Alignment);
 
             for (int r = 0; r < rows; r++)
             {

@@ -75,7 +75,15 @@ public partial class WindowTitleBarView : UserControl
         }
     }
 
-    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e) => ToggleMaximize();
+    private void OnTitleBarDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source is Visual visual && visual.FindAncestorOfType<Button>() is not null)
+        {
+            return;
+        }
+
+        ToggleMaximize();
+    }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e)
     {

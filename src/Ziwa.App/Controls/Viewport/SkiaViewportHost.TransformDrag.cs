@@ -122,10 +122,33 @@ public sealed partial class SkiaViewportHost
                     break;
                 }
 
+            case DragMode.CollageSlotOffset:
+                {
+                    double nextDx = _slotOffsetDragStart.OffsetXMm + (curXMm - _dragStartMm.XMm);
+                    double nextDy = _slotOffsetDragStart.OffsetYMm + (curYMm - _dragStartMm.YMm);
+                    if (!altHeld)
+                    {
+                        if (Math.Abs(nextDx) < 1.2) { nextDx = 0.0; }
+                        if (Math.Abs(nextDy) < 1.2) { nextDy = 0.0; }
+                    }
+
+                    Session.UpdateTransientPreview(_ => CollageOperations.SetSlotFrameGeometry(
+                        Session.CommittedDocument,
+                        _sourceSlotId,
+                        offsetXMm: nextDx,
+                        offsetYMm: nextDy));
+                    break;
+                }
+
             case DragMode.CollageSlotSwap:
                 {
+                    _isSlotCopyDrag = ctrlHeld &&
+                        Session.EffectiveDocument.ActivePage.CollageLayout?.Slots
+                            .FirstOrDefault(s => s.Id == _sourceSlotId)?.AssignedAssetId is { IsEmpty: false };
                     CollageSlot? hoverSlot = HitTestCollageSlot(Session.EffectiveDocument.ActivePage, curXMm, curYMm);
-                    SlotId? nextTarget = hoverSlot is not null && hoverSlot.Id != _sourceSlotId ? hoverSlot.Id : null;
+                    SlotId? nextTarget = hoverSlot is not null && hoverSlot.Id != _sourceSlotId && !hoverSlot.IsLocked
+                        ? hoverSlot.Id
+                        : null;
                     if (nextTarget != _hoveredSwapTargetSlotId)
                     {
                         _hoveredSwapTargetSlotId = nextTarget;

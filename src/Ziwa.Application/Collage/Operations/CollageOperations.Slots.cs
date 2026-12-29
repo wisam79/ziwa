@@ -56,7 +56,7 @@ public static partial class CollageOperations
         var nextSlots = ImmutableArray.CreateBuilder<CollageSlot>(layout.Slots.Length);
         foreach (CollageSlot slot in layout.Slots)
         {
-            if (slot.AssignedAssetId is null && queue.Count > 0)
+            if (slot.AssignedAssetId is null && !slot.IsLocked && queue.Count > 0)
             {
                 AssetId nextAsset = queue.Dequeue();
                 nextSlots.Add(slot with
@@ -102,12 +102,14 @@ public static partial class CollageOperations
         }
 
         ImmutableArray<CollageSlot> filled = layout.Slots
-            .Select(sl => sl with
-            {
-                AssignedAssetId = repeatAsset,
-                OriginalAssetId = repeatAsset,
-                Crop = CropSpec.Identity,
-            })
+            .Select(sl => sl.IsLocked
+                ? sl
+                : sl with
+                {
+                    AssignedAssetId = repeatAsset,
+                    OriginalAssetId = repeatAsset,
+                    Crop = CropSpec.Identity,
+                })
             .ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with
@@ -138,7 +140,7 @@ public static partial class CollageOperations
         }
 
         ImmutableArray<CollageSlot> updated = layout.Slots
-            .Select(s => s.Id == slotId
+            .Select(s => s.Id == slotId && !s.IsLocked
                 ? s with { AssignedAssetId = assetId, OriginalAssetId = assetId, Crop = CropSpec.Identity }
                 : s)
             .ToImmutableArray();
@@ -166,25 +168,14 @@ public static partial class CollageOperations
 
         CollageSlot s1 = layout.Slots[i1];
         CollageSlot s2 = layout.Slots[i2];
-
-        static CollageSlot CopyContent(CollageSlot target, CollageSlot src) => target with
+        if (s1.IsLocked || s2.IsLocked)
         {
-            AssignedAssetId = src.AssignedAssetId,
-            OriginalAssetId = src.OriginalAssetId,
-            Crop = src.Crop,
-            QuarterTurns = src.QuarterTurns,
-            FlipHorizontal = src.FlipHorizontal,
-            FlipVertical = src.FlipVertical,
-            Filters = src.Filters,
-            FitMode = src.FitMode,
-            BackgroundColor = src.BackgroundColor,
-            RotationDeg = src.RotationDeg,
-            Opacity = src.Opacity,
-        };
+            return doc;
+        }
 
         ImmutableArray<CollageSlot> nextSlots = layout.Slots
-            .SetItem(i1, CopyContent(s1, s2))
-            .SetItem(i2, CopyContent(s2, s1));
+            .SetItem(i1, CopySlotContent(s1, s2))
+            .SetItem(i2, CopySlotContent(s2, s1));
         return ReplaceCollageLayout(doc, layout with { Slots = nextSlots });
     }
 
@@ -256,7 +247,7 @@ public static partial class CollageOperations
         }
 
         ImmutableArray<CollageSlot> next = layout.Slots.Select(s =>
-            s.Id == slotId ? ResetSlotContent(s) : s).ToImmutableArray();
+            s.Id == slotId && !s.IsLocked ? ResetSlotContent(s) : s).ToImmutableArray();
 
         return ReplaceCollageLayout(doc, layout with { Slots = next });
     }
@@ -270,7 +261,7 @@ public static partial class CollageOperations
 
         return ReplaceCollageLayout(doc, layout with
         {
-            Slots = layout.Slots.Select(ResetSlotContent).ToImmutableArray(),
+            Slots = layout.Slots.Select(s => s.IsLocked ? s : ResetSlotContent(s)).ToImmutableArray(),
         });
     }
 
@@ -329,5 +320,6 @@ public static partial class CollageOperations
         FitMode = CollageFitMode.Cover,
         RotationDeg = 0.0,
         Opacity = null,
+        Caption = null,
     };
 }

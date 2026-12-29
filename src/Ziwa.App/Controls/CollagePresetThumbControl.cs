@@ -25,6 +25,9 @@ public sealed class CollagePresetThumbControl : Control
     public static readonly StyledProperty<IBrush?> SheetBorderProperty =
         AvaloniaProperty.Register<CollagePresetThumbControl, IBrush?>(nameof(SheetBorder));
 
+    public static readonly StyledProperty<double> PageAspectRatioProperty =
+        AvaloniaProperty.Register<CollagePresetThumbControl, double>(nameof(PageAspectRatio), 100.0 / 136.0);
+
     static CollagePresetThumbControl()
     {
         AffectsRender<CollagePresetThumbControl>(
@@ -32,7 +35,8 @@ public sealed class CollagePresetThumbControl : Control
             CellFillProperty,
             CellStrokeProperty,
             SheetFillProperty,
-            SheetBorderProperty);
+            SheetBorderProperty,
+            PageAspectRatioProperty);
     }
 
     public CollageGridSpec? Spec
@@ -65,6 +69,12 @@ public sealed class CollagePresetThumbControl : Control
         set => SetValue(SheetBorderProperty, value);
     }
 
+    public double PageAspectRatio
+    {
+        get => GetValue(PageAspectRatioProperty);
+        set => SetValue(PageAspectRatioProperty, value);
+    }
+
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -75,9 +85,9 @@ public sealed class CollagePresetThumbControl : Control
             return;
         }
 
-        // Aspect ratio representing a standard photo/A-series sheet
-        const double previewPageW = 100.0;
-        const double previewPageH = 136.0;
+        double aspect = double.IsFinite(PageAspectRatio) ? Math.Clamp(PageAspectRatio, 0.45, 2.2) : (100.0 / 136.0);
+        double previewPageW = aspect >= 1.0 ? 136.0 : 136.0 * aspect;
+        double previewPageH = aspect >= 1.0 ? 136.0 / aspect : 136.0;
         double scale = Math.Min((w - 2.0) / previewPageW, (h - 2.0) / previewPageH);
         double sheetW = previewPageW * scale;
         double sheetH = previewPageH * scale;

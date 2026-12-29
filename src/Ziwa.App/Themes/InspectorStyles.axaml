@@ -262,6 +262,32 @@
   <Style Selector="Button.collagePresetTile:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
+  <Style Selector="Button.collagePresetTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+
+  <!-- بطاقة اختيار شكل الخانة المصغّر (22 شكلاً عبر Skia) -->
+  <Style Selector="Button.slotShapeTile">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.slotShapeTile:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
+  </Style>
+  <Style Selector="Button.slotShapeTile:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
+  </Style>
+  <Style Selector="Button.slotShapeTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
 
   <!-- نقطة مصفوفة المحاذاة 3×3 لشبكة الكولاج -->
   <Style Selector="Button.alignDotButton">

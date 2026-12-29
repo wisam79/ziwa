@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using OpenCvSharp;
 using SkiaSharp;
 
 namespace Ziwa.Infrastructure.Ai;
@@ -104,37 +106,24 @@ public static class HairDetailAlphaMatting
         float[] upsampled = new float[n];
         float[] guideLuma = new float[n];
 
-        for (int y = 0; y < fullH; y++)
+        using (var coarseMat = new Mat(coarseH, coarseW, MatType.CV_32FC1))
+        using (var upsampledMat = new Mat())
         {
-            if ((y & 31) == 0)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-            }
+            Marshal.Copy(coarseProb.ToArray(), 0, coarseMat.Data, coarseW * coarseH);
+            Cv2.Resize(coarseMat, upsampledMat, new Size(fullW, fullH), 0, 0, InterpolationFlags.Linear);
+            Marshal.Copy(upsampledMat.Data, upsampled, 0, n);
+        }
 
-            float gy = coarseH > 1 ? ((y + 0.5f) * coarseH / fullH) - 0.5f : 0f;
-            int y0 = Math.Clamp((int)MathF.Floor(gy), 0, coarseH - 1);
-            int y1 = Math.Clamp(y0 + 1, 0, coarseH - 1);
-            float fy = Math.Clamp(gy - y0, 0f, 1f);
+        cancellationToken.ThrowIfCancellationRequested();
 
-            int rowOffset = y * fullW;
-            for (int x = 0; x < fullW; x++)
-            {
-                float gx = coarseW > 1 ? ((x + 0.5f) * coarseW / fullW) - 0.5f : 0f;
-                int x0 = Math.Clamp((int)MathF.Floor(gx), 0, coarseW - 1);
-                int x1 = Math.Clamp(x0 + 1, 0, coarseW - 1);
-                float fx = Math.Clamp(gx - x0, 0f, 1f);
-
-                float p00 = coarseProb[(y0 * coarseW) + x0];
-                float p10 = coarseProb[(y0 * coarseW) + x1];
-                float p01 = coarseProb[(y1 * coarseW) + x0];
-                float p11 = coarseProb[(y1 * coarseW) + x1];
-                float p0 = p00 + ((p10 - p00) * fx);
-                float p1 = p01 + ((p11 - p01) * fx);
-                upsampled[rowOffset + x] = p0 + ((p1 - p0) * fy);
-
-                int pxIdx = (rowOffset + x) * 4;
-                guideLuma[rowOffset + x] = ((0.299f * fullRgba[pxIdx]) + (0.587f * fullRgba[pxIdx + 1]) + (0.114f * fullRgba[pxIdx + 2])) / 255f;
-            }
+        using (var rgbaMat = new Mat(fullH, fullW, MatType.CV_8UC4))
+        using (var gray8 = new Mat())
+        using (var guideMat = new Mat())
+        {
+            Marshal.Copy(fullRgba.ToArray(), 0, rgbaMat.Data, checked(n * 4));
+            Cv2.CvtColor(rgbaMat, gray8, ColorConversionCodes.RGBA2GRAY);
+            gray8.ConvertTo(guideMat, MatType.CV_32FC1, 1.0 / 255.0);
+            Marshal.Copy(guideMat.Data, guideLuma, 0, n);
         }
 
         // Compute boundary transition band + Two-Color Line matting for fine hair wisps.
@@ -289,82 +278,72 @@ public static class HairDetailAlphaMatting
         CancellationToken cancellationToken)
     {
         int n = checked(w * h);
-        float[] guideSq = new float[n];
-        float[] guideSrc = new float[n];
-        for (int i = 0; i < n; i++)
-        {
-            float g = guide[i];
-            guideSq[i] = g * g;
-            guideSrc[i] = g * src[i];
-        }
+        int ksize = (radius * 2) + 1;
+        var kSize = new Size(ksize, ksize);
 
-        float[] meanI = BoxFilter(guide, w, h, radius);
-        float[] meanP = BoxFilter(src, w, h, radius);
-        float[] meanII = BoxFilter(guideSq, w, h, radius);
-        float[] meanIP = BoxFilter(guideSrc, w, h, radius);
+        using var iMat = new Mat(h, w, MatType.CV_32FC1);
+        using var pMat = new Mat(h, w, MatType.CV_32FC1);
+        Marshal.Copy(guide, 0, iMat.Data, n);
+        Marshal.Copy(src, 0, pMat.Data, n);
+
+        using var iiMat = new Mat();
+        using var ipMat = new Mat();
+        Cv2.Multiply(iMat, iMat, iiMat);
+        Cv2.Multiply(iMat, pMat, ipMat);
+
+        using var meanI = new Mat();
+        using var meanP = new Mat();
+        using var meanII = new Mat();
+        using var meanIP = new Mat();
+        Cv2.BoxFilter(iMat, meanI, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
+        Cv2.BoxFilter(pMat, meanP, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
+        Cv2.BoxFilter(iiMat, meanII, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
+        Cv2.BoxFilter(ipMat, meanIP, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
 
         cancellationToken.ThrowIfCancellationRequested();
+
+        float[] mI = new float[n];
+        float[] mP = new float[n];
+        float[] mII = new float[n];
+        float[] mIP = new float[n];
+        Marshal.Copy(meanI.Data, mI, 0, n);
+        Marshal.Copy(meanP.Data, mP, 0, n);
+        Marshal.Copy(meanII.Data, mII, 0, n);
+        Marshal.Copy(meanIP.Data, mIP, 0, n);
 
         float[] a = new float[n];
         float[] b = new float[n];
         for (int i = 0; i < n; i++)
         {
-            float varI = meanII[i] - (meanI[i] * meanI[i]);
-            float covIP = meanIP[i] - (meanI[i] * meanP[i]);
+            float varI = mII[i] - (mI[i] * mI[i]);
+            float covIP = mIP[i] - (mI[i] * mP[i]);
             float ai = covIP / (varI + eps);
             a[i] = ai;
-            b[i] = meanP[i] - (ai * meanI[i]);
+            b[i] = mP[i] - (ai * mI[i]);
         }
 
-        float[] meanA = BoxFilter(a, w, h, radius);
-        float[] meanB = BoxFilter(b, w, h, radius);
+        using var aMat = new Mat(h, w, MatType.CV_32FC1);
+        using var bMat = new Mat(h, w, MatType.CV_32FC1);
+        Marshal.Copy(a, 0, aMat.Data, n);
+        Marshal.Copy(b, 0, bMat.Data, n);
+
+        using var meanA = new Mat();
+        using var meanB = new Mat();
+        Cv2.BoxFilter(aMat, meanA, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
+        Cv2.BoxFilter(bMat, meanB, MatType.CV_32FC1, kSize, new Point(-1, -1), normalize: true, BorderTypes.Replicate);
+
+        float[] mA = new float[n];
+        float[] mB = new float[n];
+        Marshal.Copy(meanA.Data, mA, 0, n);
+        Marshal.Copy(meanB.Data, mB, 0, n);
 
         float[] output = new float[n];
         for (int i = 0; i < n; i++)
         {
-            output[i] = Math.Clamp((meanA[i] * guide[i]) + meanB[i], 0f, 1f);
+            output[i] = Math.Clamp((mA[i] * guide[i]) + mB[i], 0f, 1f);
         }
 
         return output;
-    }
-
-    private static float[] BoxFilter(float[] src, int w, int h, int radius)
-    {
-        int stride = w + 1;
-        double[] integral = new double[(w + 1) * (h + 1)];
-        for (int y = 0; y < h; y++)
-        {
-            double rowSum = 0;
-            int srcRow = y * w;
-            int intRow = (y + 1) * stride;
-            int prevRow = y * stride;
-            for (int x = 0; x < w; x++)
-            {
-                rowSum += src[srcRow + x];
-                integral[intRow + x + 1] = integral[prevRow + x + 1] + rowSum;
-            }
-        }
-
-        float[] dst = new float[w * h];
-        for (int y = 0; y < h; y++)
-        {
-            int y0 = Math.Max(0, y - radius);
-            int y1 = Math.Min(h - 1, y + radius);
-            int r0 = y0 * stride;
-            int r1 = (y1 + 1) * stride;
-            int dstRow = y * w;
-
-            for (int x = 0; x < w; x++)
-            {
-                int x0 = Math.Max(0, x - radius);
-                int x1 = Math.Min(w - 1, x + radius);
-                double area = (x1 - x0 + 1) * (y1 - y0 + 1);
-                double sum = integral[r1 + x1 + 1] - integral[r0 + x1 + 1] - integral[r1 + x0] + integral[r0 + x0];
-                dst[dstRow + x] = (float)(sum / area);
-            }
-        }
-
-        return dst;
     }
 
     public static SKColor ToSkColor(BackdropStatistics stats) =>

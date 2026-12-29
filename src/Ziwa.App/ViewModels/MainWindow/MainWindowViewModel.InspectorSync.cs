@@ -203,6 +203,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(HasNoFreeformLayers));
         OnPropertyChanged(nameof(HasNoLayerMatches));
         OnPropertyChanged(nameof(LayerCountBadgeText));
+        RefreshCollageSlotRowsAndModeProperties();
     }
 
     private static string ResolveNodeKindBadge(SceneNode node) => node switch

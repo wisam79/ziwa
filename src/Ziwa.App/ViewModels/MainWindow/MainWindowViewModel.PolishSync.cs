@@ -255,6 +255,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsCollageAlignBottomLeft));
         OnPropertyChanged(nameof(IsCollageAlignBottomCenter));
         OnPropertyChanged(nameof(IsCollageAlignBottomRight));
+        SyncCollageProInspectorFields();
         SyncExtendedInspectorFields();
     }
 

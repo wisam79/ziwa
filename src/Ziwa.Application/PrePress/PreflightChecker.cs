@@ -42,28 +42,7 @@ public static class PreflightChecker
                     continue;
                 }
 
-                bool swapsAxes = slot.QuarterTurns is 1 or 3;
-                double logicalW = swapsAxes ? slot.BoundsMm.Height : slot.BoundsMm.Width;
-                double logicalH = swapsAxes ? slot.BoundsMm.Width : slot.BoundsMm.Height;
-
-                double rotationRad = slot.RotationDeg * Math.PI / 180.0;
-                double rotationZoomFactor = double.IsFinite(slot.RotationDeg)
-                    ? Math.Abs(Math.Cos(rotationRad)) + Math.Abs(Math.Sin(rotationRad))
-                    : 1.0;
-
-                CheckAssetDpi(
-                    issues,
-                    pageIndex,
-                    nodeId: null,
-                    slotId: slot.Id,
-                    assetId,
-                    logicalW,
-                    logicalH,
-                    slot.EffectiveCrop,
-                    targetExportDpi,
-                    assetDimensionResolver,
-                    rotationZoomFactor,
-                    slot.FitMode);
+                CheckSlotAssetDpi(issues, pageIndex, slot, targetExportDpi, assetDimensionResolver);
             }
 
             if (emptySlotCount > 0)
@@ -267,6 +246,45 @@ public static class PreflightChecker
         return Math.Min(
             Math.Min(minX, pageWidthMm - maxX),
             Math.Min(minY, pageHeightMm - maxY));
+    }
+
+    private static void CheckSlotAssetDpi(
+        ImmutableArray<PreflightIssue>.Builder issues,
+        int pageIndex,
+        CollageSlot slot,
+        double targetExportDpi,
+        Func<AssetId, AssetPixelDimensions?> assetDimensionResolver)
+    {
+        if (slot.AssignedAssetId is not { IsEmpty: false } assetId)
+        {
+            return;
+        }
+
+        AssetPixelDimensions? dimsOpt = assetDimensionResolver(assetId);
+        if (dimsOpt is not { WidthPx: > 0, HeightPx: > 0 } dims)
+        {
+            return;
+        }
+
+        double effDpi = CollageSlotMath.ComputeEffectiveDpi(dims, slot);
+        if (effDpi < MinimumRecommendedPrintDpi)
+        {
+            static string Ltr(string value) => $"\u200E{value}\u200E";
+            string targetHint = double.IsFinite(targetExportDpi) && targetExportDpi > 0.0
+                ? $" · هدف التصدير {Ltr($"{targetExportDpi:F0} DPI")}"
+                : string.Empty;
+            string effDpiText = Ltr($"{effDpi:F0} DPI");
+            string minDpiText = Ltr($"{MinimumRecommendedPrintDpi:F0} DPI");
+
+            issues.Add(new PreflightIssue(
+                PageIndex: pageIndex,
+                NodeId: null,
+                SlotId: slot.Id,
+                Severity: PreflightSeverity.Warning,
+                Kind: PreflightIssueKind.LowEffectiveImageDpi,
+                MessageAr: $"دقة الصورة الفعّالة منخفضة ({effDpiText})، والحد الأدنى الموصى به للطباعة هو {minDpiText}{targetHint}.",
+                EffectiveDpi: effDpi));
+        }
     }
 
     private static void CheckAssetDpi(

@@ -25,17 +25,34 @@ public sealed partial class MainWindowViewModel
 
         if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
         {
-            string? singlePath = await _dialogs.PickOpenImageAsync(ct);
-            if (string.IsNullOrWhiteSpace(singlePath))
+            IReadOnlyList<string> slotPaths = await _dialogs.PickOpenImagesAsync(ct);
+            if (slotPaths.Count == 0)
             {
                 return;
             }
 
             try
             {
-                AssetId importedId = await _imageImporter.ImportImageFileAsync(singlePath, ct);
-                _session.ApplyCommand("صورة الخانة", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
-                StatusMessage = "أُدرجت صورة الخانة";
+                var imported = new List<AssetId>(slotPaths.Count);
+                foreach (string path in slotPaths)
+                {
+                    imported.Add(await _imageImporter.ImportImageFileAsync(path, ct));
+                }
+
+                _session.ApplyCommand("صورة الخانة", doc =>
+                {
+                    ZiwaDocument current = CollageOperations.AssignAssetToSlot(doc, sid, imported[0]);
+                    if (imported.Count > 1)
+                    {
+                        current = CollageOperations.EnqueuePendingAssets(current, imported.Skip(1));
+                        current = CollageOperations.AutoDistributePendingToSlots(current);
+                    }
+
+                    return current;
+                });
+                StatusMessage = imported.Count == 1
+                    ? "أُدرجت صورة الخانة"
+                    : $"أُدرجت {imported.Count} صور في الكولاج";
             }
             catch (OperationCanceledException)
             {

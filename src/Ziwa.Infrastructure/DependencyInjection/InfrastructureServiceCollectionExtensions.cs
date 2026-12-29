@@ -127,7 +127,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton(sp =>
         {
             IAssetRegistrar registrar = sp.GetRequiredService<IAssetRegistrar>();
-            byte[] emblemBytes = ProceduralEmblemPngBuilder.BuildEmblemPngBytes();
+            byte[] emblemBytes = Ziwa.Rendering.Assets.ProceduralEmblemRenderer.BuildEmblemPngBytes();
             AssetId emblemAssetId = registrar.RegisterAsset(emblemBytes);
             AssetId svgBadgeId = registrar.RegisterSvgAsset(StudioBadgeSvg);
             ZiwaDocument doc = SampleVerticalSliceFactory.CreateShowcaseDocument(emblemAssetId);

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.ML.OnnxRuntime;
 using SkiaSharp;
 using Ziwa.Domain.Scanner;
+using Ziwa.Infrastructure.Ai;
 
 namespace Ziwa.Infrastructure.Scanner;
 
@@ -17,16 +18,19 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
     public const string BundledModelExpectedSha256 = "f4117b786e3a18470f3865c93f3c2bd69d9b998edd60f385574a5c665e79594e";
 
     private readonly DocumentScannerOptions _options;
-    private readonly ReaderWriterLockSlim _sessionLock = new();
-    private InferenceSession? _bundledSession;
-    private bool _bundledCheckAttempted;
-    private InferenceSession? _externalSession;
-    private string? _externalModelPath;
+    private readonly OnnxSessionHost _sessionHost;
     private bool _disposed;
 
     public OnnxDocumentCornerDetector(DocumentScannerOptions options)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _sessionHost = new OnnxSessionHost(
+            () => string.IsNullOrWhiteSpace(_options.ModelsDirectory)
+                ? null
+                : Path.Combine(_options.ModelsDirectory, _options.ExternalModelFileName),
+            CreateBundledSession,
+            GraphOptimizationLevel.ORT_ENABLE_ALL,
+            swallowExternalLoadErrors: true);
     }
 
     public NeuralDocumentDetection? DetectPrimaryDocument(
@@ -42,19 +46,12 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
             return null;
         }
 
-        EnsureSessionReady();
-        _sessionLock.EnterReadLock();
-        try
+        return _sessionHost.ExecuteWithSession((session, usedExternal) =>
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            string? externalPath = string.IsNullOrWhiteSpace(_options.ModelsDirectory)
-                ? null
-                : Path.Combine(_options.ModelsDirectory, _options.ExternalModelFileName);
-            bool usedExternal = _externalSession is not null &&
-                externalPath is not null &&
-                string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal);
-            InferenceSession? session = usedExternal ? _externalSession : _bundledSession;
-            if (session is null) { return null; }
+            if (session is null)
+            {
+                return null;
+            }
 
             int imgW = sourceBitmap.Width;
             int imgH = sourceBitmap.Height;
@@ -75,11 +72,7 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
             if (firstPass is null) { return secondPass; }
             if (secondPass is null) { return firstPass; }
             return secondPass.Confidence > firstPass.Confidence + 0.03 ? secondPass : firstPass;
-        }
-        finally
-        {
-            _sessionLock.ExitReadLock();
-        }
+        });
     }
 
     internal static bool VerifyModelSha256(string filePath, string expectedHex)
@@ -90,79 +83,30 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
         return string.Equals(actualHex, expectedHex, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void EnsureSessionReady()
+    private InferenceSession? CreateBundledSession(SessionOptions opts)
     {
-        string? externalPath = string.IsNullOrWhiteSpace(_options.ModelsDirectory)
-            ? null
-            : Path.Combine(_options.ModelsDirectory, _options.ExternalModelFileName);
-        bool externalExists = !string.IsNullOrWhiteSpace(externalPath) && File.Exists(externalPath);
+        string bundledPath = Path.Combine(AppContext.BaseDirectory, "Models", _options.BundledModelFileName);
+        if (!File.Exists(bundledPath))
+        {
+            return null;
+        }
 
-        _sessionLock.EnterReadLock();
+        bool hashValid = !_options.VerifyBundledModelHash
+            || !string.Equals(_options.BundledModelFileName, "docaligner-lcnet100.onnx", StringComparison.OrdinalIgnoreCase)
+            || VerifyModelSha256(bundledPath, BundledModelExpectedSha256);
+        if (!hashValid)
+        {
+            return null;
+        }
+
         try
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            if (externalExists
-                ? _externalSession is not null && string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal)
-                : _bundledCheckAttempted)
-            {
-                return;
-            }
+            return new InferenceSession(bundledPath, opts);
         }
-        finally { _sessionLock.ExitReadLock(); }
-
-        _sessionLock.EnterWriteLock();
-        try
+        catch
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-
-            if (externalExists && externalPath is not null)
-            {
-                if (_externalSession is null || !string.Equals(_externalModelPath, externalPath, StringComparison.Ordinal))
-                {
-                    _externalSession?.Dispose();
-                    _externalSession = null;
-                    try
-                    {
-                        using var opts = CreateSessionOptions();
-                        _externalSession = new InferenceSession(externalPath, opts);
-                        _externalModelPath = externalPath;
-                    }
-                    catch
-                    {
-                        _externalModelPath = null;
-                    }
-                }
-
-                if (_externalSession is not null) { return; }
-            }
-
-            if (!_bundledCheckAttempted)
-            {
-                _bundledCheckAttempted = true;
-                string bundledPath = Path.Combine(AppContext.BaseDirectory, "Models", _options.BundledModelFileName);
-                if (File.Exists(bundledPath))
-                {
-                    bool hashValid = !_options.VerifyBundledModelHash
-                        || !string.Equals(_options.BundledModelFileName, "docaligner-lcnet100.onnx", StringComparison.OrdinalIgnoreCase)
-                        || VerifyModelSha256(bundledPath, BundledModelExpectedSha256);
-
-                    if (hashValid)
-                    {
-                        try
-                        {
-                            using var opts = CreateSessionOptions();
-                            _bundledSession = new InferenceSession(bundledPath, opts);
-                        }
-                        catch
-                        {
-                            _bundledSession?.Dispose();
-                            _bundledSession = null;
-                        }
-                    }
-                }
-            }
+            return null;
         }
-        finally { _sessionLock.ExitWriteLock(); }
     }
 
     private static bool IsNearBorder(DocumentQuadPx quad, int width, int height, double marginRatio)
@@ -194,27 +138,14 @@ public sealed partial class OnnxDocumentCornerDetector : IDisposable
         return padded;
     }
 
-    private static SessionOptions CreateSessionOptions() =>
-        new()
-        {
-            GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
-            InterOpNumThreads = 1,
-            IntraOpNumThreads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4),
-        };
-
     public void Dispose()
     {
-        _sessionLock.EnterWriteLock();
-        try
+        if (_disposed)
         {
-            if (_disposed) { return; }
-            _disposed = true;
-            _bundledSession?.Dispose();
-            _bundledSession = null;
-            _externalSession?.Dispose();
-            _externalSession = null;
-            _externalModelPath = null;
+            return;
         }
-        finally { _sessionLock.ExitWriteLock(); }
+
+        _disposed = true;
+        _sessionHost.Dispose();
     }
 }

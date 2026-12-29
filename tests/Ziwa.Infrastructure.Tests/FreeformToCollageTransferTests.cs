@@ -27,7 +27,7 @@ public sealed class FreeformToCollageTransferTests
         var registrar = new RenderingAssetRegistrar(assetStore);
         var transferService = new FreeformToCollageService(exporter, registrar);
 
-        AssetId emblemId = registrar.RegisterAsset(ProceduralEmblemPngBuilder.BuildEmblemPngBytes(128));
+        AssetId emblemId = registrar.RegisterAsset(ProceduralEmblemRenderer.BuildEmblemPngBytes(128));
         ZiwaDocument freeformDoc = SampleVerticalSliceFactory.CreateShowcaseDocument(emblemId);
         PageModel sourceFreeform = freeformDoc.ActivePage;
 

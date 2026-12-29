@@ -11,6 +11,8 @@
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="Svg.Skia" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+    <PackageReference Include="QRCoder" />
+    <PackageReference Include="System.IO.Hashing" />
   </ItemGroup>
 
   <ItemGroup>

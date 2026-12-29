@@ -40,13 +40,10 @@ public static partial class PhysicalGridBuilder
         int cols = System.Math.Clamp(spec.Columns, 1, maxCols);
         int rows = System.Math.Clamp(spec.Rows, 1, maxRows);
 
-        double maxMargin = System.Math.Max(
-            0.0,
-            System.Math.Min((pageWidthMm - (cols * MinCellSizeMm)) * 0.5, (pageHeightMm - (rows * MinCellSizeMm)) * 0.5));
-        double margin = System.Math.Clamp(SanitizeNonNegative(spec.MarginMm), 0.0, maxMargin);
+        MarginEdgesMm margins = CollageSlotMath.ResolveClampedMargins(pageWidthMm, pageHeightMm, spec, cols, rows);
 
-        double availW = System.Math.Max(cols * MinCellSizeMm, pageWidthMm - (2.0 * margin));
-        double availH = System.Math.Max(rows * MinCellSizeMm, pageHeightMm - (2.0 * margin));
+        double availW = System.Math.Max(cols * MinCellSizeMm, pageWidthMm - margins.Left - margins.Right);
+        double availH = System.Math.Max(rows * MinCellSizeMm, pageHeightMm - margins.Top - margins.Bottom);
 
         double maxGapX = cols > 1 ? System.Math.Max(0.0, (availW - (cols * MinCellSizeMm)) / (cols - 1)) : 0.0;
         double maxGapY = rows > 1 ? System.Math.Max(0.0, (availH - (rows * MinCellSizeMm)) / (rows - 1)) : 0.0;
@@ -84,7 +81,7 @@ public static partial class PhysicalGridBuilder
         (double startX, double startY) = ComputeAlignedOrigin(
             pageWidthMm,
             pageHeightMm,
-            margin,
+            margins,
             totalW,
             totalH,
             spec.Alignment);
@@ -122,12 +119,13 @@ public static partial class PhysicalGridBuilder
         }
 
         CollageSlot? templateSlot = previous is not null && !previous.Slots.IsDefaultOrEmpty
-            ? previous.Slots[0]
+            ? (previous.Slots.FirstOrDefault(sl => sl.AssignedAssetId is { IsEmpty: false }) ?? previous.Slots[0])
             : null;
         AssetId? repeatSeed = previous is { AutoRepeatMode: true }
             ? previous.Slots.FirstOrDefault(sl => sl.AssignedAssetId is { IsEmpty: false })?.AssignedAssetId
               ?? previous.PendingAssets.FirstOrDefault(a => !a.IsEmpty)
             : null;
+        bool inheritRepeatContent = autoRepeat && repeatSeed is { IsEmpty: false } && templateSlot?.AssignedAssetId == repeatSeed;
 
         for (int i = 0; i < rects.Length; i++)
         {
@@ -143,13 +141,25 @@ public static partial class PhysicalGridBuilder
                     Index: i,
                     BoundsMm: rects[i],
                     AssignedAssetId: repeatSeed is { IsEmpty: false } seed1 ? seed1 : null,
-                    OriginalAssetId: repeatSeed is { IsEmpty: false } seed2 ? seed2 : null,
+                    OriginalAssetId: repeatSeed is { IsEmpty: false } seed2 ? (inheritRepeatContent ? templateSlot!.OriginalAssetId ?? seed2 : seed2) : null,
+                    Crop: inheritRepeatContent ? templateSlot!.Crop : null,
+                    QuarterTurns: inheritRepeatContent ? templateSlot!.QuarterTurns : 0,
+                    FlipHorizontal: inheritRepeatContent && templateSlot!.FlipHorizontal,
+                    FlipVertical: inheritRepeatContent && templateSlot!.FlipVertical,
                     Mask: templateSlot?.Mask ?? MaskShapeKind.None,
                     CornerRadiusMm: templateSlot?.CornerRadiusMm ?? 0.0,
+                    Filters: inheritRepeatContent ? templateSlot!.Filters : null,
                     Border: templateSlot?.Border,
                     FitMode: templateSlot?.FitMode ?? CollageFitMode.Cover,
                     BackgroundColor: templateSlot?.BackgroundColor,
-                    Shadow: templateSlot?.Shadow));
+                    Shadow: templateSlot?.Shadow,
+                    RotationDeg: inheritRepeatContent ? templateSlot!.RotationDeg : 0.0,
+                    Opacity: inheritRepeatContent ? templateSlot!.Opacity : null,
+                    InnerPaddingMm: templateSlot?.InnerPaddingMm ?? 0.0,
+                    BottomMatExtraMm: templateSlot?.BottomMatExtraMm ?? 0.0,
+                    MatColor: templateSlot?.MatColor,
+                    Caption: inheritRepeatContent ? templateSlot!.Caption : null,
+                    CaptionColor: templateSlot?.CaptionColor));
             }
         }
 
@@ -181,12 +191,9 @@ public static partial class PhysicalGridBuilder
         SchemaValidator.AssertFinitePositive(pageHeightMm, nameof(pageHeightMm));
         ArgumentNullException.ThrowIfNull(baseSpec);
 
-        double maxMargin = System.Math.Max(
-            0.0,
-            System.Math.Min((pageWidthMm - MinCellSizeMm) * 0.5, (pageHeightMm - MinCellSizeMm) * 0.5));
-        double margin = System.Math.Clamp(SanitizeNonNegative(baseSpec.MarginMm), 0.0, maxMargin);
-        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - (2.0 * margin));
-        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - (2.0 * margin));
+        MarginEdgesMm margins = CollageSlotMath.ResolveClampedMargins(pageWidthMm, pageHeightMm, baseSpec, 1, 1);
+        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - margins.Left - margins.Right);
+        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - margins.Top - margins.Bottom);
 
         double gapX = SanitizeNonNegative(baseSpec.GapXMm);
         double gapY = SanitizeNonNegative(baseSpec.GapYMm);
@@ -236,7 +243,7 @@ public static partial class PhysicalGridBuilder
             CellHeightMm = bestCellH,
             GapXMm = gapX,
             GapYMm = gapY,
-            MarginMm = margin,
+            MarginMm = baseSpec.CustomMargins is null ? margins.Left : baseSpec.MarginMm,
             MixedBands = default,
             CustomCells = default,
         };
@@ -251,13 +258,9 @@ public static partial class PhysicalGridBuilder
         double minWFrac = cells.IsDefaultOrEmpty ? 1.0 : cells.Min(c => c.Width);
         double minHFrac = cells.IsDefaultOrEmpty ? 1.0 : cells.Min(c => c.Height);
 
-        double maxMargin = System.Math.Max(
-            0.0,
-            System.Math.Min((pageWidthMm - MinCellSizeMm) * 0.5, (pageHeightMm - MinCellSizeMm) * 0.5));
-        double margin = System.Math.Clamp(SanitizeNonNegative(spec.MarginMm), 0.0, maxMargin);
-
-        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - (2.0 * margin));
-        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - (2.0 * margin));
+        MarginEdgesMm margins = CollageSlotMath.ResolveClampedMargins(pageWidthMm, pageHeightMm, spec, 1, 1);
+        double availW = System.Math.Max(MinCellSizeMm, pageWidthMm - margins.Left - margins.Right);
+        double availH = System.Math.Max(MinCellSizeMm, pageHeightMm - margins.Top - margins.Bottom);
 
         double rawGapX = SanitizeNonNegative(spec.GapXMm);
         double rawGapY = SanitizeNonNegative(spec.GapYMm);
@@ -295,7 +298,7 @@ public static partial class PhysicalGridBuilder
         (double originX, double originY) = ComputeAlignedOrigin(
             pageWidthMm,
             pageHeightMm,
-            margin,
+            margins,
             spanW,
             spanH,
             spec.Alignment);
@@ -329,18 +332,20 @@ public static partial class PhysicalGridBuilder
     private static (double StartX, double StartY) ComputeAlignedOrigin(
         double pageW,
         double pageH,
-        double margin,
+        MarginEdgesMm margins,
         double totalW,
         double totalH,
         GridAlignment9 alignment)
     {
-        double leftX = margin;
-        double centerX = (pageW - totalW) * 0.5;
-        double rightX = pageW - margin - totalW;
+        double availW = System.Math.Max(0.0, pageW - margins.Left - margins.Right);
+        double availH = System.Math.Max(0.0, pageH - margins.Top - margins.Bottom);
+        double leftX = margins.Left;
+        double centerX = margins.Left + ((availW - totalW) * 0.5);
+        double rightX = pageW - margins.Right - totalW;
 
-        double topY = margin;
-        double middleY = (pageH - totalH) * 0.5;
-        double bottomY = pageH - margin - totalH;
+        double topY = margins.Top;
+        double middleY = margins.Top + ((availH - totalH) * 0.5);
+        double bottomY = pageH - margins.Bottom - totalH;
 
         double x = alignment switch
         {

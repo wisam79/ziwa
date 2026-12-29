@@ -84,12 +84,13 @@
               <Button.Flyout>
                 <Flyout>
                   <StackPanel MinWidth="220" Spacing="2">
-                    <Button x:Name="QuickStartIdButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartIdPhotoSheetCommand}"
-                            ToolTip.Tip="شيت هوية 4×6 (Alt+1)" AutomationProperties.Name="شيت صور هوية">
+                    <TextBlock Classes="menuSectionHeader" Text="التصميم الحر" />
+                    <Button x:Name="QuickStartBlankA4Button" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartFreeformSheetCommand}"
+                            ToolTip.Tip="صفحة تصميم حرة A4 (Alt+4)" AutomationProperties.Name="صفحة حرة A4">
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Text="شيت هوية 4×6" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="صفحة حرة A4" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Classes="shortcutBadge">
-                          <TextBlock Text="Alt+1" FontSize="10.5" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                          <TextBlock Text="Alt+4" FontSize="10.5" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         </Border>
                       </Grid>
                     </Button>
@@ -111,21 +112,39 @@
                         </Border>
                       </Grid>
                     </Button>
-                    <Button x:Name="QuickStartBlankA4Button" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartFreeformSheetCommand}"
-                            ToolTip.Tip="صفحة تصميم حرة A4 (Alt+4)" AutomationProperties.Name="صفحة حرة A4">
+                    <Border Classes="studioDivider" Margin="4,3" />
+                    <TextBlock Classes="menuSectionHeader" Text="الكولاج" />
+                    <Button x:Name="QuickStartIdButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartIdPhotoSheetCommand}"
+                            ToolTip.Tip="شيت هوية 4×6 (Alt+1)" AutomationProperties.Name="شيت صور هوية">
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Grid.Column="0" Text="صفحة حرة A4" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="0" Text="شيت هوية 4×6" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Classes="shortcutBadge">
-                          <TextBlock Text="Alt+4" FontSize="10.5" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                          <TextBlock Text="Alt+1" FontSize="10.5" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                         </Border>
                       </Grid>
                     </Button>
+                    <Button x:Name="QuickStartCreativeCollageButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartCreativeCollageSheetCommand}"
+                            ToolTip.Tip="ألبوم كولاج A4" AutomationProperties.Name="ألبوم كولاج A4">
+                      <StackPanel Classes="workspaceActionLabel">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+                        <TextBlock Text="ألبوم كولاج A4" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
                     <Border Classes="studioDivider" Margin="4,3" />
                     <Button x:Name="TransferToCollageButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding TransferFreeformToCollageCommand}"
+                            IsVisible="{Binding IsFreeformMode}"
                             ToolTip.Tip="نقل للكولاج" AutomationProperties.Name="نقل إلى الكولاج">
                       <StackPanel Classes="workspaceActionLabel">
                         <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
                         <TextBlock Text="نقل للكولاج" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                    <Button x:Name="ConvertToFreeformMenuButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding ConvertCollageToFreeformCommand}"
+                            IsVisible="{Binding IsCollageMode}" IsEnabled="{Binding CanConvertOrShuffleCollage}"
+                            ToolTip.Tip="تحويل لوضع حر" AutomationProperties.Name="تحويل إلى وضع حر">
+                      <StackPanel Classes="workspaceActionLabel">
+                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+                        <TextBlock Text="تحويل لوضع حر" VerticalAlignment="Center" />
                       </StackPanel>
                     </Button>
                   </StackPanel>

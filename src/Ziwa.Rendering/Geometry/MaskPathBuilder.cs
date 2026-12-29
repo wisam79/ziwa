@@ -4,7 +4,7 @@ using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Rendering.Geometry;
 
-public static class MaskPathBuilder
+public static partial class MaskPathBuilder
 {
     public static SKPath BuildMaskPath(MaskShapeKind mask, SKRect bounds, double cornerRadiusMm = 0.0)
     {

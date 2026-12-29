@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -14,7 +14,6 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private const int MasterKeySize = 32;
-    private const int CryptProtectUiForbidden = 0x1;
     private static readonly byte[] KeyFileMagic = "ZKEY2"u8.ToArray();
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> KeyGates = new(StringComparer.OrdinalIgnoreCase);
 
@@ -266,96 +265,13 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
         return master;
     }
 
-    private static byte[] DpapiProtect(byte[] plain)
-    {
-        GCHandle pinned = GCHandle.Alloc(plain, GCHandleType.Pinned);
-        try
-        {
-            var input = new DataBlob
-            {
-                cbData = plain.Length,
-                pbData = pinned.AddrOfPinnedObject(),
-            };
+    [SupportedOSPlatform("windows")]
+    private static byte[] DpapiProtect(byte[] plain) =>
+        ProtectedData.Protect(plain, optionalEntropy: null, DataProtectionScope.CurrentUser);
 
-            if (!CryptProtectData(
-                    ref input,
-                    "ZiwaStudio.AuthKey.v2",
-                    IntPtr.Zero,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
-                    CryptProtectUiForbidden,
-                    out DataBlob output))
-            {
-                throw new CryptographicException(Marshal.GetLastWin32Error());
-            }
-
-            try
-            {
-                byte[] result = new byte[output.cbData];
-                Marshal.Copy(output.pbData, result, 0, output.cbData);
-                return result;
-            }
-            finally
-            {
-                if (output.pbData != IntPtr.Zero)
-                {
-                    LocalFree(output.pbData);
-                }
-            }
-        }
-        finally
-        {
-            pinned.Free();
-        }
-    }
-
-    private static byte[] DpapiUnprotect(byte[] protectedBytes)
-    {
-        GCHandle pinned = GCHandle.Alloc(protectedBytes, GCHandleType.Pinned);
-        try
-        {
-            var input = new DataBlob
-            {
-                cbData = protectedBytes.Length,
-                pbData = pinned.AddrOfPinnedObject(),
-            };
-
-            if (!CryptUnprotectData(
-                    ref input,
-                    out IntPtr description,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
-                    CryptProtectUiForbidden,
-                    out DataBlob output))
-            {
-                throw new CryptographicException(Marshal.GetLastWin32Error());
-            }
-
-            try
-            {
-                byte[] result = new byte[output.cbData];
-                Marshal.Copy(output.pbData, result, 0, output.cbData);
-                return result;
-            }
-            finally
-            {
-                if (description != IntPtr.Zero)
-                {
-                    LocalFree(description);
-                }
-
-                if (output.pbData != IntPtr.Zero)
-                {
-                    LocalFree(output.pbData);
-                }
-            }
-        }
-        finally
-        {
-            pinned.Free();
-        }
-    }
+    [SupportedOSPlatform("windows")]
+    private static byte[] DpapiUnprotect(byte[] protectedBytes) =>
+        ProtectedData.Unprotect(protectedBytes, optionalEntropy: null, DataProtectionScope.CurrentUser);
 
     private async Task<bool> VerifyLicenseSignatureAsync(UserAccountProfile profile, CancellationToken ct)
     {
@@ -404,36 +320,4 @@ public sealed class AtomicLocalAuthSessionStore : ILocalAuthSessionStore
         {
         }
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct DataBlob
-    {
-        public int cbData;
-        public IntPtr pbData;
-    }
-
-    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CryptProtectData(
-        ref DataBlob pDataIn,
-        string? szDataDescr,
-        IntPtr pOptionalEntropy,
-        IntPtr pvReserved,
-        IntPtr pPromptStruct,
-        int dwFlags,
-        out DataBlob pDataOut);
-
-    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CryptUnprotectData(
-        ref DataBlob pDataIn,
-        out IntPtr ppszDataDescr,
-        IntPtr pOptionalEntropy,
-        IntPtr pvReserved,
-        IntPtr pPromptStruct,
-        int dwFlags,
-        out DataBlob pDataOut);
-
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr LocalFree(IntPtr hMem);
 }

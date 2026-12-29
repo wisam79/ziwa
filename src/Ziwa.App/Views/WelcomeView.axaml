@@ -72,78 +72,102 @@
         </Button>
       </UniformGrid>
 
-      <controls:StudioCard Header="قوالب">
-        <UniformGrid Columns="4" ColumnSpacing="8">
-          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
-                  Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.idPhotoSheet"
-                  ToolTip.Tip="شيت صور هوية 4×6"
-                  AutomationProperties.Name="قالب شيت صور هوية">
-            <StackPanel Spacing="6">
-              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                      Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                <PathIcon Data="{StaticResource IconCollage}" Width="15" Height="15"
-                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-              </Border>
-              <StackPanel Spacing="1">
-                <TextBlock Text="صور هوية" FontSize="12.5" FontWeight="SemiBold" />
-                <TextBlock Text="4×6 بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10">
+        <controls:StudioCard Grid.Column="0" Header="تصميم حر">
+          <UniformGrid Columns="3" ColumnSpacing="8">
+            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+                    Command="{Binding StartBlankFromWelcomeCommand}"
+                    ToolTip.Tip="صفحة تصميم حر A4"
+                    AutomationProperties.Name="قالب صفحة حرة A4">
+              <StackPanel Spacing="6">
+                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
+                  <PathIcon Data="{StaticResource IconShape}" Width="15" Height="15"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+                </Border>
+                <StackPanel Spacing="1">
+                  <TextBlock Text="صفحة حرة" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Button>
-          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
-                  Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.businessCard"
-                  ToolTip.Tip="بطاقة عمل 90×55 مم"
-                  AutomationProperties.Name="قالب بطاقة عمل">
-            <StackPanel Spacing="6">
-              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                      Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                <PathIcon Data="{StaticResource IconBrand}" Width="15" Height="15"
-                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-              </Border>
-              <StackPanel Spacing="1">
-                <TextBlock Text="بطاقة عمل" FontSize="12.5" FontWeight="SemiBold" />
-                <TextBlock Text="90×55 مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </Button>
+            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+                    Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.businessCard"
+                    ToolTip.Tip="بطاقة عمل 90×55 مم"
+                    AutomationProperties.Name="قالب بطاقة عمل">
+              <StackPanel Spacing="6">
+                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
+                  <PathIcon Data="{StaticResource IconBrand}" Width="15" Height="15"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+                </Border>
+                <StackPanel Spacing="1">
+                  <TextBlock Text="بطاقة عمل" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="90×55 مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Button>
-          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
-                  Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.stickerSheet"
-                  ToolTip.Tip="ورقة ملصقات A5"
-                  AutomationProperties.Name="قالب ورقة ملصقات">
-            <StackPanel Spacing="6">
-              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                      Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                <PathIcon Data="{StaticResource IconSticker}" Width="15" Height="15"
-                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-              </Border>
-              <StackPanel Spacing="1">
-                <TextBlock Text="ورقة ملصقات" FontSize="12.5" FontWeight="SemiBold" />
-                <TextBlock Text="A5" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </Button>
+            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+                    Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.stickerSheet"
+                    ToolTip.Tip="ورقة ملصقات A5"
+                    AutomationProperties.Name="قالب ورقة ملصقات">
+              <StackPanel Spacing="6">
+                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
+                  <PathIcon Data="{StaticResource IconSticker}" Width="15" Height="15"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+                </Border>
+                <StackPanel Spacing="1">
+                  <TextBlock Text="ورقة ملصقات" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="A5" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Button>
-          <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
-                  Command="{Binding StartBlankFromWelcomeCommand}"
-                  ToolTip.Tip="صفحة تصميم حر A4"
-                  AutomationProperties.Name="قالب صفحة حرة A4">
-            <StackPanel Spacing="6">
-              <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                      Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                <PathIcon Data="{StaticResource IconShape}" Width="15" Height="15"
-                          Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-              </Border>
-              <StackPanel Spacing="1">
-                <TextBlock Text="صفحة حرة" FontSize="12.5" FontWeight="SemiBold" />
-                <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </Button>
+          </UniformGrid>
+        </controls:StudioCard>
+
+        <controls:StudioCard Grid.Column="1" Header="كولاج">
+          <UniformGrid Columns="2" ColumnSpacing="8">
+            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+                    Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.idPhotoSheet"
+                    ToolTip.Tip="شيت صور هوية 4×6"
+                    AutomationProperties.Name="قالب شيت صور هوية">
+              <StackPanel Spacing="6">
+                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
+                  <PathIcon Data="{StaticResource IconCollage}" Width="15" Height="15"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+                </Border>
+                <StackPanel Spacing="1">
+                  <TextBlock Text="صور هوية" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="4×6 بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </StackPanel>
               </StackPanel>
-            </StackPanel>
-          </Button>
-        </UniformGrid>
-      </controls:StudioCard>
+            </Button>
+            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+                    Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.creativeCollage"
+                    ToolTip.Tip="ألبوم كولاج A4"
+                    AutomationProperties.Name="قالب ألبوم كولاج">
+              <StackPanel Spacing="6">
+                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
+                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
+                  <PathIcon Data="{StaticResource IconTemplates}" Width="15" Height="15"
+                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+                </Border>
+                <StackPanel Spacing="1">
+                  <TextBlock Text="ألبوم كولاج" FontSize="12.5" FontWeight="SemiBold" />
+                  <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </StackPanel>
+              </StackPanel>
+            </Button>
+          </UniformGrid>
+        </controls:StudioCard>
+      </Grid>
 
       <controls:StudioCard Header="مشاريع حديثة" IsVisible="{Binding HasRecentProjects}">
         <StackPanel Spacing="8">

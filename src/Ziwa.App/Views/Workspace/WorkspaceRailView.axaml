@@ -21,77 +21,132 @@
                       Data="{StaticResource IconCursor}" />
           </Grid>
         </Button>
-        <Button x:Name="TextToolButton" Classes="workspaceAction railTool"
-                Classes.active="{Binding IsTypeToolActive}" Command="{Binding ActivateTypeToolCommand}"
-                IsEnabled="{Binding IsProjectEditable}"
-                ToolTip.Tip="أداة النص (T)" AutomationProperties.Name="أداة النص">
-          <Grid Width="38" Height="34">
-            <Border Classes="railActiveIndicator" />
+        <StackPanel x:Name="FreeformRailTools" Spacing="2" IsVisible="{Binding IsFreeformMode}">
+          <Button x:Name="TextToolButton" Classes="workspaceAction railTool"
+                  Classes.active="{Binding IsTypeToolActive}" Command="{Binding ActivateTypeToolCommand}"
+                  IsEnabled="{Binding IsProjectEditable}"
+                  ToolTip.Tip="أداة النص (T)" AutomationProperties.Name="أداة النص">
+            <Grid Width="38" Height="34">
+              <Border Classes="railActiveIndicator" />
+              <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                        Data="{StaticResource IconText}" />
+            </Grid>
+          </Button>
+          <Button x:Name="TextPresetsButton" Classes="workspaceAction railTool"
+                  ToolTip.Tip="قوالب النص" AutomationProperties.Name="قوالب النص الجاهزة">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconSparkles}" />
+            <Button.Flyout>
+              <Flyout Placement="LeftEdgeAlignedTop">
+                <StackPanel MinWidth="185" Spacing="2">
+                  <Button x:Name="InsertHeadingTextButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddHeadingTextCommand}"
+                          ToolTip.Tip="إدراج عنوان" AutomationProperties.Name="عنوان رئيسي" Content="عنوان رئيسي" />
+                  <Button x:Name="InsertSubheadingTextButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddSubheadingTextCommand}"
+                          ToolTip.Tip="إدراج نص فرعي" AutomationProperties.Name="نص فرعي" Content="نص فرعي" />
+                  <Button x:Name="InsertCapsuleBadgeButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddCapsuleBadgeCommand}"
+                          ToolTip.Tip="شارة كبسولة" AutomationProperties.Name="شارة كبسولة" Content="شارة كبسولة" />
+                  <Border Classes="studioDivider" Margin="4,3" />
+                  <Button x:Name="InsertCurvedSealMenuButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddCurvedSealCommand}"
+                          ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="ختم عربي منحنٍ" Content="ختم منحنٍ" />
+                  <Button x:Name="InsertWatermarkMenuButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddWatermarkTextCommand}"
+                          ToolTip.Tip="علامة مائية" AutomationProperties.Name="علامة مائية" Content="علامة مائية" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="CurvedSealToolButton" Classes="workspaceAction railTool" Command="{Binding AddCurvedSealCommand}"
+                  ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="إدراج ختم عربي منحنٍ">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconSeal}" />
+          </Button>
+          <Button x:Name="ShapeToolButton" Classes="workspaceAction railTool"
+                  ToolTip.Tip="إدراج شكل" AutomationProperties.Name="إدراج شكل هندسي">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconShape}" />
+            <Button.Flyout>
+              <Flyout Placement="LeftEdgeAlignedTop">
+                <StackPanel MinWidth="175" Spacing="2">
+                  <Button x:Name="InsertRectangleButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddRectangleShapeCommand}"
+                          ToolTip.Tip="إدراج مستطيل" AutomationProperties.Name="إدراج مستطيل" Content="مستطيل" />
+                  <Button x:Name="InsertEllipseButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddEllipseShapeCommand}"
+                          ToolTip.Tip="إدراج دائرة" AutomationProperties.Name="إدراج دائرة" Content="دائرة" />
+                  <Button x:Name="InsertStarButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddStarShapeCommand}"
+                          ToolTip.Tip="إدراج نجمة خماسية" AutomationProperties.Name="إدراج نجمة خماسية" Content="نجمة خماسية" />
+                  <Border Classes="studioDivider" Margin="4,3" />
+                  <Button x:Name="InsertLineButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddLineShapeCommand}"
+                          ToolTip.Tip="إدراج خط فاصل" AutomationProperties.Name="إدراج خط فاصل" Content="خط فاصل" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Border Classes="workspaceDivider railDivider" Margin="0,2" />
+          <Button x:Name="StickerStudioToolButton" Classes="workspaceAction railTool" Command="{Binding OpenStickerStudioCommand}"
+                  ToolTip.Tip="استوديو الملصقات" AutomationProperties.Name="استوديو الملصقات">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconSticker}" />
+          </Button>
+          <Button x:Name="BrandLogoToolButton" Classes="workspaceAction railTool" Command="{Binding InsertBrandLogoCommand}"
+                  ToolTip.Tip="شعار الاستوديو" AutomationProperties.Name="شعار الاستوديو">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconBrand}" />
+          </Button>
+        </StackPanel>
+        <StackPanel x:Name="CollageRailTools" Spacing="2" IsVisible="{Binding IsCollageMode}">
+          <Button x:Name="CollageSheetSetupRailButton" Classes="workspaceAction railTool" Command="{Binding ShowInspectorPageCommand}"
+                  ToolTip.Tip="إعدادات شبكة الكولاج" AutomationProperties.Name="إعدادات شبكة الكولاج">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconCollage}" />
+          </Button>
+          <Button x:Name="CollageAddFloatingSlotRailButton" Classes="workspaceAction railTool" Command="{Binding AddFloatingCollageSlotCommand}"
+                  ToolTip.Tip="إضافة خانة كولاج" AutomationProperties.Name="إضافة خانة كولاج">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconPlus}" />
+          </Button>
+          <Button x:Name="CollageSmartFitRailButton" Classes="workspaceAction railTool" Command="{Binding SmartFitCollageLayoutCommand}"
+                  ToolTip.Tip="توزيع ذكي للصور" AutomationProperties.Name="توزيع ذكي للكولاج">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconSparkles}" />
+          </Button>
+          <Button x:Name="CollageAutoPackRailButton" Classes="workspaceAction railTool" Command="{Binding AutoPackCollageSheetCommand}"
+                  ToolTip.Tip="أقصى تعبئة للورقة" AutomationProperties.Name="أقصى تعبئة للكولاج">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconTemplates}" />
+          </Button>
+          <Button x:Name="CollageConvertToFreeformRailButton" Classes="workspaceAction railTool" Command="{Binding ConvertCollageToFreeformCommand}"
+                  IsEnabled="{Binding CanConvertOrShuffleCollage}"
+                  ToolTip.Tip="تحويل الكولاج لعناصر حرة" AutomationProperties.Name="تحويل الكولاج لعناصر حرة">
+            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Data="{StaticResource IconShape}" />
+          </Button>
+          <Border Classes="workspaceDivider railDivider" Margin="0,2" />
+          <Button x:Name="CollageOverlayInsertButton" Classes="workspaceAction railTool"
+                  ToolTip.Tip="عناصر فوق الكولاج" AutomationProperties.Name="إدراج عناصر فوق الكولاج">
             <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
                       Data="{StaticResource IconText}" />
-          </Grid>
-        </Button>
-        <Button x:Name="TextPresetsButton" Classes="workspaceAction railTool"
-                ToolTip.Tip="قوالب النص" AutomationProperties.Name="قوالب النص الجاهزة">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconSparkles}" />
-          <Button.Flyout>
-            <Flyout Placement="LeftEdgeAlignedTop">
-              <StackPanel MinWidth="185" Spacing="2">
-                <Button x:Name="InsertHeadingTextButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddHeadingTextCommand}"
-                        ToolTip.Tip="إدراج عنوان" AutomationProperties.Name="عنوان رئيسي" Content="عنوان رئيسي" />
-                <Button x:Name="InsertSubheadingTextButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddSubheadingTextCommand}"
-                        ToolTip.Tip="إدراج نص فرعي" AutomationProperties.Name="نص فرعي" Content="نص فرعي" />
-                <Button x:Name="InsertCapsuleBadgeButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddCapsuleBadgeCommand}"
-                        ToolTip.Tip="شارة كبسولة" AutomationProperties.Name="شارة كبسولة" Content="شارة كبسولة" />
-                <Border Classes="studioDivider" Margin="4,3" />
-                <Button x:Name="InsertCurvedSealMenuButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddCurvedSealCommand}"
-                        ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="ختم عربي منحنٍ" Content="ختم منحنٍ" />
-                <Button x:Name="InsertWatermarkMenuButton" Classes="studioMenuItem" Click="OnTextMenuItemClick" Command="{Binding AddWatermarkTextCommand}"
-                        ToolTip.Tip="علامة مائية" AutomationProperties.Name="علامة مائية" Content="علامة مائية" />
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-        <Button x:Name="CurvedSealToolButton" Classes="workspaceAction railTool" Command="{Binding AddCurvedSealCommand}"
-                ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="إدراج ختم عربي منحنٍ">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconSeal}" />
-        </Button>
-        <Button x:Name="ShapeToolButton" Classes="workspaceAction railTool"
-                ToolTip.Tip="إدراج شكل" AutomationProperties.Name="إدراج شكل هندسي">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconShape}" />
-          <Button.Flyout>
-            <Flyout Placement="LeftEdgeAlignedTop">
-              <StackPanel MinWidth="175" Spacing="2">
-                <Button x:Name="InsertRectangleButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddRectangleShapeCommand}"
-                        ToolTip.Tip="إدراج مستطيل" AutomationProperties.Name="إدراج مستطيل" Content="مستطيل" />
-                <Button x:Name="InsertEllipseButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddEllipseShapeCommand}"
-                        ToolTip.Tip="إدراج دائرة" AutomationProperties.Name="إدراج دائرة" Content="دائرة" />
-                <Button x:Name="InsertStarButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddStarShapeCommand}"
-                        ToolTip.Tip="إدراج نجمة خماسية" AutomationProperties.Name="إدراج نجمة خماسية" Content="نجمة خماسية" />
-                <Border Classes="studioDivider" Margin="4,3" />
-                <Button x:Name="InsertLineButton" Classes="studioMenuItem" Click="OnShapeMenuItemClick" Command="{Binding AddLineShapeCommand}"
-                        ToolTip.Tip="إدراج خط فاصل" AutomationProperties.Name="إدراج خط فاصل" Content="خط فاصل" />
-              </StackPanel>
-            </Flyout>
-          </Button.Flyout>
-        </Button>
-        <Border Classes="workspaceDivider railDivider" Margin="0,2" />
-        <Button x:Name="StickerStudioToolButton" Classes="workspaceAction railTool" Command="{Binding OpenStickerStudioCommand}"
-                ToolTip.Tip="استوديو الملصقات" AutomationProperties.Name="استوديو الملصقات">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconSticker}" />
-        </Button>
-        <Button x:Name="BrandLogoToolButton" Classes="workspaceAction railTool" Command="{Binding InsertBrandLogoCommand}"
-                ToolTip.Tip="شعار الاستوديو" AutomationProperties.Name="شعار الاستوديو">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconBrand}" />
-        </Button>
+            <Button.Flyout>
+              <Flyout Placement="LeftEdgeAlignedTop">
+                <StackPanel MinWidth="185" Spacing="2">
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding ActivateTypeToolCommand}"
+                          ToolTip.Tip="أداة النص (T)" AutomationProperties.Name="أداة النص" Content="أداة النص" />
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding AddHeadingTextCommand}"
+                          ToolTip.Tip="إدراج عنوان" AutomationProperties.Name="عنوان رئيسي" Content="عنوان رئيسي" />
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding AddCurvedSealCommand}"
+                          ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="ختم عربي منحنٍ" Content="ختم منحنٍ" />
+                  <Border Classes="studioDivider" Margin="4,3" />
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding AddRectangleShapeCommand}"
+                          ToolTip.Tip="إدراج مستطيل" AutomationProperties.Name="إدراج مستطيل" Content="مستطيل" />
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding OpenStickerStudioCommand}"
+                          ToolTip.Tip="استوديو الملصقات" AutomationProperties.Name="استوديو الملصقات" Content="ملصق" />
+                  <Button Classes="studioMenuItem" Click="OnOverlayMenuItemClick" Command="{Binding InsertBrandLogoCommand}"
+                          ToolTip.Tip="شعار الاستوديو" AutomationProperties.Name="شعار الاستوديو" Content="شعار الاستوديو" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
         <Border Classes="workspaceDivider railDivider" Margin="0,2" />
         <Button x:Name="ImportImageToolButton" Classes="workspaceAction railTool" Command="{Binding ImportImageCommand}"
-                ToolTip.Tip="إدراج صورة (Ctrl+Shift+I)" AutomationProperties.Name="إدراج صورة">
+                ToolTip.Tip="{Binding ImportImageToolTipText}" AutomationProperties.Name="إدراج صورة">
           <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
                     Data="{StaticResource IconImage}" />
         </Button>

@@ -170,7 +170,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        CollageGridSpec spec = SelectedCollagePresetOption?.Spec ?? CollagePresets.IdOfficial40x60;
+        CollageGridSpec spec = ResolveCollageSpecForActivePage();
         _session.ApplyCommand("تفعيل شبكة الكولاج", doc => CollageOperations.EnableOrUpdateCollageSpec(doc, spec));
         StatusMessage = "فُعّلت شبكة الكولاج";
     }
@@ -180,6 +180,7 @@ public sealed partial class MainWindowViewModel
     {
         if (IsCollageMode)
         {
+            RememberActiveCollageSpec();
             _session.ApplyCommand("إلغاء شبكة الكولاج", CollageOperations.DisableCollageGrid);
             StatusMessage = "أُزيلت شبكة الكولاج";
         }

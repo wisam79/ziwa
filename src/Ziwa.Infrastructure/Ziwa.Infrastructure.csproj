@@ -37,5 +37,6 @@
     <PackageReference Include="OpenCvSharp4.runtime.win" />
     <PackageReference Include="Serilog" />
     <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
   </ItemGroup>
 </Project>

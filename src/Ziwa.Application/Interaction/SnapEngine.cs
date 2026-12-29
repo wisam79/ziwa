@@ -28,6 +28,13 @@ public static class SnapEngine
             .Where(n => n.IsVisible && !excludedIds.Contains(n.Id))
             .Select(n => HitTestEngine.ComputeRotatedAabb(n.BoundsMm, n.RotationDeg))
             .ToList();
+        if (page.CollageLayout is { Slots.IsDefaultOrEmpty: false } layout)
+        {
+            foreach (var slot in layout.Slots)
+            {
+                siblings.Add(slot.BoundsMm);
+            }
+        }
 
         List<(double Position, double Start, double End)> xTargets = BuildAxisTargets(
             page.WidthMm,
@@ -104,6 +111,13 @@ public static class SnapEngine
             .Where(n => n.IsVisible && !excludedIds.Contains(n.Id))
             .Select(n => HitTestEngine.ComputeRotatedAabb(n.BoundsMm, n.RotationDeg))
             .ToList();
+        if (page.CollageLayout is { Slots.IsDefaultOrEmpty: false } layout)
+        {
+            foreach (var slot in layout.Slots)
+            {
+                siblings.Add(slot.BoundsMm);
+            }
+        }
 
         double left = candidateBounds.X;
         double top = candidateBounds.Y;

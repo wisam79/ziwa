@@ -32,15 +32,39 @@
                  VerticalAlignment="Center"
                  Fill="{DynamicResource ZiwaWarningBrush}"
                  IsVisible="{Binding HasUnsavedChanges}" />
-        <Border Classes="statusPill accent" VerticalAlignment="Center">
-          <TextBlock Text="{Binding WorkspaceModeBadgeText}"
-                     FontSize="10.5"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
-        </Border>
       </StackPanel>
 
-      <Border Grid.Column="1" Background="Transparent" />
+      <Grid Grid.Column="1" Background="Transparent">
+        <Border x:Name="WorkspaceModeSwitcher"
+                Classes="modeSwitcher"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="FreeformModeSwitchButton"
+                    Classes="workspaceAction modeSegment"
+                    Classes.active="{Binding IsFreeformMode}"
+                    Command="{Binding SwitchToFreeformModeCommand}"
+                    ToolTip.Tip="الوضع الحر — تصميم وطبقات"
+                    AutomationProperties.Name="وضع التصميم الحر">
+              <StackPanel Classes="workspaceActionLabel" Spacing="4">
+                <PathIcon Data="{StaticResource IconShape}" Width="12" Height="12" IsHitTestVisible="False" />
+                <TextBlock Text="وضع حر" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="CollageModeSwitchButton"
+                    Classes="workspaceAction modeSegment"
+                    Classes.active="{Binding IsCollageMode}"
+                    Command="{Binding SwitchToCollageModeCommand}"
+                    ToolTip.Tip="وضع الكولاج — شبكات وخانات صور"
+                    AutomationProperties.Name="وضع الكولاج">
+              <StackPanel Classes="workspaceActionLabel" Spacing="4">
+                <PathIcon Data="{StaticResource IconCollage}" Width="12" Height="12" IsHitTestVisible="False" />
+                <TextBlock Text="كولاج" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+      </Grid>
 
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
         <Button x:Name="MinimizeWindowButton"

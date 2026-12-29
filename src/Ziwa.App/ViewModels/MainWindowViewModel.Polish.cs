@@ -32,25 +32,36 @@ public sealed partial class MainWindowViewModel
 
     public IReadOnlyList<CollagePresetOption> AvailableCollagePresetOptions { get; } =
     [
-        new("custom-2x2-fit", "شبكة 2×2 ملء الورقة", CollagePresets.Custom2x2Fit, CollagePresetCategory.Creative, "2×2"),
-        new("grid-3x3-fit", "شبكة 3×3 ملء الورقة", CollagePresets.Custom3x3Fit, CollagePresetCategory.Creative, "3×3"),
-        new("duo-side-1x2", "ثنائي جانبي 1×2 ملء الورقة", CollagePresets.CreativeDuoSide1x2, CollagePresetCategory.Creative, "1×2 جانبي"),
-        new("story-2x1-fit", "قصتان عموديتان 2×1 ملء الورقة", CollagePresets.CreativeStoryStack2x1, CollagePresetCategory.Creative, "2×1 عمودي"),
-        new("hero-top-1-2", "كولاج إبداعي 1 كبير + 2 مربع", CollagePresets.CreativeHeroTop1x2, CollagePresetCategory.Creative, "Hero علوي"),
-        new("hero-side-1-2", "Hero جانبي: صورة طويلة + صورتان", CollagePresets.CreativeHeroSide1x2, CollagePresetCategory.Creative, "Hero جانبي"),
-        new("triptych-3x1", "ثلاثي طولي 3 أعمدة ملء الورقة", CollagePresets.CreativeTriptych3x1, CollagePresetCategory.Creative, "ثلاثي 1×3"),
-        new("magazine-1-3", "مجلة 1 رئيسية + 3 سفلية", CollagePresets.CreativeMagazine1Plus3, CollagePresetCategory.Creative, "مجلة 1+3"),
-        new("film-1x4-fit", "شريط أفلام 1×4 ملء الورقة", CollagePresets.CreativeFilmStrip1x4, CollagePresetCategory.Creative, "شريط 1×4"),
-        new("mosaic-center-5", "فسيفساء 5 صور بمركز بارز", CollagePresets.CreativeCenterMosaic5, CollagePresetCategory.Creative, "فسيفساء 5"),
-        new("grid-2x3-fit", "شبكة 3×2 ملء الورقة (6 صور)", CollagePresets.CreativeGrid2x3Fit, CollagePresetCategory.Creative, "3×2"),
-        new("editorial-6", "ألبوم تحريري 6 صور", CollagePresets.CreativeEditorialShowcase6, CollagePresetCategory.Creative, "تحريري 6"),
-        new("id-35x45", "جواز سفر 35×45 (3×2)", CollagePresets.IdPassport35x45, CollagePresetCategory.Identity, "جواز 35×45"),
-        new("id-40x60", "هوية رسمية 40×60 مم (2×2)", CollagePresets.IdOfficial40x60, CollagePresetCategory.Identity, "هوية 40×60"),
-        new("id-30x40", "صورة هوية عربية 30×40 مم (3×3)", CollagePresets.IdArab30x40, CollagePresetCategory.Identity, "هوية 30×40"),
-        new("visa-50x50", "تأشيرة مربعة 50×50 مم (2×1)", CollagePresets.VisaSquare50x50, CollagePresetCategory.Identity, "تأشيرة 50×50"),
-        new("cr80-front-back", "CR80 وجه/ظهر 85.6×54", CollagePresets.IdCardFrontBackCr80, CollagePresetCategory.Identity, "CR80 وجهين"),
-        new("wallet-60x90", "صور محفظة 60×90 مم (2×2)", CollagePresets.WalletPhotos60x90, CollagePresetCategory.Identity, "محفظة 60×90"),
-        new("mixed-identity", "هوية مختلط 40×60 + 30×40", CollagePresets.MixedIdentitySheet, CollagePresetCategory.Identity, "هوية مختلط"),
+        new("custom-2x2-fit", "شبكة 2×2 ملء الورقة", CollagePresets.Custom2x2Fit, CollagePresetCategory.Creative, "2×2", 4),
+        new("grid-3x3-fit", "شبكة 3×3 ملء الورقة", CollagePresets.Custom3x3Fit, CollagePresetCategory.Creative, "3×3", 9),
+        new("duo-side-1x2", "ثنائي جانبي 1×2 ملء الورقة", CollagePresets.CreativeDuoSide1x2, CollagePresetCategory.Creative, "1×2 جانبي", 2),
+        new("story-2x1-fit", "قصتان عموديتان 2×1 ملء الورقة", CollagePresets.CreativeStoryStack2x1, CollagePresetCategory.Creative, "2×1 عمودي", 2),
+        new("hero-top-1-2", "كولاج إبداعي 1 كبير + 2 مربع", CollagePresets.CreativeHeroTop1x2, CollagePresetCategory.Creative, "Hero علوي", 3),
+        new("hero-side-1-2", "Hero جانبي: صورة طويلة + صورتان", CollagePresets.CreativeHeroSide1x2, CollagePresetCategory.Creative, "Hero جانبي", 3),
+        new("triptych-3x1", "ثلاثي طولي 3 أعمدة ملء الورقة", CollagePresets.CreativeTriptych3x1, CollagePresetCategory.Creative, "ثلاثي 1×3", 3),
+        new("panorama-stack-3", "ثلاثي أفقي بانوراما 3×1", CollagePresets.CreativePanoramaStack3, CollagePresetCategory.Creative, "بانوراما 3", 3),
+        new("polaroid-trio-3", "ثلاثي بولارويد متوازن", CollagePresets.CreativePolaroidTrio3, CollagePresetCategory.Creative, "بولارويد 3", 3),
+        new("bento-4", "بنتو عصري 4 صور", CollagePresets.CreativeBento4, CollagePresetCategory.Creative, "بنتو 4", 4),
+        new("diagonal-4", "عمود رئيسي + 3 صور", CollagePresets.CreativeDiagonalFeature4, CollagePresetCategory.Creative, "جانبي 1+3", 4),
+        new("magazine-1-3", "مجلة 1 رئيسية + 3 سفلية", CollagePresets.CreativeMagazine1Plus3, CollagePresetCategory.Creative, "مجلة 1+3", 4),
+        new("film-1x4-fit", "شريط أفلام 1×4 ملء الورقة", CollagePresets.CreativeFilmStrip1x4, CollagePresetCategory.Creative, "شريط 1×4", 4),
+        new("mosaic-center-5", "فسيفساء 5 صور بمركز بارز", CollagePresets.CreativeCenterMosaic5, CollagePresetCategory.Creative, "فسيفساء 5", 5),
+        new("golden-spiral-5", "نسبة ذهبية 5 صور", CollagePresets.CreativeGoldenSpiral5, CollagePresetCategory.Creative, "ذهبي 5", 5),
+        new("grid-2x3-fit", "شبكة 3×2 ملء الورقة (6 صور)", CollagePresets.CreativeGrid2x3Fit, CollagePresetCategory.Album, "3×2", 6),
+        new("editorial-6", "ألبوم تحريري 6 صور", CollagePresets.CreativeEditorialShowcase6, CollagePresetCategory.Album, "تحريري 6", 6),
+        new("gallery-7", "معرض 7 صور متوازن", CollagePresets.CreativeGallery7, CollagePresetCategory.Album, "معرض 7", 7),
+        new("grid-2x4-fit", "شبكة ألبوم 4×2 (8 صور)", CollagePresets.CreativeGrid2x4Fit, CollagePresetCategory.Album, "4×2", 8),
+        new("contact-3x4-fit", "شيت معاينة 4×3 (12 صورة)", CollagePresets.CreativeContactSheet3x4, CollagePresetCategory.Album, "12 صورة", 12),
+        new("contact-4x4-fit", "شيت معاينة 4×4 (16 صورة)", CollagePresets.ContactPrint4x4, CollagePresetCategory.Album, "16 صورة", 16),
+        new("id-35x45", "جواز سفر 35×45 (3×2)", CollagePresets.IdPassport35x45, CollagePresetCategory.Identity, "جواز 35×45", 6),
+        new("id-40x60", "هوية رسمية 40×60 مم (2×2)", CollagePresets.IdOfficial40x60, CollagePresetCategory.Identity, "هوية 40×60", 4),
+        new("id-40x50", "هوية وطنية 40×50 مم (3×2)", CollagePresets.IdNational40x50, CollagePresetCategory.Identity, "هوية 40×50", 6),
+        new("id-30x40", "صورة هوية عربية 30×40 مم (3×3)", CollagePresets.IdArab30x40, CollagePresetCategory.Identity, "هوية 30×40", 9),
+        new("visa-50x50", "تأشيرة مربعة 50×50 مم (2×1)", CollagePresets.VisaSquare50x50, CollagePresetCategory.Identity, "تأشيرة 50×50", 2),
+        new("visa-us-2x2", "تأشيرة أمريكية 2×2 بوصة (2×2)", CollagePresets.IdVisaUs2x2In, CollagePresetCategory.Identity, "فيزا 2×2\"", 4),
+        new("cr80-front-back", "CR80 وجه/ظهر 85.6×54", CollagePresets.IdCardFrontBackCr80, CollagePresetCategory.Identity, "CR80 وجهين", 2),
+        new("wallet-60x90", "صور محفظة 60×90 مم (2×2)", CollagePresets.WalletPhotos60x90, CollagePresetCategory.Identity, "محفظة 60×90", 4),
+        new("mixed-identity", "هوية مختلط 40×60 + 30×40", CollagePresets.MixedIdentitySheet, CollagePresetCategory.Identity, "هوية مختلط", 11),
     ];
 
     public IReadOnlyList<CollageSizingModeOption> AvailableCollageSizingOptions { get; } =
@@ -111,7 +122,11 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private double _collageSlotOpacityPercent = 100.0;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsCreativePresetCategorySelected), nameof(IsIdentityPresetCategorySelected), nameof(FilteredCollagePresetOptions))]
+    [NotifyPropertyChangedFor(
+        nameof(IsCreativePresetCategorySelected),
+        nameof(IsIdentityPresetCategorySelected),
+        nameof(IsAlbumPresetCategorySelected),
+        nameof(FilteredCollagePresetOptions))]
     private CollagePresetCategory _selectedCollagePresetCategory = CollagePresetCategory.Creative;
 
     [ObservableProperty] private double _selectedSlotWidthPercent = 50.0;
@@ -191,7 +206,9 @@ public sealed partial class MainWindowViewModel
                     : layout.Spec.SizingMode == CollageSizingMode.FitGridToPaper
                         ? $"{layout.Spec.Rows}×{layout.Spec.Columns} ملء الورقة"
                         : $"{layout.Spec.Rows}×{layout.Spec.Columns} · {layout.Spec.CellWidthMm:0.#}×{layout.Spec.CellHeightMm:0.#} مم";
-            return $"{sizeLabel} · {filled}/{total} ممتلئة";
+            return string.IsNullOrEmpty(CollageMinEffectiveDpiText)
+                ? $"{sizeLabel} · {filled}/{total} ممتلئة"
+                : $"{sizeLabel} · {filled}/{total} · {CollageMinEffectiveDpiText}";
         }
     }
 

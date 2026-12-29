@@ -32,6 +32,7 @@ public sealed partial class SkiaViewportHost
         CropHandleResize,
         SlotCropPan,
         CollageSlotSwap,
+        CollageSlotOffset,
         CollageDividerResize,
         Marquee,
     }

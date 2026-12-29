@@ -238,4 +238,42 @@
     <Setter Property="PaperHighlightBrush" Value="{DynamicResource ZiwaSubtleFillBrush}" />
     <Setter Property="OriginBrush" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
   </Style>
+  <Style Selector="Border.modeSwitcher">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Padding" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment">
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="MinWidth" Value="64" />
+    <Setter Property="Padding" Value="10,1" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment:not(.active):pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment.active">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment.active PathIcon">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="TextBlock.menuSectionHeader">
+    <Setter Property="FontSize" Value="10.5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+    <Setter Property="Margin" Value="8,4,8,2" />
+  </Style>
 </Styles>

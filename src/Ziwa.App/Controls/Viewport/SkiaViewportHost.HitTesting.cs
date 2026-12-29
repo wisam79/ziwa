@@ -292,12 +292,20 @@ public sealed partial class SkiaViewportHost
             }
         }
 
+        if (_dragMode == DragMode.CollageSlotOffset &&
+            page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { } movedSlot)
+        {
+            return $"ΔX {movedSlot.OffsetXMm:+0.#;-0.#;0}  ΔY {movedSlot.OffsetYMm:+0.#;-0.#;0} mm";
+        }
+
         if (_dragMode == DragMode.CollageSlotSwap &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { } srcSlot &&
             _hoveredSwapTargetSlotId is { } targetId &&
             page.CollageLayout.Slots.FirstOrDefault(s => s.Id == targetId) is { } dstSlot)
         {
-            return $"#{srcSlot.Index + 1} <-> #{dstSlot.Index + 1}";
+            return _isSlotCopyDrag
+                ? $"#{srcSlot.Index + 1} -> #{dstSlot.Index + 1} (+)"
+                : $"#{srcSlot.Index + 1} <-> #{dstSlot.Index + 1}";
         }
 
         if (_dragMode is not (DragMode.MoveSelection or DragMode.ResizeSelection or DragMode.RotateSelection))
@@ -334,16 +342,25 @@ public sealed partial class SkiaViewportHost
             return null;
         }
 
+        CollageSlot? best = null;
+        int bestZ = int.MinValue;
+        int bestIdx = int.MinValue;
         foreach (CollageSlot slot in layout.Slots)
         {
-            RectMm b = slot.BoundsMm;
-            if (xMm >= b.X && xMm <= b.Right && yMm >= b.Y && yMm <= b.Bottom)
+            RectMm b = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+            (double lx, double ly) = RotatePointAround(xMm, yMm, b.CenterX, b.CenterY, -slot.FrameRotationDeg);
+            if (lx >= b.X && lx <= b.Right && ly >= b.Y && ly <= b.Bottom)
             {
-                return slot;
+                if (best is null || slot.ZOrder > bestZ || (slot.ZOrder == bestZ && slot.Index > bestIdx))
+                {
+                    best = slot;
+                    bestZ = slot.ZOrder;
+                    bestIdx = slot.Index;
+                }
             }
         }
 
-        return null;
+        return best;
     }
 
     private CollageDividerSegment? HitTestCollageDivider(PageModel page, double xMm, double yMm)

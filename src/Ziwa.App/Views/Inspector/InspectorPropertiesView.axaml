@@ -57,16 +57,27 @@
                 BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 HorizontalAlignment="Center">
-          <PathIcon Data="{StaticResource IconCursor}" Width="22" Height="22"
-                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                    HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+          <Grid>
+            <PathIcon Data="{StaticResource IconCollage}" Width="22" Height="22"
+                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
+                      IsVisible="{Binding IsCollageMode}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <PathIcon Data="{StaticResource IconCursor}" Width="22" Height="22"
+                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                      IsVisible="{Binding IsFreeformMode}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+          </Grid>
         </Border>
-        <TextBlock Text="{Binding SelectionSummary}" FontSize="12.5" FontWeight="SemiBold"
+        <TextBlock Text="{Binding EmptySelectionTitleText}" FontSize="12.5" FontWeight="SemiBold"
                    HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
         <Button x:Name="ShowInspectorPageButton" Classes="studioTinted" Margin="0,2,0,0"
                 HorizontalAlignment="Center" Command="{Binding ShowInspectorPageCommand}"
-                ToolTip.Tip="عرض مقاس الورقة وإعداداتها"
-                AutomationProperties.Name="فتح إعدادات الورقة" Content="إعدادات الورقة" />
+                ToolTip.Tip="{Binding EmptyInspectorPrimaryActionText}"
+                AutomationProperties.Name="فتح إعدادات الورقة" Content="{Binding EmptyInspectorPrimaryActionText}" />
+        <Button x:Name="EmptyStateImportButton" Classes="studioSubtle"
+                HorizontalAlignment="Center" Command="{Binding ImportImageCommand}"
+                ToolTip.Tip="{Binding ImportImageToolTipText}"
+                AutomationProperties.Name="إدراج صورة" Content="إدراج صورة" />
       </StackPanel>
     </Border>
 
