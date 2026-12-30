@@ -93,7 +93,7 @@
     </ControlTheme>
 
     <ControlTheme x:Key="InspectorSegmentedTabs" TargetType="TabControl">
-      <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
+      <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="Template">
         <ControlTemplate>
@@ -101,8 +101,8 @@
             <Border Grid.Row="0"
                     Margin="12,4,12,6"
                     Padding="3"
-                    Background="{DynamicResource ZiwaSubtleFillBrush}"
-                    BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                    Background="{DynamicResource ZiwaGlassWellBrush}"
+                    BorderBrush="{DynamicResource ZiwaGlassSubtleBorderBrush}"
                     BorderThickness="{StaticResource HairlineBorderThickness}"
                     CornerRadius="{StaticResource GroupCornerRadius}">
               <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
@@ -139,11 +139,24 @@
                   BorderThickness="{TemplateBinding BorderThickness}"
                   CornerRadius="{TemplateBinding CornerRadius}"
                   Padding="{TemplateBinding Padding}">
-            <ContentPresenter x:Name="PART_ContentPresenter"
-                              Content="{TemplateBinding Header}"
-                              ContentTemplate="{TemplateBinding HeaderTemplate}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+            <Grid>
+              <ContentPresenter x:Name="PART_ContentPresenter"
+                                Content="{TemplateBinding Header}"
+                                ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                Margin="0,0,0,2"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+              <Border x:Name="PART_SelectedAccentBar"
+                      Width="18"
+                      Height="2"
+                      Margin="0,0,0,-2"
+                      CornerRadius="{StaticResource PillCornerRadius}"
+                      Background="{DynamicResource ZiwaFocusStrokeBrush}"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Bottom"
+                      IsHitTestVisible="False"
+                      Opacity="0" />
+            </Grid>
           </Border>
         </ControlTemplate>
       </Setter>
@@ -158,9 +171,12 @@
         <Setter Property="FontWeight" Value="SemiBold" />
       </Style>
       <Style Selector="^:selected /template/ Border#PART_LayoutRoot">
-        <Setter Property="Background" Value="{DynamicResource ZiwaCardBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+        <Setter Property="Background" Value="{DynamicResource ZiwaGlassElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlElevationBorderBrush}" />
         <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
+      </Style>
+      <Style Selector="^:selected /template/ Border#PART_SelectedAccentBar">
+        <Setter Property="Opacity" Value="1" />
       </Style>
       <Style Selector="^:focus-visible /template/ Border#PART_LayoutRoot">
         <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
@@ -177,8 +193,8 @@
             <Border Grid.Row="0"
                     Margin="0,4,0,8"
                     Padding="2"
-                    Background="{DynamicResource ZiwaSubtleFillBrush}"
-                    BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                    Background="{DynamicResource ZiwaGlassWellBrush}"
+                    BorderBrush="{DynamicResource ZiwaGlassSubtleBorderBrush}"
                     BorderThickness="{StaticResource HairlineBorderThickness}"
                     CornerRadius="{StaticResource GroupCornerRadius}">
               <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />

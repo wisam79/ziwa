@@ -16,10 +16,11 @@
         MinHeight="640"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
-        ExtendClientAreaTitleBarHeightHint="32"
+        ExtendClientAreaTitleBarHeightHint="34"
+        TransparencyLevelHint="Mica,AcrylicBlur,None"
         DragDrop.AllowDrop="True"
         FlowDirection="RightToLeft"
-        Background="{DynamicResource ZiwaSurfaceBrush}"
+        Background="{DynamicResource ZiwaStageBackgroundBrush}"
         Foreground="{DynamicResource ZiwaPrimaryTextBrush}">
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
     <workspace:WindowTitleBarView x:Name="WindowTitleBarRegion" Grid.Row="0" IsVisible="{Binding IsChromeVisible}" />
@@ -35,7 +36,10 @@
       <workspace:WorkspaceRailView x:Name="WorkspaceRailRegion" Grid.Column="0" IsVisible="{Binding IsChromeVisible}" />
 
       <!-- إطار الورقة يطابق إحداثيات الطباعة؛ الألواح العائمة تبقى RTL. -->
-      <Grid x:Name="CanvasWorkspaceRegion" Grid.Column="1" FlowDirection="LeftToRight"
+      <Border Grid.Column="1"
+              Background="{DynamicResource ZiwaCanvasBackgroundBrush}"
+              ClipToBounds="True">
+      <Grid x:Name="CanvasWorkspaceRegion" FlowDirection="LeftToRight"
             Container.Name="QuickBarViewport" Container.Sizing="Width">
         <Grid.RowDefinitions>
           <RowDefinition Height="{StaticResource RulerGridLength}" />
@@ -179,11 +183,11 @@
                   MinWidth="260"
                   MaxWidth="390"
                   Padding="12"
-                  Background="{DynamicResource ZiwaElevatedCardBrush}"
-                  BorderBrush="{DynamicResource ZiwaFocusStrokeBrush}"
-                  BorderThickness="1.5"
+                  Background="{DynamicResource ZiwaGlassElevatedBrush}"
+                  BorderBrush="{DynamicResource ZiwaGlassActiveBorderBrush}"
+                  BorderThickness="1.25"
                   CornerRadius="{StaticResource OverlayCornerRadius}"
-                  BoxShadow="{StaticResource ZiwaFloatingShadow}">
+                  BoxShadow="{DynamicResource ZiwaFloatingGlassShadow}">
             <StackPanel Spacing="8">
               <TextBlock Text="تحرير النص"
                          FontSize="12"
@@ -216,7 +220,7 @@
           </Canvas>
         </Panel>
 
-        <!-- الشريط السريع السياقي العائم (QuickBar) بأسلوب Adobe أسفل منتصف اللوحة -->
+        <!-- الشريط السريع السياقي العائم (QuickBar) بأسلوب Fluent 2 أسفل منتصف اللوحة -->
         <Border x:Name="ContextualQuickBar"
                 FlowDirection="RightToLeft"
                 Grid.Row="1"
@@ -224,13 +228,13 @@
                 IsVisible="{Binding IsQuickBarVisible}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Bottom"
-                Margin="14"
-                Padding="8,5"
-                Background="{DynamicResource ZiwaElevatedCardBrush}"
-                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                Margin="14,14,14,16"
+                Padding="6,4"
+                Background="{DynamicResource ZiwaGlassElevatedBrush}"
+                BorderBrush="{DynamicResource ZiwaGlassBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
-                CornerRadius="{StaticResource PillCornerRadius}"
-                BoxShadow="{StaticResource ZiwaFloatingShadow}">
+                CornerRadius="{StaticResource OverlayCornerRadius}"
+                BoxShadow="{DynamicResource ZiwaFloatingGlassShadow}">
           <Grid>
             <!-- شريط أدوات القص الموضعي -->
             <workspace:CropQuickBarView IsVisible="{Binding IsCropModeActive}" KeyDown="OnCropBarKeyDown" />
@@ -339,7 +343,7 @@
                       ToolTip.Tip="أوامر إضافية للتحديد" AutomationProperties.Name="المزيد من أوامر التحديد">
                 <StackPanel Classes="workspaceActionLabel">
                   <TextBlock Text="المزيد" VerticalAlignment="Center" />
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconChevronDown}" />
+                  <PathIcon Classes="workspaceIcon" Width="11" Height="11" Data="{StaticResource IconChevronDown}" />
                 </StackPanel>
                 <Button.Flyout>
                   <MenuFlyout Placement="Top" ShowMode="Standard">
@@ -380,6 +384,7 @@
 
         <!-- زر عائم لإعادة إظهار لوح المفتش عند طيه -->
         <Button x:Name="ReopenInspectorFloatingButton"
+                Classes="floatingGlassPill"
                 FlowDirection="RightToLeft"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -389,8 +394,8 @@
                 Margin="14"
                 Padding="12,6"
                 CornerRadius="{StaticResource PillCornerRadius}"
-                Background="{DynamicResource ZiwaElevatedCardBrush}"
-                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                Background="{DynamicResource ZiwaGlassElevatedBrush}"
+                BorderBrush="{DynamicResource ZiwaGlassBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 Foreground="{DynamicResource ZiwaPrimaryTextBrush}"
                 Command="{Binding OpenInspectorCommand}"
@@ -404,6 +409,7 @@
 
         <!-- كبسولة عائمة للخروج من وضع التركيز الكامل -->
         <Button x:Name="ExitZenModeFloatingButton"
+                Classes="floatingGlassPill"
                 FlowDirection="RightToLeft"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -413,8 +419,8 @@
                 Margin="14"
                 Padding="12,6"
                 CornerRadius="{StaticResource PillCornerRadius}"
-                Background="{DynamicResource ZiwaElevatedCardBrush}"
-                BorderBrush="{DynamicResource ZiwaFocusStrokeBrush}"
+                Background="{DynamicResource ZiwaGlassElevatedBrush}"
+                BorderBrush="{DynamicResource ZiwaGlassActiveBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 Foreground="{DynamicResource ZiwaPrimaryTextBrush}"
                 Command="{Binding ToggleZenModeCommand}"
@@ -426,13 +432,14 @@
           </StackPanel>
         </Button>
       </Grid>
+      </Border>
 
-      <!-- 4. لوح الخصائص المفتش السياقي (Inspector) -->
+      <!-- 4. لوح الخصائص المفتش السياقي (Inspector) متصل بالمشهد بحدّ شعري نظيف -->
       <Border x:Name="InspectorRegion"
               Grid.Column="2"
               Width="{StaticResource InspectorWidth}"
               IsVisible="{Binding EffectiveInspectorVisible}"
-              Background="{DynamicResource ZiwaCardBrush}"
+              Background="{DynamicResource ZiwaSurfaceBrush}"
               BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
               BorderThickness="1,0,0,0">
         <inspector:InspectorPanelView x:Name="InspectorPanelView" />

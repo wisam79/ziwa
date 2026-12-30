@@ -226,14 +226,15 @@ public sealed partial class SkiaViewportHost
                 return;
             }
 
+            RectMm effMm = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
             bool swapsAxes = slot.QuarterTurns is 1 or 3;
             RectMm logicalMm = swapsAxes
                 ? new RectMm(
-                    slot.BoundsMm.CenterX - (slot.BoundsMm.Height * 0.5),
-                    slot.BoundsMm.CenterY - (slot.BoundsMm.Width * 0.5),
-                    slot.BoundsMm.Height,
-                    slot.BoundsMm.Width)
-                : slot.BoundsMm;
+                    effMm.CenterX - (effMm.Height * 0.5),
+                    effMm.CenterY - (effMm.Width * 0.5),
+                    effMm.Height,
+                    effMm.Width)
+                : effMm;
             RectMm ghostMm = CropViewportMath.ComputeFullImageGhostRect(
                 ghostLease.Image.Width,
                 ghostLease.Image.Height,
@@ -249,8 +250,8 @@ public sealed partial class SkiaViewportHost
             int ghostSave = canvas.Save();
             try
             {
-                using SKPath slotFrameClip = MaskPathBuilder.BuildMaskPath(
-                    slot.Mask,
+                using SKPath slotFrameClip = MaskPathBuilder.BuildSlotMaskPath(
+                    slot,
                     slRect,
                     slot.CornerRadiusMm * scale);
                 canvas.ClipPath(slotFrameClip, SKClipOperation.Difference, antialias: true);

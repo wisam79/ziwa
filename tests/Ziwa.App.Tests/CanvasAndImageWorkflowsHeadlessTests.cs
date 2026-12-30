@@ -24,7 +24,7 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
     [AvaloniaFact]
     public void PointerCaptureLost_CancelsActiveDragWithoutCorruptingSession()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1200, Height = 800 };
         try
@@ -74,7 +74,7 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
             var clipboardDialogs = new ClipboardAndDropTestDialogs(MakePngBytes(120, 80, SKColors.Crimson));
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
                 new ProjectStorageOptions(tempRoot.FullName),
-                dialogs: clipboardDialogs);
+                dialogs: clipboardDialogs, useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
             try
@@ -134,7 +134,7 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
     {
         var app = global::Avalonia.Application.Current!;
         ThemeVariant? previousTheme = app.RequestedThemeVariant;
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow
         {
@@ -193,7 +193,9 @@ public sealed class CanvasAndImageWorkflowsHeadlessTests
 
             ImageNode previewing = vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == img.Id);
             Assert.True(previewing.Crop.Zoom > 1.0);
-            Assert.True(previewing.Crop.PanX > 0.0);
+            // The image is horizontally flipped above, so panning the crop viewport right in screen space
+            // moves toward the negative side of unflipped image X coordinates.
+            Assert.True(previewing.Crop.PanX < 0.0);
 
             using WriteableBitmap? renderedFrame = window.CaptureRenderedFrame();
             Assert.NotNull(renderedFrame);

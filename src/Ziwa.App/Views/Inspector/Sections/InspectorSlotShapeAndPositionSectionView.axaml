@@ -39,13 +39,13 @@
           <Button x:Name="ApplySlotShapeAllButton"
                   Classes="studioSubtle"
                   Command="{Binding ApplySelectedSlotShapeToAllCommand}"
-                  ToolTip.Tip="تطبيق شكل الخانة المحددة على كل الخانات"
+                  ToolTip.Tip="تعميم الشكل"
                   AutomationProperties.Name="تعميم الشكل على الكل"
                   Content="شكل للكل" />
           <Button x:Name="AlternatingSlotShapesButton"
                   Classes="studioSubtle"
                   Command="{Binding ApplyAlternatingCollageShapesCommand}"
-                  ToolTip.Tip="توزيع تشكيلة متناغمة من الأشكال على الشيت"
+                  ToolTip.Tip="توزيع أشكال"
                   AutomationProperties.Name="تنويع الأشكال"
                   Content="تنويع الأشكال" />
         </UniformGrid>

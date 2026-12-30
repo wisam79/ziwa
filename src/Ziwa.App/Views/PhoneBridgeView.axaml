@@ -15,12 +15,12 @@
       <!-- تنبيه أو رسالة خطأ -->
       <controls:StudioCard x:Name="PhoneBridgeErrorBanner"
                            IsVisible="{Binding HasPhoneBridgeError}"
-                           AccentKind="Warning">
+                           AccentKind="Subtle">
         <TextBlock x:Name="PhoneBridgeErrorTextBlock"
                    Text="{Binding PhoneBridgeErrorText}"
                    TextWrapping="Wrap"
                    FontSize="12"
-                   Foreground="{DynamicResource ZiwaWarningBrush}" />
+                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
       </controls:StudioCard>
 
       <!-- حالة انتظار التشغيل / التوقف -->
@@ -63,7 +63,7 @@
                   HorizontalAlignment="Stretch"
                   Command="{Binding SelectPhoneBridgeCloudModeCommand}"
                   IsEnabled="{Binding CanUsePhoneBridgeCloud}"
-                  ToolTip.Tip="الاقتران عبر السحابة (grido.cloud-ip.cc/cam) — يتطلب تسجيل الدخول"
+                  ToolTip.Tip="اقتران سحابي"
                   AutomationProperties.Name="وضع السحابة"
                   Content="السحابة" />
           <Button x:Name="SelectLocalModeButton"
@@ -71,7 +71,7 @@
                   Classes.active="{Binding IsPhoneBridgeLocalMode}"
                   HorizontalAlignment="Stretch"
                   Command="{Binding SelectPhoneBridgeLocalModeCommand}"
-                  ToolTip.Tip="الاقتران المباشر على نفس شبكة Wi-Fi المحلية"
+                  ToolTip.Tip="اقتران Wi-Fi محلي"
                   AutomationProperties.Name="وضع الشبكة المحلية"
                   Content="الشبكة المحلية" />
         </UniformGrid>
@@ -88,6 +88,7 @@
                     BorderThickness="{StaticResource HairlineBorderThickness}"
                     ClipToBounds="True">
               <controls:SkiaBitmapPreviewControl x:Name="PhoneBridgeQrPreview"
+                                                 FlowDirection="LeftToRight"
                                                  PreviewBitmap="{Binding PhoneBridgeQrBitmap}"
                                                  PasteboardBrush="{DynamicResource ZiwaQrSurfaceBrush}" />
             </Border>
@@ -131,7 +132,7 @@
                   HorizontalAlignment="Stretch"
                   Command="{Binding RestartPhoneBridgeCommand}"
                   IsEnabled="{Binding IsPhoneBridgeIdle}"
-                  ToolTip.Tip="إعادة توليد رمز جلسة جديد وإعادة تشغيل الخادم"
+                  ToolTip.Tip="إعادة تشغيل الجسر"
                   AutomationProperties.Name="إعادة تشغيل الجسر"
                   Content="تحديث" />
           <Button x:Name="StopPhoneBridgeButton"
@@ -146,7 +147,7 @@
                   Classes="studioPrimary"
                   HorizontalAlignment="Stretch"
                   Command="{Binding ClosePhoneBridgeDialogCommand}"
-                  ToolTip.Tip="إغلاق النافذة وإبقاء الجسر متصلاً بالخلفية"
+                  ToolTip.Tip="إبقاء الجسر بالخلفية"
                   AutomationProperties.Name="متابعة العمل"
                   Content="إخفاء" />
         </UniformGrid>

@@ -19,16 +19,6 @@ public sealed partial class SkiaViewportHost
         }
 
         (double xMm, double yMm) = Viewport.DipToPageMm(viewportDip.X, viewportDip.Y);
-        if (HitTestCollageSlot(page, xMm, yMm) is { } slot)
-        {
-            return new CanvasDropTarget(
-                CanvasDropTargetKind.CollageSlot,
-                xMm,
-                yMm,
-                SlotId: slot.Id,
-                HintAr: $"إفلات في الخانة #{slot.Index + 1}");
-        }
-
         SceneNode? hit = HitTestEngine.HitTestTopmostNode(page, xMm, yMm);
         if (hit is ShapeNode shape && shape.Kind != ShapeKind.Line && !shape.IsLocked)
         {
@@ -48,6 +38,16 @@ public sealed partial class SkiaViewportHost
                 yMm,
                 NodeId: img.Id,
                 HintAr: "إفلات لاستبدال الصورة");
+        }
+
+        if (HitTestCollageSlot(page, xMm, yMm) is { } slot)
+        {
+            return new CanvasDropTarget(
+                CanvasDropTargetKind.CollageSlot,
+                xMm,
+                yMm,
+                SlotId: slot.Id,
+                HintAr: $"إفلات في الخانة #{slot.Index + 1}");
         }
 
         return new CanvasDropTarget(

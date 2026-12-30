@@ -17,7 +17,7 @@ public sealed class TopmostModalKeyboardHeadlessTests
     [AvaloniaFact]
     public void PrintFromCanvas_IsolatesKeysAndRestoresTheViewportWithoutChangingSelection()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -62,7 +62,7 @@ public sealed class TopmostModalKeyboardHeadlessTests
     [AvaloniaFact]
     public void DialogTextEditingAndTabCycle_AreLocal_BusyTopDialogDoesNotDismissTheOneBelow()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -127,7 +127,7 @@ public sealed class TopmostModalKeyboardHeadlessTests
     [AvaloniaFact]
     public void PaletteEnter_KeepsUnavailableResultAndSearchFocus_ThenRunsAnAvailableResult()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try

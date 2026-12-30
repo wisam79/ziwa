@@ -17,7 +17,7 @@ public sealed class Joint2WorkspaceChromePolishTests
     [AvaloniaFact]
     public void CommandBarAndTitleBar_ShowUndoDescriptionMaximizeIconAndFitAtMinWidth()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
         try
@@ -66,7 +66,7 @@ public sealed class Joint2WorkspaceChromePolishTests
     [AvaloniaFact]
     public void RailSelectToolAndPageStripWheelScroll_WorkEndToEnd()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try

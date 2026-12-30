@@ -8,7 +8,7 @@
     <Button x:Name="QuickCropZoomOutButton" Classes="quickBarChip quickBarIcon"
             Command="{Binding ZoomOutCropCommand}"
             ToolTip.Tip="تصغير القص" AutomationProperties.Name="تصغير القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+      <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
     </Button>
     <TextBlock Text="{Binding CropZoomPercentText}"
                FlowDirection="LeftToRight"
@@ -44,7 +44,7 @@
         <PathIcon Classes="workspaceIcon" Width="11" Height="11" Data="{StaticResource IconChevronDown}" />
       </StackPanel>
       <Button.Flyout>
-        <MenuFlyout Placement="Bottom" ShowMode="Standard">
+        <MenuFlyout Placement="Top" ShowMode="Standard">
           <MenuItem Header="حر" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="free" />
           <MenuItem Header="1:1 (مربع)" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="1:1" />
           <MenuItem Header="4:3" Command="{Binding SetCropAspectRatioCommand}" CommandParameter="4:3" />

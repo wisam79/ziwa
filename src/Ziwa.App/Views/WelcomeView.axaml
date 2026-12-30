@@ -95,7 +95,7 @@
             <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.businessCard"
-                    ToolTip.Tip="بطاقة عمل 90×55 مم"
+                    ToolTip.Tip="بطاقة عمل &#x200E;90×55&#x200E; مم"
                     AutomationProperties.Name="قالب بطاقة عمل">
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
@@ -105,7 +105,7 @@
                 </Border>
                 <StackPanel Spacing="1">
                   <TextBlock Text="بطاقة عمل" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="90×55 مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <TextBlock Text="&#x200E;90×55&#x200E; مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 </StackPanel>
               </StackPanel>
             </Button>
@@ -134,7 +134,7 @@
             <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
                     HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.idPhotoSheet"
-                    ToolTip.Tip="شيت صور هوية 4×6"
+                    ToolTip.Tip="شيت صور هوية &#x200E;4×6&#x200E;"
                     AutomationProperties.Name="قالب شيت صور هوية">
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
@@ -144,7 +144,7 @@
                 </Border>
                 <StackPanel Spacing="1">
                   <TextBlock Text="صور هوية" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="4×6 بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <TextBlock Text="&#x200E;4×6&#x200E; بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 </StackPanel>
               </StackPanel>
             </Button>
@@ -214,8 +214,8 @@
                 Classes="studioSubtle"
                 Content="متابعة"
                 Command="{Binding DismissWelcomeCommand}"
-                ToolTip.Tip="متابعة بالمستند التجريبي"
-                AutomationProperties.Name="متابعة بالمستند التجريبي" />
+                ToolTip.Tip="متابعة"
+                AutomationProperties.Name="متابعة" />
       </Grid>
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>

@@ -12,17 +12,17 @@
       <StackPanel Spacing="8">
         <Border Classes="toolGroup" HorizontalAlignment="Stretch">
           <UniformGrid Columns="6">
-            <Button x:Name="SplitSlotVerticalButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="SplitSlotVerticalButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                     ToolTip.Tip="تقسيم عمودي" AutomationProperties.Name="تقسيم الخلية عمودياً">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
             </Button>
-            <Button x:Name="SplitSlotHorizontalButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="SplitSlotHorizontalButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                     ToolTip.Tip="تقسيم أفقي" AutomationProperties.Name="تقسيم الخلية أفقياً">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
             </Button>
-            <Button x:Name="MergeSlotMenuButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="MergeSlotMenuButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     IsEnabled="{Binding CanMergeSelectedSlotAny}"
                     ToolTip.Tip="دمج الخلية مع جارتها" AutomationProperties.Name="دمج الخلية مع جارتها">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMergeCells}" />
@@ -35,7 +35,7 @@
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
-            <Button x:Name="ToggleSlotLockButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="ToggleSlotLockButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Classes.active="{Binding CollageSlotIsLocked}"
                     Command="{Binding ToggleSelectedSlotLockCommand}"
                     ToolTip.Tip="{Binding SelectedSlotLockToggleText}" AutomationProperties.Name="قفل أو فتح الخلية">
@@ -44,12 +44,12 @@
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUnlock}" IsVisible="{Binding !CollageSlotIsLocked}" />
               </Grid>
             </Button>
-            <Button x:Name="DeleteCollageSlotButton" Classes="workspaceAction iconOnly destructive" HorizontalAlignment="Stretch"
+            <Button x:Name="DeleteCollageSlotButton" Classes="workspaceAction iconOnly destructive" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}"
                     ToolTip.Tip="حذف الخلية وتوسيع الجارة" AutomationProperties.Name="حذف خلية الكولاج">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
             </Button>
-            <Button x:Name="SlotCellMoreButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="SlotCellMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     ToolTip.Tip="المزيد من أوامر الخلية" AutomationProperties.Name="المزيد من أوامر الخلية">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
               <Button.Flyout>
@@ -80,7 +80,7 @@
                                     DefaultValue="50"
                                     DisplayFormat="0.#" Unit="%"
                                     Value="{Binding SelectedSlotWidthPercent}"
-                                    ToolTip.Tip="تعديل نسبة عرض الخلية ضمن الشبكة (أو اسحب الفاصل مباشرة على اللوحة)"
+                                    ToolTip.Tip="نسبة عرض الخلية"
                                     AutomationProperties.Name="نسبة عرض الخلية" />
           <controls:StudioSliderRow x:Name="CollageSlotHeightPercentSlider"
                                     IsVisible="{Binding CanResizeSelectedSlotHeight}"
@@ -91,7 +91,7 @@
                                     DefaultValue="50"
                                     DisplayFormat="0.#" Unit="%"
                                     Value="{Binding SelectedSlotHeightPercent}"
-                                    ToolTip.Tip="تعديل نسبة ارتفاع الخلية ضمن الشبكة (أو اسحب الفاصل مباشرة على اللوحة)"
+                                    ToolTip.Tip="نسبة ارتفاع الخلية"
                                     AutomationProperties.Name="نسبة ارتفاع الخلية" />
         </StackPanel>
       </StackPanel>

@@ -31,7 +31,7 @@ public sealed class InspectorNavigationHeadlessTests
     [InlineData(1360, 892, true)]
     public void TabsAndFixedHeader_StayReachableWithLongArabicSelection(int width, int height, bool dark)
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var theme = dark ? ThemeVariant.Dark : ThemeVariant.Light;
         var window = new MainWindow { DataContext = vm, Width = width, Height = height, RequestedThemeVariant = theme };
@@ -138,7 +138,7 @@ public sealed class InspectorNavigationHeadlessTests
     [AvaloniaFact]
     public void LayerActions_KeepLayersActiveThroughSelectionLockHideAndUndo()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
         try
@@ -196,7 +196,7 @@ public sealed class InspectorNavigationHeadlessTests
     [AvaloniaFact]
     public void TextInspector_UsesCanvasForContentAndShowsOnlyEffectivePathControls()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var text = vm.ActivePage.Nodes.OfType<TextNode>().First() with
         {
@@ -301,7 +301,7 @@ public sealed class InspectorNavigationHeadlessTests
     [AvaloniaFact]
     public async Task CollageSlotSelection_ActivatesSlotCellTabAndHidesTextContent()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
         try
@@ -333,7 +333,7 @@ public sealed class InspectorNavigationHeadlessTests
     [AvaloniaFact]
     public void FreeformPage_HasDefaultCollagePresetOptionSelected()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
         try
@@ -355,7 +355,7 @@ public sealed class InspectorNavigationHeadlessTests
     [AvaloniaFact]
     public void ImageAndTextSelection_AutoSelectsFirstVisiblePropertiesTab()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
         try

@@ -34,7 +34,7 @@ public sealed class Phase4OfflineAiHeadlessTests
 
         try
         {
-            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(tempRoot), dialogs);
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(tempRoot), dialogs, useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm };
             window.Show();
@@ -126,7 +126,7 @@ public sealed class Phase4OfflineAiHeadlessTests
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
                 new ProjectStorageOptions(tempRoot),
                 new TestDialogs(null),
-                aiOptions);
+                aiOptions, useShowcaseDocument: true);
 
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm };

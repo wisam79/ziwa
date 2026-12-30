@@ -113,8 +113,31 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
     public Task<string?> PickSaveSupportLogsAsync(CancellationToken cancellationToken = default) =>
         PickSaveAsync("تصدير سجلات الدعم الفني", $"ziwa-support-logs-{DateTime.UtcNow:yyyyMMdd}.zip", "zip", SupportZipType, cancellationToken);
 
-    public Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default) =>
-        PickSaveAsync("حفظ مشروع باسم", "project.ziwa", "ziwa", ProjectType, cancellationToken);
+    public Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default)
+    {
+        string suggestedFileName = "project.ziwa";
+        if (!string.IsNullOrWhiteSpace(currentPath))
+        {
+            string fileName = Path.GetFileName(currentPath);
+            if (!string.IsNullOrWhiteSpace(fileName))
+            {
+                suggestedFileName = fileName;
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(title))
+        {
+            char[] invalid = Path.GetInvalidFileNameChars();
+            string sanitized = new string(title.Trim().Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+            if (!string.IsNullOrWhiteSpace(sanitized))
+            {
+                suggestedFileName = sanitized.EndsWith(".ziwa", StringComparison.OrdinalIgnoreCase)
+                    ? sanitized
+                    : $"{sanitized}.ziwa";
+            }
+        }
+
+        return PickSaveAsync("حفظ مشروع باسم", suggestedFileName, "ziwa", ProjectType, cancellationToken);
+    }
 
     public Task<string?> PickOpenBackupAsync(CancellationToken cancellationToken = default) =>
         PickOpenAsync("استيراد نسخة احتياطية", BackupType, cancellationToken);
@@ -144,10 +167,13 @@ public sealed class AvaloniaProjectDialogs : IProjectDialogs
         })
         {
             var button = new Button { Content = label, MinHeight = 36 };
-            button.Classes.Add(choice == UnsavedChangesChoice.Save ? "primary" : "secondary");
+            bool isPrimary = choice == UnsavedChangesChoice.Save;
+            button.Classes.Add(isPrimary ? "studioPrimary" : "studioSubtle");
             if (Owner.TryFindResource("ControlCornerRadius", out object? radius) && radius is CornerRadius corners) { button.CornerRadius = corners; }
-            if (Owner.TryFindResource("ZiwaSubtleFillBrush", out object? fill)) { button.Background = fill as Avalonia.Media.IBrush; }
-            if (Owner.TryFindResource("ZiwaPrimaryTextBrush", out object? text)) { button.Foreground = text as Avalonia.Media.IBrush; }
+            string bgKey = isPrimary ? "ZiwaPrimaryActionBrush" : "ZiwaSubtleFillBrush";
+            string fgKey = isPrimary ? "ZiwaOnPrimaryActionBrush" : "ZiwaPrimaryTextBrush";
+            if (Owner.TryFindResource(bgKey, out object? fill)) { button.Background = fill as Avalonia.Media.IBrush; }
+            if (Owner.TryFindResource(fgKey, out object? text)) { button.Foreground = text as Avalonia.Media.IBrush; }
             AutomationProperties.SetName(button, label);
             ToolTip.SetTip(button, label);
             button.Click += (_, _) => dialog.Close(choice);

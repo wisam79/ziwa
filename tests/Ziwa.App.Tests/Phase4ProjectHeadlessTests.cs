@@ -22,7 +22,7 @@ public sealed class Phase4ProjectHeadlessTests
         var dialogs = new Dialogs(Path.Combine(root, "project.ziwa"));
         try
         {
-            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs);
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs, useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm };
             window.Show();
@@ -68,7 +68,7 @@ public sealed class Phase4ProjectHeadlessTests
         string root = Path.Combine(Path.GetTempPath(), "ziwa-p4-cancel-" + Guid.NewGuid().ToString("N"));
         try
         {
-            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(Path.Combine(root, "project.ziwa")));
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(Path.Combine(root, "project.ziwa")), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             vm.Session.ApplyCommand("تعديل", doc => doc with { Title = "احتفظ بهذا العمل" });
             await vm.StartBusinessCardCommand.ExecuteAsync(null);
@@ -91,7 +91,7 @@ public sealed class Phase4ProjectHeadlessTests
         try
         {
             byte[] originalBytes;
-            using (ServiceProvider first = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root)))
+            using (ServiceProvider first = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), useShowcaseDocument: true))
             {
                 var session = first.GetRequiredService<Ziwa.Application.Session.DocumentSession>();
                 IProjectAssetStore assets = first.GetRequiredService<IProjectAssetStore>();
@@ -104,7 +104,7 @@ public sealed class Phase4ProjectHeadlessTests
             }
 
             File.SetLastWriteTimeUtc(originalPath, DateTime.UtcNow.AddDays(1));
-            using ServiceProvider next = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(restoredPath));
+            using ServiceProvider next = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), new Dialogs(restoredPath), useShowcaseDocument: true);
             MainWindowViewModel vm = next.GetRequiredService<MainWindowViewModel>();
             await vm.InitializeProjectsAsync();
             Assert.True(vm.IsProjectLibraryOpen);

@@ -141,32 +141,32 @@
     <Grid ColumnDefinitions="*,6,Auto">
       <Border x:Name="CollageQuickToolsBar" Grid.Column="0" Classes="toolGroup" HorizontalAlignment="Stretch">
         <UniformGrid Columns="6">
-          <Button x:Name="SmartFitCollageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="SmartFitCollageButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding SmartFitCollageLayoutCommand}"
                   ToolTip.Tip="توزيع ذكي حسب الصور" AutomationProperties.Name="توزيع ذكي حسب الصور">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
           </Button>
-          <Button x:Name="AutoPackCollageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="AutoPackCollageButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AutoPackCollageSheetCommand}"
                   ToolTip.Tip="أقصى تعبئة للورقة" AutomationProperties.Name="أقصى تعبئة للورقة">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
           </Button>
-          <Button x:Name="EqualizeCollageCellsButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="EqualizeCollageCellsButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding EqualizeCollageCellsCommand}" IsEnabled="{Binding CanEditCollageStructure}"
                   ToolTip.Tip="توزيع متساوٍ للخلايا" AutomationProperties.Name="توزيع متساوٍ للخلايا">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" />
           </Button>
-          <Button x:Name="AddFloatingSlotButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="AddFloatingSlotButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AddFloatingCollageSlotCommand}"
                   ToolTip.Tip="إضافة خانة عائمة" AutomationProperties.Name="إضافة خانة عائمة">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
           </Button>
-          <Button x:Name="AutoEnhanceAllButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="AutoEnhanceAllButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AutoEnhanceAllCollageSlotsCommand}" IsEnabled="{Binding CanConvertOrShuffleCollage}"
                   ToolTip.Tip="تحسين الإضاءة لكل الخانات" AutomationProperties.Name="تحسين الكل">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSun}" />
           </Button>
-          <Button x:Name="CollageSheetMoreButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+          <Button x:Name="CollageSheetMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   ToolTip.Tip="الأنماط والأدوات الإضافية" AutomationProperties.Name="المزيد من أدوات الكولاج">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
             <Button.Flyout>
@@ -265,7 +265,7 @@
       <Button x:Name="ApplyCollageGridButton" Grid.Column="2" Classes="studioPrimary"
               Padding="12,4" VerticalAlignment="Stretch"
               Command="{Binding ApplyCollageGridAdjustmentsCommand}"
-              ToolTip.Tip="تطبيق شبكة منتظمة حسب الصفوف والأعمدة والمقاسات"
+              ToolTip.Tip="تطبيق الشبكة"
               AutomationProperties.Name="تطبيق شبكة الكولاج" Content="تطبيق" />
     </Grid>
 

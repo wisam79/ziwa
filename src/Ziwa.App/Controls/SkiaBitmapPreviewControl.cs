@@ -24,6 +24,7 @@ public sealed class SkiaBitmapPreviewControl : Control
     public SkiaBitmapPreviewControl()
     {
         ClipToBounds = true;
+        FlowDirection = FlowDirection.LeftToRight;
     }
 
     public SKBitmap? PreviewBitmap

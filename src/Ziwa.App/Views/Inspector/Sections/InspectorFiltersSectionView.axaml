@@ -22,7 +22,7 @@
         </ComboBox>
         <!-- Manual sliders stay folded so the panel stays short; the preset is the common path. -->
         <Expander x:Name="FilterManualAdjustExpander" Header="ضبط يدوي" IsExpanded="False"
-                  ToolTip.Tip="ضبط السطوع والتباين والتشبع والضبابية يدوياً"
+                  ToolTip.Tip="ضبط يدوي"
                   AutomationProperties.Name="ضبط المرشحات يدوياً">
           <StackPanel Spacing="2">
             <controls:StudioSliderRow x:Name="FilterBrightnessSlider"
@@ -61,7 +61,7 @@
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2">
             <Button x:Name="AutoEnhanceFilterButton" Classes="workspaceAction iconOnly"
                     Command="{Binding AutoEnhancePhotoCommand}"
-                    ToolTip.Tip="تحسين تلقائي غير هدّام للإضاءة والتباين والألوان"
+                    ToolTip.Tip="تحسين تلقائي"
                     AutomationProperties.Name="تحسين تلقائي للصورة">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
             </Button>

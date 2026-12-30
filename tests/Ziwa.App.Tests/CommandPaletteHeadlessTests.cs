@@ -23,7 +23,7 @@ public sealed class CommandPaletteHeadlessTests
         var root = Directory.CreateTempSubdirectory("ziwa-palette-save-");
         try
         {
-            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName));
+            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName), useShowcaseDocument: true);
             var vm = services.GetRequiredService<MainWindowViewModel>();
             var store = services.GetRequiredService<IProjectStore>();
             string path = Path.Combine(root.FullName, "palette.ziwa");
@@ -73,7 +73,7 @@ public sealed class CommandPaletteHeadlessTests
     [InlineData(true)]
     public void SecondResult_RunsOnlyThatCommand_ByArrowAndEnterOrSingleClick(bool click)
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
         try
@@ -117,7 +117,7 @@ public sealed class CommandPaletteHeadlessTests
     [AvaloniaFact]
     public void NavigationScrollsIntoView_ThenEmptyAndUnavailableResultsKeepSearchFocus()
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
         try

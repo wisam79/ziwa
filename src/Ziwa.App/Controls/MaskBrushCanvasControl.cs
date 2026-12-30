@@ -184,7 +184,7 @@ public sealed partial class MaskBrushCanvasControl : Control
         SKRect destRect = ComputeDestRect();
         if (PreviewMode == MaskPreviewMode.SplitBeforeAfter)
         {
-            double splitX = destRect.Left + (destRect.Width * Math.Clamp(SplitRatio, 0.02, 0.98));
+            double splitX = destRect.Left + (destRect.Width * Math.Clamp(SplitRatio, 0.05, 0.95));
             if (Math.Abs(point.Position.X - splitX) <= 12.0 && point.Position.Y >= destRect.Top && point.Position.Y <= destRect.Bottom)
             {
                 _dragAction = DragAction.SplitLine;
@@ -226,7 +226,7 @@ public sealed partial class MaskBrushCanvasControl : Control
             SKRect destRect = ComputeDestRect();
             if (destRect.Width > 1f)
             {
-                SetCurrentValue(SplitRatioProperty, Math.Clamp((pos.X - destRect.Left) / destRect.Width, 0.02, 0.98));
+                SetCurrentValue(SplitRatioProperty, Math.Clamp((pos.X - destRect.Left) / destRect.Width, 0.05, 0.95));
             }
 
             e.Handled = true;

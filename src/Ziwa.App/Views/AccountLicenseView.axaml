@@ -98,7 +98,7 @@
                       Classes="studioPrimary"
                       Command="{Binding ActivateLicenseKeyCommand}"
                       IsEnabled="{Binding IsAccountIdle}"
-                      ToolTip.Tip="تفعيل مفتاح الترخيص وتمديد الاشتراك عبر Supabase"
+                      ToolTip.Tip="تفعيل الترخيص"
                       AutomationProperties.Name="تفعيل مفتاح الترخيص"
                       Content="تفعيل" />
             </Grid>
@@ -109,13 +109,14 @@
                     Classes="studioSubtle"
                     Command="{Binding RefreshAccountStatusCommand}"
                     IsEnabled="{Binding IsAccountIdle}"
-                    ToolTip.Tip="مزامنة حالة الاشتراك والحصة والجلسة النشطة"
+                    ToolTip.Tip="مزامنة الحساب"
                     AutomationProperties.Name="مزامنة الحساب"
                     Content="مزامنة" />
             <Button x:Name="LogoutAccountButton"
                     Classes="studioDestructive"
                     Command="{Binding LogoutAccountCommand}"
-                    ToolTip.Tip="تسجيل الخروج وتصفير الجلسة المحلية والحصة"
+                    IsEnabled="{Binding IsAccountIdle}"
+                    ToolTip.Tip="تسجيل الخروج"
                     AutomationProperties.Name="تسجيل الخروج"
                     Content="خروج" />
           </StackPanel>
@@ -189,7 +190,7 @@
                       Classes="studioSubtle"
                       Command="{Binding LoginWithGoogleCommand}"
                       IsEnabled="{Binding IsAccountIdle}"
-                      ToolTip.Tip="تسجيل الدخول عبر حساب Google باستخدام Loopback OAuth الآمن"
+                      ToolTip.Tip="الدخول عبر Google"
                       AutomationProperties.Name="الدخول عبر Google"
                       Content="Google" />
             </StackPanel>
@@ -233,7 +234,7 @@
                     Classes="studioSubtle"
                     Command="{Binding RequestPasswordRecoveryCommand}"
                     IsEnabled="{Binding IsAccountIdle}"
-                    ToolTip.Tip="إرسال رمز الاستعادة إلى البريد الإلكتروني"
+                    ToolTip.Tip="إرسال رمز الاستعادة"
                     AutomationProperties.Name="طلب رمز استعادة كلمة المرور"
                     Content="إرسال الرمز" />
             <TextBlock Text="رمز الاستعادة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
@@ -244,7 +245,7 @@
                     Classes="studioPrimary"
                     Command="{Binding SubmitPasswordRecoveryCommand}"
                     IsEnabled="{Binding IsAccountIdle}"
-                    ToolTip.Tip="تأكيد رمز الاستعادة وتعيين كلمة المرور الجديدة"
+                    ToolTip.Tip="تعيين كلمة مرور جديدة"
                     AutomationProperties.Name="تحديث كلمة المرور"
                     Content="تحديث كلمة المرور" />
           </StackPanel>

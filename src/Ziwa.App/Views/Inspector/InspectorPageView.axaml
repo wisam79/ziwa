@@ -12,7 +12,7 @@
       <controls:StudioCard x:Name="PreflightCard"
                            IsVisible="{Binding HasPreflightWarnings}"
                            Header="{Binding PreflightSummaryText}"
-                           AccentKind="Warning">
+                           AccentKind="Subtle">
         <ItemsControl ItemsSource="{Binding PreflightIssues}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="prep:PreflightIssue">

@@ -29,8 +29,8 @@
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Border x:Name="TextOverflowWarningBanner"
                 IsVisible="{Binding SelectedTextHasOverflow}"
-                Background="{DynamicResource ZiwaWarningSubtleBrush}"
-                BorderBrush="{DynamicResource ZiwaWarningBrush}"
+                Background="{DynamicResource ZiwaGlassWellBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 CornerRadius="{StaticResource ControlCornerRadius}"
                 Padding="8,5">

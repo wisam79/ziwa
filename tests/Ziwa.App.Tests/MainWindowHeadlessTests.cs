@@ -108,11 +108,18 @@ public sealed partial class MainWindowHeadlessTests
             var app = global::Avalonia.Application.Current!;
             Assert.Equal(ThemeVariant.Dark, app.RequestedThemeVariant);
 
-            Color darkSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
+            static Color ResolveBackdropColor(IBrush? brush) => brush switch
+            {
+                ISolidColorBrush solid => solid.Color,
+                IGradientBrush gradient when gradient.GradientStops.Count > 0 => gradient.GradientStops[0].Color,
+                _ => throw new Xunit.Sdk.XunitException($"Unexpected window background brush: {brush?.GetType().FullName ?? "null"}"),
+            };
+
+            Color darkSurface = ResolveBackdropColor(window.Background);
 
             vm.ToggleThemeCommand.Execute(null);
             Assert.Equal(ThemeVariant.Light, app.RequestedThemeVariant);
-            Color lightSurface = Assert.IsType<SolidColorBrush>(window.Background).Color;
+            Color lightSurface = ResolveBackdropColor(window.Background);
 
             Assert.NotEqual(darkSurface, lightSurface);
 

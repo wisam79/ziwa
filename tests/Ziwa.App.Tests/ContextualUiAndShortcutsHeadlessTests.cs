@@ -12,7 +12,7 @@ public sealed class ContextualUiAndShortcutsHeadlessTests
     [AvaloniaFact]
     public void ContextualInspector_AutoOpensOnSelectionAndRestoresPreviousClosedState()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         window.Show();
@@ -39,7 +39,7 @@ public sealed class ContextualUiAndShortcutsHeadlessTests
     [AvaloniaFact]
     public void StickerPriorityAndInPlaceReEdit_HidesPhotoToolsAndSupportsUndo()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         window.Show();
@@ -71,7 +71,7 @@ public sealed class ContextualUiAndShortcutsHeadlessTests
     [AvaloniaFact]
     public void CommandPaletteAndZenMode_AndQuickStartIdSheet_WorkEndToEnd()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         window.Show();

@@ -50,11 +50,11 @@
               <controls:StudioNumberField x:Name="TextFontSizeField" Grid.Column="0" VerticalAlignment="Center" Unit="pt"
                                           Minimum="6" Maximum="240" Increment="0.25" FormatString="0.##"
                                           Value="{Binding SelectedTextFontSizePt}"
-                                          ToolTip.Tip="حجم الخط بالنقاط (Ctrl+Shift+. / Ctrl+Shift+,)" AccessibleName="حجم الخط" />
+                                          ToolTip.Tip="حجم الخط (Ctrl+Shift+. / ,)" AccessibleName="حجم الخط" />
               <Button x:Name="TextDecreaseSizeButton" Grid.Column="1" Classes="studioSegment" MinWidth="28" Padding="4"
                       VerticalAlignment="Center" Command="{Binding DecreaseTextFontSizeCommand}"
                       ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+                <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
               </Button>
               <Button x:Name="TextIncreaseSizeButton" Grid.Column="2" Classes="studioSegment" MinWidth="28" Padding="4"
                       VerticalAlignment="Center" Command="{Binding IncreaseTextFontSizeCommand}"
@@ -71,31 +71,31 @@
         </Grid>
         <!-- Icon segments, no letter glyphs: a lone italic "I" fell back to an Arabic-shaped lam. -->
         <UniformGrid Columns="7" ColumnSpacing="3">
-          <ToggleButton x:Name="TextBoldToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextBold}"
+          <ToggleButton x:Name="TextBoldToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextBold}"
                         ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
           </ToggleButton>
-          <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
+          <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextItalic}"
                         ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
           </ToggleButton>
-          <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextUnderline}"
+          <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextUnderline}"
                         ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextUnderline}" />
           </ToggleButton>
-          <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" IsChecked="{Binding SelectedTextStrikethrough}"
+          <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextStrikethrough}"
                         ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextStrikethrough}" />
           </ToggleButton>
-          <Button x:Name="TextUpperCaseButton" Classes="studioSegment" Command="{Binding TransformTextUpperCaseCommand}"
+          <Button x:Name="TextUpperCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextUpperCaseCommand}"
                   ToolTip.Tip="تحويل لأحرف كبيرة" AutomationProperties.Name="أحرف كبيرة">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseUpper}" />
           </Button>
-          <Button x:Name="TextLowerCaseButton" Classes="studioSegment" Command="{Binding TransformTextLowerCaseCommand}"
+          <Button x:Name="TextLowerCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextLowerCaseCommand}"
                   ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseLower}" />
           </Button>
-          <Button x:Name="TextTitleCaseButton" Classes="studioSegment" Command="{Binding TransformTextTitleCaseCommand}"
+          <Button x:Name="TextTitleCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextTitleCaseCommand}"
                   ToolTip.Tip="تكبير أول حرف لاتيني" AutomationProperties.Name="حرف كبير في بداية الكلمة">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseTitle}" />
           </Button>

@@ -11,9 +11,9 @@
                               IsCloseEnabled="{Binding IsScannerToolsEnabled}"
                               CloseToolTip="إغلاق نافذة الماسح الضوئي (Esc)"
                               CloseAccessibleName="إغلاق الماسح الضوئي"
-                              DialogWidth="980"
-                              DialogHeight="700"
-                              DialogMaxHeight="740"
+                              DialogWidth="900"
+                              DialogMaxHeight="700"
+                              DialogVerticalAlignment="Stretch"
                               ScrollableBody="False">
     <controls:StudioDialogShell.HeaderExtraContent>
       <Button x:Name="ScannerOpenFileButton"
@@ -31,7 +31,7 @@
                   Width="122"
                   ItemsSource="{Binding AvailableScanDetectionModeOptions}"
                   SelectedItem="{Binding SelectedScanDetectionModeOption}"
-                  ToolTip.Tip="وضع الكشف: تلقائي أو مستند واحد أو عدة بطاقات"
+                  ToolTip.Tip="وضع الكشف"
                   AutomationProperties.Name="وضع كشف المستندات">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:DocumentScanModeOption">
@@ -43,7 +43,7 @@
           <StackPanel Orientation="Horizontal">
             <Button x:Name="RedetectScanRegionsButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RedetectScanRegionsCommand}"
-                    ToolTip.Tip="إعادة الكشف التلقائي لحواف مستند أو عدة بطاقات"
+                    ToolTip.Tip="كشف الحواف"
                     AutomationProperties.Name="كشف الحواف تلقائياً">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
             </Button>
@@ -104,7 +104,7 @@
         </ComboBox>
         <Button x:Name="ApplyScanFilterAllButton" Classes="workspaceAction iconOnly"
                 Command="{Binding ApplyScanFilterToAllRegionsCommand}"
-                ToolTip.Tip="تطبيق الفلتر المختار على جميع الإطارات"
+                ToolTip.Tip="تطبيق على الكل"
                 AutomationProperties.Name="تعميم فلتر المستند">
           <PathIcon Classes="workspaceIcon" Data="{StaticResource IconApplyAll}" />
         </Button>
@@ -202,13 +202,13 @@
                   Classes="studioSubtle"
                   Command="{Binding InsertScannedToCollageCommand}"
                   Content="للكولاج"
-                  ToolTip.Tip="استعدال البطاقات وإدراجها في خانات الكولاج بخطوة تراجع واحدة"
+                  ToolTip.Tip="إدراج في الكولاج"
                   AutomationProperties.Name="إدراج المستندات في الكولاج" />
           <Button x:Name="InsertScannedToFreeformButton"
                   Classes="studioPrimary"
                   Command="{Binding InsertScannedToFreeformCommand}"
                   Content="للورقة"
-                  ToolTip.Tip="استعدال المستندات وإدراجها في الورقة الحرة بخطوة تراجع واحدة"
+                  ToolTip.Tip="إدراج في الورقة"
                   AutomationProperties.Name="إدراج المستندات في الورقة الحرة" />
         </StackPanel>
       </Grid>

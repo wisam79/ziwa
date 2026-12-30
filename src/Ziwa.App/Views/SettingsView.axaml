@@ -34,12 +34,12 @@
             <CheckBox x:Name="RestoreLastProjectCheckBox"
                       Content="استعادة آخر مشروع"
                       IsChecked="{Binding RestoreLastProject}"
-                      ToolTip.Tip="فتح آخر مشروع محفوظ بدل شاشة الترحيب وتخطّي شاشة البداية"
+                      ToolTip.Tip="فتح آخر مشروع تلقائياً"
                       AutomationProperties.Name="استعادة آخر مشروع عند البدء" />
             <CheckBox x:Name="ShowWelcomeOnStartupCheckBox"
                       Content="شاشة الترحيب عند البدء"
                       IsChecked="{Binding ShowWelcomeOnStartup}"
-                      ToolTip.Tip="عرض شاشة البداية في كل تشغيل حتى تختار مشروعاً"
+                      ToolTip.Tip="إظهار الترحيب عند البدء"
                       AutomationProperties.Name="إظهار شاشة الترحيب عند البدء" />
             <Button x:Name="ShowWelcomeNowButton"
                     Classes="studioSubtle"
@@ -56,26 +56,18 @@
         <TextBox Text="{Binding PreferencesFilePath, Mode=OneWay}"
                  IsReadOnly="True"
                  FlowDirection="LeftToRight"
-                 ToolTip.Tip="مسار ملف التفضيلات — JSON محلي مستقل عن ملفات المشاريع"
+                 ToolTip.Tip="مسار ملف التفضيلات"
                  AutomationProperties.Name="مسار ملف التفضيلات" />
       </controls:StudioCard>
 
-      <controls:StudioCard Header="إعادة الضبط" AccentKind="Warning">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-          <TextBlock Grid.Column="0"
-                     Text="لا تحذف المشاريع."
-                     TextWrapping="Wrap"
-                     VerticalAlignment="Center"
-                     FontSize="12"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <Button x:Name="ResetPreferencesButton"
-                  Grid.Column="1"
-                  Classes="studioDestructive"
-                  Content="إعادة الضبط"
-                  Command="{Binding ResetPreferencesCommand}"
-                  ToolTip.Tip="حذف التفضيلات المحلية والعودة إلى الافتراضي"
-                  AutomationProperties.Name="إعادة ضبط التفضيلات" />
-        </Grid>
+      <controls:StudioCard Header="إعادة الضبط">
+        <Button x:Name="ResetPreferencesButton"
+                Classes="studioDestructive"
+                HorizontalAlignment="Left"
+                Content="إعادة الضبط"
+                Command="{Binding ResetPreferencesCommand}"
+                ToolTip.Tip="إعادة ضبط التفضيلات"
+                AutomationProperties.Name="إعادة ضبط التفضيلات" />
       </controls:StudioCard>
     </StackPanel>
 

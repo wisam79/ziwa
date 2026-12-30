@@ -84,7 +84,7 @@
 
       <controls:StudioCard Header="ملفات التعافي"
                            IsVisible="{Binding HasRecoveries}"
-                           AccentKind="Warning">
+                           AccentKind="Subtle">
         <StackPanel Spacing="8">
           <ListBox x:Name="RecoveryList" ItemsSource="{Binding RecoveryEntries}" SelectedItem="{Binding SelectedRecovery}" MaxHeight="100">
             <ListBox.ItemTemplate>
@@ -98,9 +98,9 @@
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
             <Button Classes="studioPrimary" Content="استعادة" Command="{Binding RestoreSelectedRecoveryCommand}"
-                    ToolTip.Tip="استعادة اللقطة دون استبدال ملف المشروع الأصلي" AutomationProperties.Name="استعادة العمل" />
+                    ToolTip.Tip="استعادة اللقطة" AutomationProperties.Name="استعادة العمل" />
             <Button Classes="studioDestructive" Content="تجاهل…" Command="{Binding AskDiscardRecoveryCommand}"
-                    ToolTip.Tip="طلب حذف لقطة التعافي المختارة بعد التأكيد" AutomationProperties.Name="طلب تجاهل لقطة التعافي" />
+                    ToolTip.Tip="حذف لقطة التعافي" AutomationProperties.Name="طلب تجاهل لقطة التعافي" />
           </StackPanel>
         </StackPanel>
       </controls:StudioCard>
@@ -146,6 +146,8 @@
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
                            Text="{Binding Path}" ToolTip.Tip="{Binding Path}"
+                           FlowDirection="LeftToRight"
+                           HorizontalAlignment="Right"
                            TextTrimming="CharacterEllipsis"
                            FontSize="11"
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
@@ -183,7 +185,7 @@
       <controls:StudioCard IsVisible="{Binding IsRecoveryDiscardConfirmationOpen}" AccentKind="Destructive">
         <StackPanel Spacing="8">
           <TextBlock Text="{Binding RecoveryDiscardTitle}" FontWeight="SemiBold" />
-          <TextBlock Text="سيُحذف ملف التعافي فقط دون المساس بالمشروع المحفوظ." TextWrapping="Wrap" />
+          <TextBlock Text="حذف نسخة التعافي فقط" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
             <Button Classes="studioDestructive" Content="حذف نهائي" Command="{Binding ConfirmDiscardRecoveryCommand}"
                     ToolTip.Tip="تأكيد حذف لقطة التعافي المختارة" AutomationProperties.Name="تأكيد حذف لقطة التعافي نهائياً" />

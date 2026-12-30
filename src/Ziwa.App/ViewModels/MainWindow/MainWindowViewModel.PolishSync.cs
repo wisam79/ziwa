@@ -206,7 +206,8 @@ public sealed partial class MainWindowViewModel
                 SelectedTextColor = ToAvaloniaColor(txt.Color);
                 SelectedTextFontSizePt = txt.FontSizePt;
                 SelectedTextFontFamily = AvailableFontFamilies.FirstOrDefault(f =>
-                    string.Equals(f, txt.FontFamily, StringComparison.OrdinalIgnoreCase)) ?? "Cairo";
+                    string.Equals(f, txt.FontFamily, StringComparison.OrdinalIgnoreCase))
+                    ?? (string.IsNullOrWhiteSpace(txt.FontFamily) ? "Cairo" : txt.FontFamily);
             }
             else if (SelectedNodes.Count == 1 && SelectedNodes[0] is ShapeNode shape)
             {

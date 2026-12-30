@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Ziwa.App.Services;
 using Ziwa.Application.Collage;
 using Ziwa.Application.Commands;
@@ -11,6 +12,20 @@ namespace Ziwa.App.Controls;
 
 public sealed partial class SkiaViewportHost
 {
+    protected override void OnLostFocus(RoutedEventArgs e)
+    {
+        base.OnLostFocus(e);
+
+        if (_isSpacePressed)
+        {
+            _isSpacePressed = false;
+            if (_dragMode == DragMode.None)
+            {
+                SetCursorIfChanged(IsTypeToolActive ? IbeamCursor : Cursor.Default);
+            }
+        }
+    }
+
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
@@ -56,13 +71,7 @@ public sealed partial class SkiaViewportHost
 
         if (e.Key == Key.Escape)
         {
-            _dragMode = DragMode.None;
-            _activeSnapGuides = [];
-            _activeMarqueeMm = null;
-            _hoveredSwapTargetSlotId = null;
-            _activeDivider = null;
-            _activeDividerVisual = null;
-            _activeDividerSnapGuideNorm = null;
+            CancelActivePointerGesture(null);
             if (Session.ActiveCropNodeId is not null || Session.ActiveCropSlotId is not null)
             {
                 Session.ExitCropMode(cancel: true);
@@ -182,22 +191,51 @@ public sealed partial class SkiaViewportHost
 
         if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down &&
             Session.ActiveCropNodeId is { } activeCropId &&
-            TryGetCropTarget(Session.EffectiveDocument.ActivePage, activeCropId, out _, out CropSpec cropSpec, out _, out _, out _))
+            TryGetCropTarget(Session.EffectiveDocument.ActivePage, activeCropId, out SceneNode? cropNode, out CropSpec cropSpec, out AssetId cropAssetId, out bool flipH, out bool flipV))
         {
             double step = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 0.08 : 0.02;
-            (double px, double py) = e.Key switch
+            CropSpec nextCrop;
+            (int imgW, int imgH) = ResolveAssetDimensionsForCrop(cropAssetId);
+            if (cropNode is not null && imgW > 0 && imgH > 0)
             {
-                Key.Left => (-step, 0.0),
-                Key.Right => (step, 0.0),
-                Key.Up => (0.0, -step),
-                Key.Down => (0.0, step),
-                _ => (0.0, 0.0),
-            };
-            CropSpec nextCrop = cropSpec with
+                double stepMmX = step * Math.Max(1.0, cropNode.BoundsMm.Width);
+                double stepMmY = step * Math.Max(1.0, cropNode.BoundsMm.Height);
+                (double dxMm, double dyMm) = e.Key switch
+                {
+                    Key.Left => (stepMmX, 0.0),
+                    Key.Right => (-stepMmX, 0.0),
+                    Key.Up => (0.0, stepMmY),
+                    Key.Down => (0.0, -stepMmY),
+                    _ => (0.0, 0.0),
+                };
+                nextCrop = CropGeometryMath.ComputeCursorLockedPan(
+                    cropNode.BoundsMm,
+                    cropSpec,
+                    imgW,
+                    imgH,
+                    cropNode.RotationDeg,
+                    flipH,
+                    flipV,
+                    dxMm,
+                    dyMm);
+            }
+            else
             {
-                PanX = Math.Clamp(cropSpec.PanX + px, -1.0, 1.0),
-                PanY = Math.Clamp(cropSpec.PanY + py, -1.0, 1.0),
-            };
+                (double px, double py) = e.Key switch
+                {
+                    Key.Left => (-step, 0.0),
+                    Key.Right => (step, 0.0),
+                    Key.Up => (0.0, -step),
+                    Key.Down => (0.0, step),
+                    _ => (0.0, 0.0),
+                };
+                nextCrop = cropSpec with
+                {
+                    PanX = Math.Clamp(cropSpec.PanX + px, -1.0, 1.0),
+                    PanY = Math.Clamp(cropSpec.PanY + py, -1.0, 1.0),
+                };
+            }
+
             Session.UpdateTransientPreview(doc => FreeformSceneOperations.UpdateImageCrop(doc, activeCropId, nextCrop));
             e.Handled = true;
             return;
@@ -235,6 +273,20 @@ public sealed partial class SkiaViewportHost
                 Zoom = Math.Clamp(zoomSlot.EffectiveCrop.Zoom * zoomFactor, 1.0, 20.0),
             };
             Session.UpdateTransientPreview(doc => CollageOperations.TransformSlotContent(doc, zoomCropSlotId, crop: nextCrop));
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.OemPlus or Key.Add or Key.OemMinus or Key.Subtract &&
+            Session.ActiveCropNodeId is { } zoomCropNodeId &&
+            TryGetCropTarget(Session.EffectiveDocument.ActivePage, zoomCropNodeId, out _, out CropSpec zoomCropSpec, out _, out _, out _))
+        {
+            double zoomFactor = e.Key is Key.OemPlus or Key.Add ? 1.1 : (1.0 / 1.1);
+            CropSpec nextCrop = zoomCropSpec with
+            {
+                Zoom = Math.Clamp(zoomCropSpec.Zoom * zoomFactor, 1.0, 20.0),
+            };
+            Session.UpdateTransientPreview(doc => FreeformSceneOperations.UpdateImageCrop(doc, zoomCropNodeId, nextCrop));
             e.Handled = true;
             return;
         }

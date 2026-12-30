@@ -21,17 +21,17 @@
       <Border Classes="toolGroup" HorizontalAlignment="Stretch">
         <UniformGrid Columns="3">
           <Button x:Name="AlignTextRightButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignRight}"
-                  HorizontalAlignment="Stretch" Command="{Binding AlignTextRightCommand}"
+                  Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextRightCommand}"
                   ToolTip.Tip="محاذاة النص لليمين" AutomationProperties.Name="محاذاة النص يمين">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
           </Button>
           <Button x:Name="AlignTextCenterButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignCenter}"
-                  HorizontalAlignment="Stretch" Command="{Binding AlignTextCenterCommand}"
+                  Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextCenterCommand}"
                   ToolTip.Tip="توسيط النص" AutomationProperties.Name="توسيط النص">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
           </Button>
           <Button x:Name="AlignTextLeftButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignLeft}"
-                  HorizontalAlignment="Stretch" Command="{Binding AlignTextLeftCommand}"
+                  Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextLeftCommand}"
                   ToolTip.Tip="محاذاة النص لليسار" AutomationProperties.Name="محاذاة النص يسار">
             <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
           </Button>

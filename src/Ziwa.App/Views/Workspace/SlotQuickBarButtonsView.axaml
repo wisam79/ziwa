@@ -83,32 +83,32 @@
           <StackPanel MinWidth="196" Spacing="6" FlowDirection="RightToLeft">
             <Border Classes="toolGroup" HorizontalAlignment="Stretch">
               <UniformGrid Columns="6">
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                         ToolTip.Tip="تقسيم عمودي" AutomationProperties.Name="تقسيم عمودي">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                         ToolTip.Tip="تقسيم أفقي" AutomationProperties.Name="تقسيم أفقي">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding DuplicateSelectedSlotAsFloatingCommand}"
                         ToolTip.Tip="تكرار كخانة عائمة" AutomationProperties.Name="تكرار عائمة">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDuplicate}" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding BringSelectedSlotToFrontCommand}"
                         ToolTip.Tip="تقديم للمقدمة" AutomationProperties.Name="تقديم للمقدمة">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignTop}" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SendSelectedSlotToBackCommand}"
                         ToolTip.Tip="تأخير للخلف" AutomationProperties.Name="تأخير للخلف">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignBottom}" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly destructive" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly destructive" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}"
                         ToolTip.Tip="حذف الخلية" AutomationProperties.Name="حذف الخلية">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />

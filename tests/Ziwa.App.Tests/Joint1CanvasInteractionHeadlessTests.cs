@@ -20,7 +20,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void InlineTextEdit_OpensUpdatesCommitsWithUndo_AndCancelDiscards()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -66,7 +66,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void InlineEditor_ReflectsReadingDirectionWithoutChangingTheDraft()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -97,7 +97,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void InlineEditor_StaysInsideViewportAfterResizeAndDraftGrowth()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
         try
@@ -145,7 +145,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void CropQuickBar_EscapeAfterZoomRestoresOriginalCrop()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
         try
@@ -172,7 +172,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void CropMode_QuickBarSwitchingZoomResetApplyAndCancel_WorkEndToEnd()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -228,7 +228,7 @@ public sealed class Joint1CanvasInteractionHeadlessTests
     [AvaloniaFact]
     public void CanvasRulersTrackPointerAndSelection_AndDuplicateOrderSelectAllFitWork()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try

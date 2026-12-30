@@ -6,29 +6,30 @@
   <FontFamily x:Key="ZiwaIbmPlexArabicFont">avares://Ziwa.App/Assets/Fonts#IBM Plex Sans Arabic</FontFamily>
   <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="ZiwaIbmPlexArabicFont" />
 
-  <!-- Apple HIG Corner Radius Hierarchy -->
-  <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
-  <CornerRadius x:Key="CheckBoxCornerRadius">3</CornerRadius>
-  <CornerRadius x:Key="GroupCornerRadius">8</CornerRadius>
-  <CornerRadius x:Key="OverlayCornerRadius">10</CornerRadius>
+  <!-- Microsoft Fluent 2 Pro Studio Corner Radius Hierarchy -->
+  <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+  <CornerRadius x:Key="CheckBoxCornerRadius">4</CornerRadius>
+  <CornerRadius x:Key="GroupCornerRadius">6</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
   <CornerRadius x:Key="DialogCornerRadius">12</CornerRadius>
+  <CornerRadius x:Key="IslandCornerRadius">8</CornerRadius>
   <CornerRadius x:Key="PillCornerRadius">999</CornerRadius>
 
-  <!-- Apple HIG Layout & Density Tokens -->
+  <!-- Fluent 2 Layout & Density Tokens -->
   <x:Double x:Key="ToolbarButtonHeight">30</x:Double>
   <x:Double x:Key="CompactButtonSize">28</x:Double>
-  <x:Double x:Key="RailWidth">60</x:Double>
+  <x:Double x:Key="RailWidth">56</x:Double>
   <x:Double x:Key="InspectorWidth">292</x:Double>
   <x:Double x:Key="RulerThickness">20</x:Double>
 
-  <GridLength x:Key="RailGridLength">60</GridLength>
+  <GridLength x:Key="RailGridLength">56</GridLength>
   <GridLength x:Key="InspectorGridLength">292</GridLength>
   <GridLength x:Key="RulerGridLength">20</GridLength>
 
   <Thickness x:Key="HairlineBorderThickness">1</Thickness>
-  <Thickness x:Key="ToolbarPadding">14,7</Thickness>
-  <Thickness x:Key="PageStripPadding">14,4</Thickness>
-  <Thickness x:Key="StatusBarPadding">14,2</Thickness>
+  <Thickness x:Key="ToolbarPadding">10,5</Thickness>
+  <Thickness x:Key="PageStripPadding">10,4</Thickness>
+  <Thickness x:Key="StatusBarPadding">12,2</Thickness>
   <x:Double x:Key="WorkspaceLabelSize">13</x:Double>
   <x:Double x:Key="WorkspaceSmallLabelSize">12</x:Double>
   <x:Double x:Key="WorkspaceTitleSize">15</x:Double>
@@ -47,53 +48,53 @@
 
   <ResourceDictionary.ThemeDictionaries>
     <ResourceDictionary x:Key="Light">
-      <!-- Fluent System Accent Overrides (Light) -->
-      <Color x:Key="SystemAccentColor">#0F6B63</Color>
-      <Color x:Key="SystemAccentColorLight1">#14847A</Color>
-      <Color x:Key="SystemAccentColorLight2">#2AA196</Color>
-      <Color x:Key="SystemAccentColorLight3">#8CCFC4</Color>
-      <Color x:Key="SystemAccentColorDark1">#0B5852</Color>
-      <Color x:Key="SystemAccentColorDark2">#08463F</Color>
-      <Color x:Key="SystemAccentColorDark3">#05332E</Color>
+      <!-- ColorHunt Warm Studio Palette (Light — #454545 / #FF6000 / #FFA559 / #FFE6C7) -->
+      <Color x:Key="SystemAccentColor">#FF6000</Color>
+      <Color x:Key="SystemAccentColorLight1">#FF7D2E</Color>
+      <Color x:Key="SystemAccentColorLight2">#FFA559</Color>
+      <Color x:Key="SystemAccentColorLight3">#FFE6C7</Color>
+      <Color x:Key="SystemAccentColorDark1">#D95000</Color>
+      <Color x:Key="SystemAccentColorDark2">#B84400</Color>
+      <Color x:Key="SystemAccentColorDark3">#943600</Color>
 
-      <!-- Apple HIG Light Surfaces -->
-      <Color x:Key="ZiwaCanvasBackgroundColor">#E8E6E1</Color>
-      <Color x:Key="ZiwaSurfaceColor">#F6F5F1</Color>
+      <!-- Warm Alabaster Neutral Light Surfaces -->
+      <Color x:Key="ZiwaCanvasBackgroundColor">#E6E0D8</Color>
+      <Color x:Key="ZiwaSurfaceColor">#FCF9F5</Color>
       <Color x:Key="ZiwaCardColor">#FFFFFF</Color>
       <Color x:Key="ZiwaElevatedCardColor">#FFFFFF</Color>
-      <Color x:Key="ZiwaSubtleFillColor">#ECE9E3</Color>
-      <Color x:Key="ZiwaHoverFillColor">#E1DED7</Color>
-      <Color x:Key="ZiwaPressedFillColor">#D4D0C8</Color>
-      <Color x:Key="ZiwaRulerBackgroundColor">#F0EEE9</Color>
-      <Color x:Key="ZiwaScrimColor">#660B0F19</Color>
-      <Color x:Key="ZiwaPrimarySubtleColor">#DDF2EE</Color>
-      <Color x:Key="ZiwaPrimarySubtleHoverColor">#C8EAE4</Color>
-      <Color x:Key="ZiwaPrimarySubtlePressedColor">#B2E0D8</Color>
-      <Color x:Key="ZiwaPrimaryBorderColor">#8CCFC4</Color>
-      <Color x:Key="ZiwaPrimaryHoverColor">#0B5852</Color>
-      <Color x:Key="ZiwaPrimaryPressedColor">#08463F</Color>
-      <Color x:Key="ZiwaDestructiveSubtleColor">#FDECEA</Color>
-      <Color x:Key="ZiwaSuccessSubtleColor">#E4F4EA</Color>
-      <Color x:Key="ZiwaWarningSubtleColor">#FDF2DF</Color>
-      <Color x:Key="ZiwaInfoSubtleColor">#E6F1FA</Color>
+      <Color x:Key="ZiwaSubtleFillColor">#F2EAE0</Color>
+      <Color x:Key="ZiwaHoverFillColor">#EAE0D3</Color>
+      <Color x:Key="ZiwaPressedFillColor">#DFD2C2</Color>
+      <Color x:Key="ZiwaRulerBackgroundColor">#F2ECE4</Color>
+      <Color x:Key="ZiwaScrimColor">#591A1612</Color>
+      <Color x:Key="ZiwaPrimarySubtleColor">#FFE6C7</Color>
+      <Color x:Key="ZiwaPrimarySubtleHoverColor">#FFD8A8</Color>
+      <Color x:Key="ZiwaPrimarySubtlePressedColor">#FFCA8A</Color>
+      <Color x:Key="ZiwaPrimaryBorderColor">#FFA559</Color>
+      <Color x:Key="ZiwaPrimaryHoverColor">#B03E00</Color>
+      <Color x:Key="ZiwaPrimaryPressedColor">#963500</Color>
+      <Color x:Key="ZiwaDestructiveSubtleColor">#FDE7E9</Color>
+      <Color x:Key="ZiwaSuccessSubtleColor">#DFF6DD</Color>
+      <Color x:Key="ZiwaWarningSubtleColor">#FFF0D6</Color>
+      <Color x:Key="ZiwaInfoSubtleColor">#FFE6C7</Color>
       <Color x:Key="ZiwaQrSurfaceColor">#FFFFFF</Color>
 
-      <!-- Apple HIG Light Typography -->
-      <Color x:Key="ZiwaPrimaryTextColor">#17201F</Color>
-      <Color x:Key="ZiwaSecondaryTextColor">#5A6462</Color>
+      <!-- Warm Studio Light Typography -->
+      <Color x:Key="ZiwaPrimaryTextColor">#262422</Color>
+      <Color x:Key="ZiwaSecondaryTextColor">#454545</Color>
       <Color x:Key="ZiwaOnPrimaryActionColor">#FFFFFF</Color>
 
-      <!-- Apple HIG Light Hairlines -->
-      <Color x:Key="ZiwaHairlineBorderColor">#DAD7D0</Color>
-      <Color x:Key="ZiwaControlBorderColor">#C8C4BC</Color>
-      <Color x:Key="ZiwaFocusStrokeColor">#0C7A70</Color>
+      <!-- Warm Studio Light Hairlines -->
+      <Color x:Key="ZiwaHairlineBorderColor">#E2D9CE</Color>
+      <Color x:Key="ZiwaControlBorderColor">#CFC4B6</Color>
+      <Color x:Key="ZiwaFocusStrokeColor">#B84200</Color>
 
-      <!-- Apple HIG Light Semantic Colors (WCAG >= 4.5:1) -->
-      <Color x:Key="ZiwaPrimaryActionColor">#0F6B63</Color>
-      <Color x:Key="ZiwaDestructiveActionColor">#B42318</Color>
-      <Color x:Key="ZiwaSuccessColor">#1F7A46</Color>
-      <Color x:Key="ZiwaWarningColor">#925300</Color>
-      <Color x:Key="ZiwaInfoColor">#1D6FA5</Color>
+      <!-- Semantic Colors (Light, WCAG >= 4.5:1) -->
+      <Color x:Key="ZiwaPrimaryActionColor">#C94800</Color>
+      <Color x:Key="ZiwaDestructiveActionColor">#C42B1C</Color>
+      <Color x:Key="ZiwaSuccessColor">#0F7B0F</Color>
+      <Color x:Key="ZiwaWarningColor">#9D5700</Color>
+      <Color x:Key="ZiwaInfoColor">#B84400</Color>
 
       <!-- Fluent Slider Accent Overrides (Light) -->
       <SolidColorBrush x:Key="SliderTrackValueFill" Color="{StaticResource ZiwaPrimaryActionColor}" />
@@ -121,8 +122,8 @@
       <SolidColorBrush x:Key="ZiwaPrimarySubtlePressedBrush" Color="{StaticResource ZiwaPrimarySubtlePressedColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryBorderBrush" Color="{StaticResource ZiwaPrimaryBorderColor}" />
       <LinearGradientBrush x:Key="ZiwaBrandGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#17A394" Offset="0" />
-        <GradientStop Color="#0B5852" Offset="1" />
+        <GradientStop Color="#FF6000" Offset="0" />
+        <GradientStop Color="#D94F00" Offset="1" />
       </LinearGradientBrush>
       <SolidColorBrush x:Key="ZiwaPrimaryHoverBrush" Color="{StaticResource ZiwaPrimaryHoverColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryPressedBrush" Color="{StaticResource ZiwaPrimaryPressedColor}" />
@@ -145,56 +146,113 @@
       <SolidColorBrush x:Key="ZiwaSuccessBrush" Color="{StaticResource ZiwaSuccessColor}" />
       <SolidColorBrush x:Key="ZiwaWarningBrush" Color="{StaticResource ZiwaWarningColor}" />
       <SolidColorBrush x:Key="ZiwaInfoBrush" Color="{StaticResource ZiwaInfoColor}" />
+
+      <!-- Fluent 2 Elevation Borders & Layer Materials (Light) -->
+      <LinearGradientBrush x:Key="ZiwaControlElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#14262422" Offset="0" />
+        <GradientStop Color="#14262422" Offset="0.88" />
+        <GradientStop Color="#2E262422" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaAccentElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#24FFFFFF" Offset="0" />
+        <GradientStop Color="#18FFFFFF" Offset="0.88" />
+        <GradientStop Color="#4D000000" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaTextControlElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#14262422" Offset="0" />
+        <GradientStop Color="#14262422" Offset="0.90" />
+        <GradientStop Color="#70454545" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaStageBackgroundBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#F3ECE4" Offset="0" />
+        <GradientStop Color="#F7F2EC" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassSurfaceBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FCF9F5" Offset="0" />
+        <GradientStop Color="#F9F4EE" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassElevatedBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#FDFAF6" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassDialogBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FFFFFF" Offset="0" />
+        <GradientStop Color="#FAF6F1" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#F1EAE0" />
+      <LinearGradientBrush x:Key="ZiwaGlassHeaderTintBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FAF4EC" Offset="0" />
+        <GradientStop Color="#F5EDE3" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#18262422" Offset="0" />
+        <GradientStop Color="#24262422" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassSubtleBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#12262422" Offset="0" />
+        <GradientStop Color="#1A262422" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassActiveBorderBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#AAFF6000" Offset="0" />
+        <GradientStop Color="#66FFA559" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassTopSheenBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#CCFFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <BoxShadows x:Key="ZiwaIslandShadow">0 2 8 0 #121A1612, 0 0 2 0 #0A1A1612</BoxShadows>
+      <BoxShadows x:Key="ZiwaFloatingGlassShadow">0 8 20 0 #1F1A1612, 0 2 4 0 #121A1612</BoxShadows>
+      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 16 36 0 #281A1612, 0 2 8 0 #141A1612</BoxShadows>
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
-      <!-- Fluent System Accent Overrides (Dark) -->
-      <Color x:Key="SystemAccentColor">#0E8277</Color>
-      <Color x:Key="SystemAccentColorLight1">#14A093</Color>
-      <Color x:Key="SystemAccentColorLight2">#2EC4B4</Color>
-      <Color x:Key="SystemAccentColorLight3">#5EEAD4</Color>
-      <Color x:Key="SystemAccentColorDark1">#0B6C63</Color>
-      <Color x:Key="SystemAccentColorDark2">#08544D</Color>
-      <Color x:Key="SystemAccentColorDark3">#063D38</Color>
+      <!-- ColorHunt Warm Charcoal + Flame Tangerine Palette (Dark — #454545 / #FF6000 / #FFA559 / #FFE6C7) -->
+      <Color x:Key="SystemAccentColor">#FF6000</Color>
+      <Color x:Key="SystemAccentColorLight1">#FF7A29</Color>
+      <Color x:Key="SystemAccentColorLight2">#FFA559</Color>
+      <Color x:Key="SystemAccentColorLight3">#FFE6C7</Color>
+      <Color x:Key="SystemAccentColorDark1">#E05400</Color>
+      <Color x:Key="SystemAccentColorDark2">#C24800</Color>
+      <Color x:Key="SystemAccentColorDark3">#9E3A00</Color>
 
-      <!-- Apple HIG Dark Surfaces -->
-      <Color x:Key="ZiwaCanvasBackgroundColor">#111614</Color>
-      <Color x:Key="ZiwaSurfaceColor">#171D1B</Color>
-      <Color x:Key="ZiwaCardColor">#1E2623</Color>
-      <Color x:Key="ZiwaElevatedCardColor">#26302C</Color>
-      <Color x:Key="ZiwaSubtleFillColor">#2B3532</Color>
-      <Color x:Key="ZiwaHoverFillColor">#36423E</Color>
-      <Color x:Key="ZiwaPressedFillColor">#424E4A</Color>
-      <Color x:Key="ZiwaRulerBackgroundColor">#141A18</Color>
-      <Color x:Key="ZiwaScrimColor">#A606080D</Color>
-      <Color x:Key="ZiwaPrimarySubtleColor">#123B37</Color>
-      <Color x:Key="ZiwaPrimarySubtleHoverColor">#184B46</Color>
-      <Color x:Key="ZiwaPrimarySubtlePressedColor">#1F5D56</Color>
-      <Color x:Key="ZiwaPrimaryBorderColor">#2A756C</Color>
-      <Color x:Key="ZiwaPrimaryHoverColor">#14A093</Color>
-      <Color x:Key="ZiwaPrimaryPressedColor">#0B6C63</Color>
-      <Color x:Key="ZiwaDestructiveSubtleColor">#3A1D1C</Color>
-      <Color x:Key="ZiwaSuccessSubtleColor">#143524</Color>
-      <Color x:Key="ZiwaWarningSubtleColor">#382C12</Color>
-      <Color x:Key="ZiwaInfoSubtleColor">#172E3D</Color>
+      <!-- Warm Charcoal Dark Surfaces (anchored on #454545) -->
+      <Color x:Key="ZiwaCanvasBackgroundColor">#1B1A19</Color>
+      <Color x:Key="ZiwaSurfaceColor">#2E2D2C</Color>
+      <Color x:Key="ZiwaCardColor">#363534</Color>
+      <Color x:Key="ZiwaElevatedCardColor">#454545</Color>
+      <Color x:Key="ZiwaSubtleFillColor">#3B3A39</Color>
+      <Color x:Key="ZiwaHoverFillColor">#454545</Color>
+      <Color x:Key="ZiwaPressedFillColor">#52504E</Color>
+      <Color x:Key="ZiwaRulerBackgroundColor">#252423</Color>
+      <Color x:Key="ZiwaScrimColor">#8C0F0E0D</Color>
+      <Color x:Key="ZiwaPrimarySubtleColor">#422818</Color>
+      <Color x:Key="ZiwaPrimarySubtleHoverColor">#52311D</Color>
+      <Color x:Key="ZiwaPrimarySubtlePressedColor">#613A22</Color>
+      <Color x:Key="ZiwaPrimaryBorderColor">#A6521E</Color>
+      <Color x:Key="ZiwaPrimaryHoverColor">#FF7826</Color>
+      <Color x:Key="ZiwaPrimaryPressedColor">#E05400</Color>
+      <Color x:Key="ZiwaDestructiveSubtleColor">#462422</Color>
+      <Color x:Key="ZiwaSuccessSubtleColor">#1E3520</Color>
+      <Color x:Key="ZiwaWarningSubtleColor">#452E18</Color>
+      <Color x:Key="ZiwaInfoSubtleColor">#3D2D20</Color>
       <Color x:Key="ZiwaQrSurfaceColor">#FFFFFF</Color>
 
-      <!-- Apple HIG Dark Typography -->
-      <Color x:Key="ZiwaPrimaryTextColor">#EFF5F3</Color>
-      <Color x:Key="ZiwaSecondaryTextColor">#A7B5B1</Color>
-      <Color x:Key="ZiwaOnPrimaryActionColor">#FFFFFF</Color>
+      <!-- Warm Ivory Dark Typography -->
+      <Color x:Key="ZiwaPrimaryTextColor">#FFF7EE</Color>
+      <Color x:Key="ZiwaSecondaryTextColor">#C9BEB2</Color>
+      <Color x:Key="ZiwaOnPrimaryActionColor">#140B05</Color>
 
-      <!-- Apple HIG Dark Hairlines -->
-      <Color x:Key="ZiwaHairlineBorderColor">#2D3835</Color>
-      <Color x:Key="ZiwaControlBorderColor">#3D4A46</Color>
-      <Color x:Key="ZiwaFocusStrokeColor">#5EEAD4</Color>
+      <!-- Warm Charcoal Dark Hairlines -->
+      <Color x:Key="ZiwaHairlineBorderColor">#3D3C3B</Color>
+      <Color x:Key="ZiwaControlBorderColor">#545250</Color>
+      <Color x:Key="ZiwaFocusStrokeColor">#FFA559</Color>
 
-      <!-- Apple HIG Dark Semantic Colors (WCAG >= 4.5:1) -->
-      <Color x:Key="ZiwaPrimaryActionColor">#0E8277</Color>
-      <Color x:Key="ZiwaDestructiveActionColor">#F87171</Color>
-      <Color x:Key="ZiwaSuccessColor">#4ADE80</Color>
-      <Color x:Key="ZiwaWarningColor">#F5B942</Color>
-      <Color x:Key="ZiwaInfoColor">#6CB6F5</Color>
+      <!-- Semantic Colors (Dark, WCAG >= 4.5:1) -->
+      <Color x:Key="ZiwaPrimaryActionColor">#FF6000</Color>
+      <Color x:Key="ZiwaDestructiveActionColor">#FF8A80</Color>
+      <Color x:Key="ZiwaSuccessColor">#6CCB5F</Color>
+      <Color x:Key="ZiwaWarningColor">#FFA559</Color>
+      <Color x:Key="ZiwaInfoColor">#FFE6C7</Color>
 
       <!-- Fluent Slider Accent Overrides (Dark) -->
       <SolidColorBrush x:Key="SliderTrackValueFill" Color="{StaticResource ZiwaPrimaryActionColor}" />
@@ -222,8 +280,8 @@
       <SolidColorBrush x:Key="ZiwaPrimarySubtlePressedBrush" Color="{StaticResource ZiwaPrimarySubtlePressedColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryBorderBrush" Color="{StaticResource ZiwaPrimaryBorderColor}" />
       <LinearGradientBrush x:Key="ZiwaBrandGradientBrush" StartPoint="0%,0%" EndPoint="100%,100%">
-        <GradientStop Color="#2EC4B4" Offset="0" />
-        <GradientStop Color="#0E7A70" Offset="1" />
+        <GradientStop Color="#FF6000" Offset="0" />
+        <GradientStop Color="#FFA559" Offset="1" />
       </LinearGradientBrush>
       <SolidColorBrush x:Key="ZiwaPrimaryHoverBrush" Color="{StaticResource ZiwaPrimaryHoverColor}" />
       <SolidColorBrush x:Key="ZiwaPrimaryPressedBrush" Color="{StaticResource ZiwaPrimaryPressedColor}" />
@@ -246,6 +304,64 @@
       <SolidColorBrush x:Key="ZiwaSuccessBrush" Color="{StaticResource ZiwaSuccessColor}" />
       <SolidColorBrush x:Key="ZiwaWarningBrush" Color="{StaticResource ZiwaWarningColor}" />
       <SolidColorBrush x:Key="ZiwaInfoBrush" Color="{StaticResource ZiwaInfoColor}" />
+
+      <!-- Fluent 2 Elevation Borders & Layer Materials (Dark) -->
+      <LinearGradientBrush x:Key="ZiwaControlElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#22FFE6C7" Offset="0" />
+        <GradientStop Color="#12FFFFFF" Offset="0.12" />
+        <GradientStop Color="#12FFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaAccentElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#44FFE6C7" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.14" />
+        <GradientStop Color="#38000000" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaTextControlElevationBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#14FFFFFF" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.90" />
+        <GradientStop Color="#8CFFE6C7" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaStageBackgroundBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#262524" Offset="0" />
+        <GradientStop Color="#292827" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassSurfaceBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#2E2D2C" Offset="0" />
+        <GradientStop Color="#2B2A29" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassElevatedBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FA3B3A39" Offset="0" />
+        <GradientStop Color="#F5343332" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassDialogBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#FC323130" Offset="0" />
+        <GradientStop Color="#FA2C2B2A" Offset="1" />
+      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#252423" />
+      <LinearGradientBrush x:Key="ZiwaGlassHeaderTintBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#1EFFE6C7" Offset="0" />
+        <GradientStop Color="#06FFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#24FFE6C7" Offset="0" />
+        <GradientStop Color="#14FFFFFF" Offset="0.16" />
+        <GradientStop Color="#10FFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassSubtleBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#18FFFFFF" Offset="0" />
+        <GradientStop Color="#0EFFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassActiveBorderBrush" StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#AAFFA559" Offset="0" />
+        <GradientStop Color="#44FF6000" Offset="1" />
+      </LinearGradientBrush>
+      <LinearGradientBrush x:Key="ZiwaGlassTopSheenBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#30FFE6C7" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+      </LinearGradientBrush>
+      <BoxShadows x:Key="ZiwaIslandShadow">0 4 14 0 #42000000, 0 1 2 0 #26000000</BoxShadows>
+      <BoxShadows x:Key="ZiwaFloatingGlassShadow">0 10 26 0 #58000000, 0 2 6 0 #30000000</BoxShadows>
+      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 20 44 0 #6C000000, 0 4 10 0 #36000000</BoxShadows>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

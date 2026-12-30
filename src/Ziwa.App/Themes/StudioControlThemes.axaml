@@ -14,23 +14,23 @@
                   Background="{DynamicResource ZiwaScrimBrush}"
                   IsVisible="{TemplateBinding UseScrim}" />
           <Border x:Name="PART_DialogCard"
-                  Width="{TemplateBinding DialogWidth}"
+                  MaxWidth="{TemplateBinding DialogWidth}"
                   Height="{TemplateBinding DialogHeight}"
                   MaxHeight="{TemplateBinding DialogMaxHeight}"
-                  HorizontalAlignment="{TemplateBinding DialogHorizontalAlignment}"
+                  HorizontalAlignment="Stretch"
                   VerticalAlignment="{TemplateBinding DialogVerticalAlignment}"
                   Margin="24"
-                  Background="{DynamicResource ZiwaCardBrush}"
-                  BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                  Background="{DynamicResource ZiwaGlassDialogBrush}"
+                  BorderBrush="{DynamicResource ZiwaGlassBorderBrush}"
                   BorderThickness="{StaticResource HairlineBorderThickness}"
                   CornerRadius="{StaticResource DialogCornerRadius}"
-                  BoxShadow="{StaticResource ZiwaSheetShadow}"
+                  BoxShadow="{DynamicResource ZiwaSheetGlassShadow}"
                   ClipToBounds="True">
             <Grid RowDefinitions="Auto,*,Auto">
               <!-- Unified Header -->
               <Border Grid.Row="0"
-                      Background="{DynamicResource ZiwaCardBrush}"
-                      BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                      Background="{DynamicResource ZiwaGlassHeaderTintBrush}"
+                      BorderBrush="{DynamicResource ZiwaGlassSubtleBorderBrush}"
                       BorderThickness="0,0,0,1"
                       Padding="20,14">
                 <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
@@ -78,13 +78,19 @@
               <!-- Optional Pinned Footer -->
               <Border x:Name="PART_Footer"
                       Grid.Row="2"
-                      Background="{DynamicResource ZiwaSurfaceBrush}"
-                      BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                      Background="{DynamicResource ZiwaGlassWellBrush}"
+                      BorderBrush="{DynamicResource ZiwaGlassSubtleBorderBrush}"
                       BorderThickness="0,1,0,0"
                       Padding="20,12"
                       IsVisible="{TemplateBinding FooterContent, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <ContentPresenter Content="{TemplateBinding FooterContent}" />
               </Border>
+              <!-- Specular top edge sheen -->
+              <Border Grid.Row="0"
+                      Height="1"
+                      VerticalAlignment="Top"
+                      Background="{DynamicResource ZiwaGlassTopSheenBrush}"
+                      IsHitTestVisible="False" />
             </Grid>
           </Border>
         </Panel>
@@ -101,8 +107,8 @@
     <Setter Property="Template">
       <ControlTemplate TargetType="controls:StudioCard">
         <Border x:Name="PART_Root"
-                Background="{DynamicResource ZiwaSurfaceBrush}"
-                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                Background="{DynamicResource ZiwaGlassWellBrush}"
+                BorderBrush="{DynamicResource ZiwaGlassSubtleBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 CornerRadius="{StaticResource OverlayCornerRadius}"
                 Padding="{StaticResource CardPadding}">
@@ -162,33 +168,42 @@
                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
                      Cursor="SizeWestEast"
                      IsVisible="{TemplateBinding Label, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                     ToolTip.Tip="اسحب أفقياً لتعديل القيمة أو انقر للكتابة" />
+                     ToolTip.Tip="تعديل القيمة" />
           <Border x:Name="PART_InputBox"
                   Background="{DynamicResource ZiwaCardBrush}"
-                  BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
+                  BorderBrush="{DynamicResource ZiwaTextControlElevationBorderBrush}"
                   BorderThickness="{StaticResource HairlineBorderThickness}"
                   CornerRadius="{StaticResource ControlCornerRadius}"
                   MinHeight="28"
+                  ClipToBounds="True"
                   FlowDirection="LeftToRight">
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBox x:Name="PART_TextBox"
-                       Grid.Column="0"
-                       MinWidth="0"
-                       Background="{DynamicResource ZiwaTransparentBrush}"
-                       BorderThickness="0"
-                       Padding="7,3"
-                       MinHeight="26"
-                       FontSize="12"
-                       VerticalContentAlignment="Center"
-                       AutomationProperties.Name="{TemplateBinding AccessibleName}" />
-              <TextBlock Grid.Column="1"
-                         Text="{TemplateBinding Unit}"
-                         FontSize="10"
-                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                         VerticalAlignment="Center"
-                         Margin="0,0,7,0"
-                         IsHitTestVisible="False"
-                         IsVisible="{TemplateBinding Unit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Grid>
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBox x:Name="PART_TextBox"
+                         Grid.Column="0"
+                         MinWidth="0"
+                         Background="{DynamicResource ZiwaTransparentBrush}"
+                         BorderThickness="0"
+                         Padding="7,3"
+                         MinHeight="26"
+                         FontSize="12"
+                         VerticalContentAlignment="Center"
+                         AutomationProperties.Name="{TemplateBinding AccessibleName}" />
+                <TextBlock Grid.Column="1"
+                           Text="{TemplateBinding Unit}"
+                           FontSize="10"
+                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                           VerticalAlignment="Center"
+                           Margin="0,0,7,0"
+                           IsHitTestVisible="False"
+                           IsVisible="{TemplateBinding Unit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </Grid>
+              <Border x:Name="PART_FocusBar"
+                      Height="2"
+                      VerticalAlignment="Bottom"
+                      Background="{DynamicResource ZiwaFocusStrokeBrush}"
+                      IsHitTestVisible="False"
+                      Opacity="0" />
             </Grid>
           </Border>
         </StackPanel>
@@ -201,21 +216,25 @@
     <Style Selector="^ /template/ Border#PART_InputBox:focus-within">
       <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     </Style>
+    <Style Selector="^ /template/ Border#PART_InputBox:focus-within Border#PART_FocusBar">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
   </ControlTheme>
 
   <!-- Studio Slider Row with Double-Click Reset -->
   <ControlTheme x:Key="{x:Type controls:StudioSliderRow}" TargetType="controls:StudioSliderRow">
     <Setter Property="Template">
       <ControlTemplate TargetType="controls:StudioSliderRow">
-        <Grid ColumnDefinitions="64,*,48" ColumnSpacing="6">
+        <Grid ColumnDefinitions="74,*,48" ColumnSpacing="6">
           <Border x:Name="PART_ResetArea"
                   Grid.Column="0"
                   Background="{DynamicResource ZiwaTransparentBrush}"
                   Cursor="Hand"
-                  ToolTip.Tip="انقر مرتين لإعادة القيمة الافتراضية">
+                  ToolTip.Tip="إعادة للافتراضي">
             <TextBlock x:Name="PART_LabelText"
                        Text="{TemplateBinding Label}"
                        FontSize="11"
+                       TextTrimming="CharacterEllipsis"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           </Border>

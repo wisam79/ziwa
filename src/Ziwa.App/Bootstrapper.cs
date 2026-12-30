@@ -26,7 +26,8 @@ public static class Bootstrapper
         SupabaseAuthOptions? authOptions = null,
         IBrowserLauncher? browserLauncher = null,
         PhoneBridgeOptions? phoneBridgeOptions = null,
-        AppUpdaterOptions? updaterOptions = null)
+        AppUpdaterOptions? updaterOptions = null,
+        bool useShowcaseDocument = false)
     {
         var services = new ServiceCollection();
         services.AddZiwaCoreServices(
@@ -37,7 +38,8 @@ public static class Bootstrapper
             authOptions,
             browserLauncher,
             phoneBridgeOptions,
-            updaterOptions);
+            updaterOptions,
+            useShowcaseDocument);
         services.AddSingleton<IProjectDialogs>(dialogs ?? new AvaloniaProjectDialogs());
         services.AddSingleton<IUserPreferencesService, JsonUserPreferencesService>();
         services.AddSingleton<ProjectWorkspace>();

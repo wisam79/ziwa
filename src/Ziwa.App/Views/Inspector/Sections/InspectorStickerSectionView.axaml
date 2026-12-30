@@ -25,25 +25,25 @@
         </Grid>
         <Border Classes="toolGroup" HorizontalAlignment="Stretch">
           <UniformGrid Columns="4">
-            <Button x:Name="InspectorEditStickerButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="InspectorEditStickerButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding EditSelectedStickerCommand}"
-                    ToolTip.Tip="تعديل الملصق في مكانه (أو انقر مرتين على الملصق)"
+                    ToolTip.Tip="تعديل الملصق"
                     AutomationProperties.Name="تعديل الملصق في مكانه">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconEdit}" />
             </Button>
-            <Button x:Name="InspectorRandomStickerPaletteButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="InspectorRandomStickerPaletteButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding RandomizeSelectedStickerPaletteCommand}"
                     ToolTip.Tip="توليفة ألوان OKLCH جديدة"
                     AutomationProperties.Name="توليفة ألوان OKLCH">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
             </Button>
-            <Button x:Name="InspectorFillStickerSheetButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="InspectorFillStickerSheetButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding FillPageWithSelectedStickerCommand}"
                     ToolTip.Tip="تعبئة الورقة بالملصق"
                     AutomationProperties.Name="تعبئة الورقة بالملصق">
               <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
             </Button>
-            <Button x:Name="InspectorInvertStickerColorsButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+            <Button x:Name="InspectorInvertStickerColorsButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding InvertSelectedStickerPaletteCommand}"
                     ToolTip.Tip="عكس ألوان الملصق"
                     AutomationProperties.Name="عكس ألوان الملصق">

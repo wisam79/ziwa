@@ -59,8 +59,8 @@ public static class WindowPlacementPersistence
             }
 
             lastNormalPosition = window.Position;
-            lastNormalWidth = NormalizeDimension(window.Width, lastNormalWidth);
-            lastNormalHeight = NormalizeDimension(window.Height, lastNormalHeight);
+            lastNormalWidth = NormalizeDimension(window.ClientSize.Width, NormalizeDimension(window.Bounds.Width, NormalizeDimension(window.Width, lastNormalWidth)));
+            lastNormalHeight = NormalizeDimension(window.ClientSize.Height, NormalizeDimension(window.Bounds.Height, NormalizeDimension(window.Height, lastNormalHeight)));
         }
 
         window.Opened += (_, _) => CaptureNormalBounds();

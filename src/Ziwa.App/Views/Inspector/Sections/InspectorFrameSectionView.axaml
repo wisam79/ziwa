@@ -107,11 +107,11 @@
               <controls:StudioNumberField Grid.Column="0" Label="حشوة" Unit="مم"
                                           Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
                                           Value="{Binding CollageSlotInnerPaddingMm}"
-                                          ToolTip.Tip="حشوة الإطار الداخلي حول الصورة بالمليمتر" AccessibleName="حشوة داخلية" />
+                                          ToolTip.Tip="حشوة داخلية" AccessibleName="حشوة داخلية" />
               <controls:StudioNumberField Grid.Column="2" Label="سفلية" Unit="مم"
                                           Minimum="0" Maximum="40" Increment="0.5" FormatString="0.#"
                                           Value="{Binding CollageSlotBottomMatExtraMm}"
-                                          ToolTip.Tip="حافة إضافية سفلية بأسلوب بولارويد للتعليق" AccessibleName="حافة بولارويد السفلية" />
+                                          ToolTip.Tip="حافة سفلية" AccessibleName="حافة بولارويد السفلية" />
             </Grid>
             <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
               <CheckBox Grid.Column="0" IsChecked="{Binding CollageSlotHasMatColor}"
@@ -126,7 +126,7 @@
                      Text="{Binding CollageSlotCaptionText}"
                      Watermark="تعليق قصير أسفل الصورة…"
                      MaxLength="200"
-                     ToolTip.Tip="تعليق عربي أو إنجليزي يُرسم داخل الخانة"
+                     ToolTip.Tip="تعليق داخل الخانة"
                      AutomationProperties.Name="تعليق الخانة" />
           </StackPanel>
         </Expander>
@@ -164,7 +164,7 @@
             <StackPanel Orientation="Horizontal">
               <Button x:Name="CopySlotStyleButton" Classes="workspaceAction iconOnly"
                       Command="{Binding CopySelectedSlotStyleCommand}"
-                      ToolTip.Tip="نسخ مظهر الخانة (الإطار، الظل، الحشوة، المرشح)" AutomationProperties.Name="نسخ النمط">
+                      ToolTip.Tip="نسخ النمط" AutomationProperties.Name="نسخ النمط">
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCopy}" />
               </Button>
               <Button x:Name="PasteSlotStyleButton" Classes="workspaceAction iconOnly"

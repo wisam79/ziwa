@@ -50,7 +50,8 @@ public static class InfrastructureServiceCollectionExtensions
         SupabaseAuthOptions? authOptions = null,
         IBrowserLauncher? browserLauncher = null,
         PhoneBridgeOptions? phoneBridgeOptions = null,
-        AppUpdaterOptions? updaterOptions = null)
+        AppUpdaterOptions? updaterOptions = null,
+        bool useShowcaseDocument = false)
     {
         ProjectStorageOptions resolvedStorage = storageOptions ?? new ProjectStorageOptions(
             Environment.GetEnvironmentVariable("ZIWA_DATA_DIRECTORY") ?? Path.Combine(
@@ -126,6 +127,11 @@ public static class InfrastructureServiceCollectionExtensions
 
         services.AddSingleton(sp =>
         {
+            if (!useShowcaseDocument)
+            {
+                return new DocumentSession(QuickStartAndBrandService.CreateCleanInitialDocument());
+            }
+
             IAssetRegistrar registrar = sp.GetRequiredService<IAssetRegistrar>();
             byte[] emblemBytes = Ziwa.Rendering.Assets.ProceduralEmblemRenderer.BuildEmblemPngBytes();
             AssetId emblemAssetId = registrar.RegisterAsset(emblemBytes);

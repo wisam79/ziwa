@@ -20,7 +20,7 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
     [AvaloniaFact]
     public void PageAlignmentButtons_FitOneAccessibleIconRowAndAlignTheSelection()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1360, Height = 892 };
         try
@@ -89,7 +89,7 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
     [AvaloniaFact]
     public void InspectorNumericTransformAlignAndTextShapeControls_WorkAndSupportUndo()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -147,7 +147,7 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
     [AvaloniaFact]
     public void InspectorLayersList_SelectsTogglesVisibilityAndLock_AndArabicMaskPresetSyncs()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try

@@ -5,6 +5,7 @@ using Ziwa.Application.Collage;
 using Ziwa.Application.Commands;
 using Ziwa.Application.Interaction;
 using Ziwa.Application.Session;
+using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 
@@ -173,10 +174,12 @@ public sealed partial class MainWindowViewModel
         }
         else if (IsCollageSlotSelected && SelectedCollageSlot is { } slot)
         {
-            SelectionStartXMm = slot.BoundsMm.X;
-            SelectionEndXMm = slot.BoundsMm.Right;
-            SelectionStartYMm = slot.BoundsMm.Y;
-            SelectionEndYMm = slot.BoundsMm.Bottom;
+            RectMm eff = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+            RectMm aabb = HitTestEngine.ComputeRotatedAabb(eff, slot.FrameRotationDeg);
+            SelectionStartXMm = aabb.X;
+            SelectionEndXMm = aabb.Right;
+            SelectionStartYMm = aabb.Y;
+            SelectionEndYMm = aabb.Bottom;
         }
         else
         {

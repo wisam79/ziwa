@@ -104,10 +104,6 @@ public sealed partial class MainWindowViewModel
         }
 
         IsWelcomeOpen = !preferences.HasCompletedWelcome;
-        if (IsWelcomeOpen)
-        {
-            StatusMessage = "مرحباً بك في زِيوا";
-        }
     }
 
     /// <summary>يُستدعى عند فتح مشروع من سطر الأوامر حتى لا تظهر شاشة الترحيب فوقه.</summary>

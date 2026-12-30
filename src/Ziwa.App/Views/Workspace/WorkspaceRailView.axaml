@@ -4,7 +4,7 @@
              x:Class="Ziwa.App.Views.Workspace.WorkspaceRailView"
              x:DataType="vm:MainWindowViewModel"
              Width="{StaticResource RailWidth}">
-  <Border Background="{DynamicResource ZiwaCardBrush}"
+  <Border Background="{DynamicResource ZiwaSurfaceBrush}"
           BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
           BorderThickness="0,0,1,0">
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

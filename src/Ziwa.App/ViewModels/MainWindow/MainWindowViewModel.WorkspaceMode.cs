@@ -20,7 +20,7 @@ public sealed partial class MainWindowViewModel
     public string LayersTabAccessibleName => IsCollageMode ? "خانات الكولاج وطبقات الصفحة" : "طبقات الصفحة";
     public string PageTabHeaderText => IsCollageMode ? "الكولاج" : "صفحة";
     public string PageTabAccessibleName => IsCollageMode ? "إعدادات الكولاج والورقة" : "إعدادات الصفحة";
-    public string EmptySelectionTitleText => IsCollageMode ? "اختر خانة" : "لا يوجد تحديد";
+    public string EmptySelectionTitleText => IsCollageMode ? "اختر خانة" : "لا تحديد";
     public string EmptyInspectorPrimaryActionText => IsCollageMode ? "إعدادات الكولاج" : "إعدادات الورقة";
     public string ImportImageToolTipText => IsCollageMode ? "إدراج صور للكولاج (Ctrl+Shift+I)" : "إدراج صورة (Ctrl+Shift+I)";
     public string StatusBarModeText => IsCollageMode ? CollageSheetSummaryText : $"وضع حر · {ActivePage.Nodes.Length}";

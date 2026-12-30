@@ -48,33 +48,17 @@
       </StackPanel>
     </StackPanel>
 
-    <!-- Empty state: centered in the panel instead of a card stranded at the top of a blank column. -->
-    <Border x:Name="PropertiesEmptyState" Grid.Row="1" Padding="16,8" IsVisible="{Binding !HasAnySelection}">
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9" MaxWidth="200">
-        <Border Width="48" Height="48"
-                CornerRadius="{StaticResource PillCornerRadius}"
-                Background="{DynamicResource ZiwaCardBrush}"
-                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                BorderThickness="{StaticResource HairlineBorderThickness}"
-                HorizontalAlignment="Center">
-          <Grid>
-            <PathIcon Data="{StaticResource IconCollage}" Width="22" Height="22"
-                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
-                      IsVisible="{Binding IsCollageMode}"
-                      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
-            <PathIcon Data="{StaticResource IconCursor}" Width="22" Height="22"
-                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                      IsVisible="{Binding IsFreeformMode}"
-                      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
-          </Grid>
-        </Border>
-        <TextBlock Text="{Binding EmptySelectionTitleText}" FontSize="12.5" FontWeight="SemiBold"
+    <!-- Quiet desktop empty state when nothing is selected. -->
+    <Border x:Name="PropertiesEmptyState" Grid.Row="1" Padding="16,12" IsVisible="{Binding !HasAnySelection}">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" MaxWidth="180">
+        <TextBlock Text="{Binding EmptySelectionTitleText}" FontSize="12"
+                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
                    HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
-        <Button x:Name="ShowInspectorPageButton" Classes="studioTinted" Margin="0,2,0,0"
+        <Button x:Name="ShowInspectorPageButton" Classes="studioSubtle" Margin="0,2,0,0"
                 HorizontalAlignment="Center" Command="{Binding ShowInspectorPageCommand}"
                 ToolTip.Tip="{Binding EmptyInspectorPrimaryActionText}"
                 AutomationProperties.Name="فتح إعدادات الورقة" Content="{Binding EmptyInspectorPrimaryActionText}" />
-        <Button x:Name="EmptyStateImportButton" Classes="studioSubtle"
+        <Button x:Name="EmptyStateImportButton" Classes="workspaceAction subtleAction"
                 HorizontalAlignment="Center" Command="{Binding ImportImageCommand}"
                 ToolTip.Tip="{Binding ImportImageToolTipText}"
                 AutomationProperties.Name="إدراج صورة" Content="إدراج صورة" />
@@ -106,7 +90,7 @@
             </Grid>
           </Border>
 
-          <Border Classes="statusPill"
+          <Border Classes="statusPill dpiReadout"
                   Classes.warning="{Binding IsSelectedPhotoLowDpi}"
                   HorizontalAlignment="Right"
                   Padding="8,3"
@@ -116,8 +100,7 @@
                        FontSize="11"
                        FlowDirection="LeftToRight"
                        TextTrimming="CharacterEllipsis"
-                       ToolTip.Tip="{Binding SelectedPhotoResolutionAndDpiText}"
-                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                       ToolTip.Tip="{Binding SelectedPhotoResolutionAndDpiText}" />
           </Border>
 
           <TabControl x:Name="PropertiesTabs" AutomationProperties.Name="أقسام خصائص العنصر">
@@ -141,7 +124,7 @@
             <TabItem x:Name="SlotCellTab" Header="الخلية" AutomationProperties.Name="بنية الخلية" IsVisible="{Binding IsCollageSlotSelected}">
               <sections:InspectorSlotCellSectionView />
             </TabItem>
-            <TabItem x:Name="SlotFillTab" Header="الملء" AutomationProperties.Name="ملء صورة الخانة" IsVisible="{Binding IsCollageSlotSelected}">
+            <TabItem x:Name="SlotFillTab" Header="الملء" AutomationProperties.Name="ملء صورة الخانة" IsVisible="{Binding IsCollageSlotWithImageSelected}">
               <sections:InspectorSlotFillSectionView />
             </TabItem>
             <TabItem x:Name="FiltersTab" Header="المرشحات" AutomationProperties.Name="مرشحات الصورة وقناعها" IsVisible="{Binding IsPhotoToolsVisible}">

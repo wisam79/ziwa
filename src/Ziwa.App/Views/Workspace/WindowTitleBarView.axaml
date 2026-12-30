@@ -3,21 +3,21 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.WindowTitleBarView"
              x:DataType="vm:MainWindowViewModel"
-             Height="32">
+             Height="34">
   <Border x:Name="TitleBarDragRegion"
-          Background="{DynamicResource ZiwaCardBrush}"
-          Padding="14,0"
+          Background="{DynamicResource ZiwaTransparentBrush}"
+          Padding="12,2,12,0"
           PointerPressed="OnTitleBarPointerPressed"
           DoubleTapped="OnTitleBarDoubleTapped">
     <Grid ColumnDefinitions="Auto,*,Auto">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsHitTestVisible="False">
-        <Border Width="20"
-                Height="20"
+        <Border Width="22"
+                Height="22"
                 CornerRadius="{StaticResource ControlCornerRadius}"
                 Background="{DynamicResource ZiwaBrandGradientBrush}">
           <PathIcon Data="{StaticResource IconZiwaMark}"
-                    Width="12"
-                    Height="12"
+                    Width="13"
+                    Height="13"
                     Foreground="{DynamicResource ZiwaOnPrimaryActionBrush}"
                     IsHitTestVisible="False" />
         </Border>
@@ -43,22 +43,24 @@
             <Button x:Name="FreeformModeSwitchButton"
                     Classes="workspaceAction modeSegment"
                     Classes.active="{Binding IsFreeformMode}"
+                    IsEnabled="{Binding IsProjectEditable}"
                     Command="{Binding SwitchToFreeformModeCommand}"
                     ToolTip.Tip="الوضع الحر — تصميم وطبقات"
                     AutomationProperties.Name="وضع التصميم الحر">
               <StackPanel Classes="workspaceActionLabel" Spacing="4">
-                <PathIcon Data="{StaticResource IconShape}" Width="12" Height="12" IsHitTestVisible="False" />
+                <PathIcon Data="{StaticResource IconShape}" Width="13" Height="13" IsHitTestVisible="False" />
                 <TextBlock Text="وضع حر" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <Button x:Name="CollageModeSwitchButton"
                     Classes="workspaceAction modeSegment"
                     Classes.active="{Binding IsCollageMode}"
+                    IsEnabled="{Binding IsProjectEditable}"
                     Command="{Binding SwitchToCollageModeCommand}"
                     ToolTip.Tip="وضع الكولاج — شبكات وخانات صور"
                     AutomationProperties.Name="وضع الكولاج">
               <StackPanel Classes="workspaceActionLabel" Spacing="4">
-                <PathIcon Data="{StaticResource IconCollage}" Width="12" Height="12" IsHitTestVisible="False" />
+                <PathIcon Data="{StaticResource IconCollage}" Width="13" Height="13" IsHitTestVisible="False" />
                 <TextBlock Text="كولاج" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -73,7 +75,7 @@
                 Click="OnMinimizeClick"
                 ToolTip.Tip="تصغير النافذة"
                 AutomationProperties.Name="تصغير النافذة">
-          <PathIcon Data="{DynamicResource IconWindowMinimize}" Width="12" Height="12" IsHitTestVisible="False" />
+          <PathIcon Data="{DynamicResource IconWindowMinimize}" Width="11" Height="11" IsHitTestVisible="False" />
         </Button>
         <Button x:Name="MaximizeWindowButton"
                 Classes="workspaceAction iconOnly"

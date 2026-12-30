@@ -11,8 +11,8 @@
                               CloseToolTip="إغلاق محرر القناع دون اعتماد التغييرات (Esc)"
                               CloseAccessibleName="إغلاق محرر القناع"
                               DialogWidth="860"
-                              DialogHeight="670"
-                              DialogMaxHeight="720"
+                              DialogMaxHeight="680"
+                              DialogVerticalAlignment="Stretch"
                               ScrollableBody="False">
     <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
       <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
@@ -42,13 +42,13 @@
                     Command="{Binding UndoMaskStrokeCommand}" IsEnabled="{Binding CanUndoMaskStroke}"
                     ToolTip.Tip="تراجع عن آخر ضربة فرشاة"
                     AutomationProperties.Name="تراجع عن ضربة الفرشاة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUndo}" />
+              <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconUndo}" />
             </Button>
             <Button x:Name="MaskStrokeRedoButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RedoMaskStrokeCommand}" IsEnabled="{Binding CanRedoMaskStroke}"
                     ToolTip.Tip="إعادة ضربة الفرشاة"
                     AutomationProperties.Name="إعادة ضربة الفرشاة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRedo}" />
+              <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconRedo}" />
             </Button>
           </StackPanel>
         </Border>
@@ -147,7 +147,7 @@
                   Classes="studioPrimary"
                   Command="{Binding ApplyMaskEditorCommand}"
                   Content="تطبيق"
-                  ToolTip.Tip="اعتماد القناع المعدّل وحفظ الأصل للاستعادة"
+                  ToolTip.Tip="اعتماد القناع"
                   AutomationProperties.Name="اعتماد القناع المعدل" />
         </StackPanel>
       </Grid>

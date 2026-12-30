@@ -307,7 +307,7 @@ public sealed partial class MainWindowViewModel
                                 token),
                             token);
 
-                        StatusMessage = $"تم التصدير ذرياً: {result.PixelWidth}×{result.PixelHeight} px @ {result.Dpi:0} DPI";
+                        StatusMessage = $"تم التصدير: {result.PixelWidth}×{result.PixelHeight} px @ {result.Dpi:0} DPI";
                         ShowToast("التصدير السريع", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
                     },
                     ct);

@@ -53,7 +53,7 @@ public static class PreflightChecker
                     SlotId: null,
                     Severity: PreflightSeverity.Info,
                     Kind: PreflightIssueKind.EmptyCollageSlots,
-                    MessageAr: $"توجد {emptySlotCount} خانة كولاج فارغة في هذه الصفحة؛ ستُطبع فارغة كما هي."));
+                    MessageAr: $"{emptySlotCount} خانات فارغة"));
             }
 
             int pendingCount = collage.PendingAssets.IsDefaultOrEmpty
@@ -67,7 +67,7 @@ public static class PreflightChecker
                     SlotId: null,
                     Severity: PreflightSeverity.Warning,
                     Kind: PreflightIssueKind.CollagePendingNotDistributed,
-                    MessageAr: $"توجد {pendingCount} صورة في قائمة انتظار الكولاج لم تُوزع بعد ولن تُطبع. وزّعها على الخانات أو الصفحات."));
+                    MessageAr: $"{pendingCount} صور معلّقة"));
             }
         }
 
@@ -176,7 +176,7 @@ public static class PreflightChecker
                 {
                     issues.Add(new PreflightIssue(
                         pageIndex, text.Id, null, PreflightSeverity.Warning, PreflightIssueKind.TextFrameOverflow,
-                        $"النص «{text.Name}» يتجاوز إطاره ولن يُطبع بالكامل. كبّر الإطار أو قلّل حجم الخط."));
+                        $"فائض نص: {text.Name}"));
                 }
 
                 double distMm = ComputeDistanceToTrim(
@@ -194,7 +194,7 @@ public static class PreflightChecker
                         SlotId: null,
                         Severity: PreflightSeverity.Warning,
                         Kind: PreflightIssueKind.TextNearTrimLine,
-                        MessageAr: $"النص قريب جداً من خط القص ({distMm:F1} مم، الحد الآمن الموصى به {safeDistMm:F1} مم).",
+                        MessageAr: $"قرب القص: {distMm:F1} مم",
                         DistanceToTrimMm: distMm));
                 }
 
@@ -270,11 +270,7 @@ public static class PreflightChecker
         if (effDpi < MinimumRecommendedPrintDpi)
         {
             static string Ltr(string value) => $"\u200E{value}\u200E";
-            string targetHint = double.IsFinite(targetExportDpi) && targetExportDpi > 0.0
-                ? $" · هدف التصدير {Ltr($"{targetExportDpi:F0} DPI")}"
-                : string.Empty;
             string effDpiText = Ltr($"{effDpi:F0} DPI");
-            string minDpiText = Ltr($"{MinimumRecommendedPrintDpi:F0} DPI");
 
             issues.Add(new PreflightIssue(
                 PageIndex: pageIndex,
@@ -282,7 +278,7 @@ public static class PreflightChecker
                 SlotId: slot.Id,
                 Severity: PreflightSeverity.Warning,
                 Kind: PreflightIssueKind.LowEffectiveImageDpi,
-                MessageAr: $"دقة الصورة الفعّالة منخفضة ({effDpiText})، والحد الأدنى الموصى به للطباعة هو {minDpiText}{targetHint}.",
+                MessageAr: $"دقة منخفضة: {effDpiText}",
                 EffectiveDpi: effDpi));
         }
     }
@@ -344,15 +340,8 @@ public static class PreflightChecker
 
         if (effDpi < MinimumRecommendedPrintDpi)
         {
-            // LRM isolates keep numbers, × and the trailing period in LTR order inside the Arabic paragraph.
             static string Ltr(string value) => $"\u200E{value}\u200E";
-
-            string targetHint = double.IsFinite(targetExportDpi) && targetExportDpi > 0.0
-                ? $" · هدف التصدير {Ltr($"{targetExportDpi:F0} DPI")}"
-                : string.Empty;
-
             string effDpiText = Ltr($"{effDpi:F0} DPI");
-            string minDpiText = Ltr($"{MinimumRecommendedPrintDpi:F0} DPI");
 
             issues.Add(new PreflightIssue(
                 PageIndex: pageIndex,
@@ -360,7 +349,7 @@ public static class PreflightChecker
                 SlotId: slotId,
                 Severity: PreflightSeverity.Warning,
                 Kind: PreflightIssueKind.LowEffectiveImageDpi,
-                MessageAr: $"دقة الصورة الفعّالة منخفضة ({effDpiText})، والحد الأدنى الموصى به للطباعة هو {minDpiText}{targetHint}.",
+                MessageAr: $"دقة منخفضة: {effDpiText}",
                 EffectiveDpi: effDpi));
         }
     }

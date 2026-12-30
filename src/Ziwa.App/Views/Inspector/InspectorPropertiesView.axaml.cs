@@ -20,6 +20,7 @@ public partial class InspectorPropertiesView : UserControl
         nameof(MainWindowViewModel.IsSvgSelected),
         nameof(MainWindowViewModel.IsStickerSelected),
         nameof(MainWindowViewModel.IsCollageSlotSelected),
+        nameof(MainWindowViewModel.IsCollageSlotWithImageSelected),
         nameof(MainWindowViewModel.IsPhotoToolsVisible),
         nameof(MainWindowViewModel.IsPhotoAiTargetVisible),
         nameof(MainWindowViewModel.IsShapeSelected),

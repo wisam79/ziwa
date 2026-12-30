@@ -177,7 +177,7 @@ public sealed class LayerSearchHeadlessTests
         DirectoryInfo root = Directory.CreateTempSubdirectory("ziwa-layer-search-");
         try
         {
-            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName));
+            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName), useShowcaseDocument: true);
             var vm = services.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
             try

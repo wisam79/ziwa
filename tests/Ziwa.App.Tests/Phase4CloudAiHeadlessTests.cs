@@ -47,7 +47,7 @@ public sealed class Phase4CloudAiHeadlessTests
 
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
                 storageOptions: new ProjectStorageOptions(tempRoot),
-                cloudAiOptions: cloudOptions);
+                cloudAiOptions: cloudOptions, useShowcaseDocument: true);
 
             ICloudAuthSessionStore authStore = sp.GetRequiredService<ICloudAuthSessionStore>();
             authStore.SetSession(new CloudAuthSessionSnapshot("jwt-ui-test", "user-ui", "pro@ziwa.app", "pro"));

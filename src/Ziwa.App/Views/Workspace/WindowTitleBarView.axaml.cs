@@ -18,6 +18,8 @@ public partial class WindowTitleBarView : UserControl
         DetachedFromVisualTree += OnDetachedFromVisualTree;
     }
 
+    internal void SetModalOverlayActive(bool isActive) => WorkspaceModeSwitcher.IsEnabled = !isActive;
+
     private Window? HostWindow => TopLevel.GetTopLevel(this) as Window;
 
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)

@@ -97,6 +97,7 @@ public sealed partial class SkiaViewportHost : Control
     private long _lastFittedGeneration = -1;
     private DocumentSession? _attachedSession;
     private DragMode _dragMode;
+    private MouseButton _dragMouseButton;
     private Point _lastPointerDip;
     private double? _lastReportedPointerXMm;
     private double? _lastReportedPointerYMm;
@@ -297,9 +298,12 @@ public sealed partial class SkiaViewportHost : Control
         if (Session?.SelectedCollageSlotId is { } sid &&
             page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == sid) is { } slot)
         {
+            RectMm slotAabb = HitTestEngine.ComputeRotatedAabb(
+                CollageSlotMath.ComputeEffectiveBoundsMm(slot),
+                slot.FrameRotationDeg);
             SetCurrentValue(
                 ViewportProperty,
-                ViewportTransform.FitRectMm(Bounds.Width, Bounds.Height, slot.BoundsMm, paddingDip: 48.0, dpiScale: dpiScale));
+                ViewportTransform.FitRectMm(Bounds.Width, Bounds.Height, slotAabb, paddingDip: 48.0, dpiScale: dpiScale));
             return true;
         }
 
@@ -335,6 +339,7 @@ public sealed partial class SkiaViewportHost : Control
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        _isSpacePressed = false;
         AttachSession(null);
     }
 

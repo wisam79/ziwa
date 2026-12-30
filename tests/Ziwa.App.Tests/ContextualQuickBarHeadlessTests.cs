@@ -29,7 +29,7 @@ public sealed class ContextualQuickBarHeadlessTests
         DirectoryInfo root = Directory.CreateTempSubdirectory("ziwa-quickbar-");
         try
         {
-            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName));
+            using ServiceProvider services = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root.FullName), useShowcaseDocument: true);
             var vm = services.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
             try
@@ -168,7 +168,7 @@ public sealed class ContextualQuickBarHeadlessTests
     [InlineData(1360, 860, true)]
     public void MultiSelection_ShowsScopeAndClearsWithoutEditing(int width, int height, bool dark)
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow
         {

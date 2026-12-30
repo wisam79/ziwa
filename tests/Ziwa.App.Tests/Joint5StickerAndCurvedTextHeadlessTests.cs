@@ -19,7 +19,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
     [AvaloniaFact]
     public async Task StickerStudioLivePreviewTemplateSwitchCustomPrimaryAndOvalStamp_WorkEndToEnd()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -75,7 +75,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
     [AvaloniaFact]
     public void TextEffectEdits_PreserveOtherFieldsAndUndoByPropertyAndNode()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         ZiwaDocument seed = sp.GetRequiredService<DocumentSession>().CommittedDocument;
         var outline = new StrokeSpec(new ColorRgba(50, 60, 70, 80), 0.345);
         var effects = new TextEffectSpec(outline, new ColorRgba(12, 23, 34, 100), 4.7, 8.6,
@@ -133,7 +133,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
     [AvaloniaFact]
     public async Task CurvedTextControlsTypographyPresetsBoldSpacingAndEffects_WorkWithUndo()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try
@@ -190,7 +190,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
     [AvaloniaFact]
     public async Task StickerStudioUpgradedWorkflow_CategoriesHarmonyPresetsBrandKitFontSizeAndSheetFill_WorkEndToEnd()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm };
         try

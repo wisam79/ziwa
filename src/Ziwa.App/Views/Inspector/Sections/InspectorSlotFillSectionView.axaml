@@ -49,32 +49,32 @@
                                     AutomationProperties.Name="شفافية صورة الخانة" />
           <Border Classes="toolGroup" HorizontalAlignment="Stretch" Margin="0,6,0,0">
             <UniformGrid Columns="6">
-              <Button x:Name="SlotRotateCcwButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotRotateCcwButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding RotateSelectedSlotCcwCommand}"
                       ToolTip.Tip="تدوير 90° عكس عقارب الساعة" AutomationProperties.Name="تدوير عكسي">
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCcw}" />
               </Button>
-              <Button x:Name="SlotRotateCwButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotRotateCwButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding RotateSelectedSlotCommand}"
                       ToolTip.Tip="تدوير 90° باتجاه عقارب الساعة" AutomationProperties.Name="تدوير">
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
               </Button>
-              <Button x:Name="SlotFlipHButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotFlipHButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding FlipSelectedSlotCommand}"
                       ToolTip.Tip="قلب أفقي" AutomationProperties.Name="قلب الخانة أفقياً">
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFlipHorizontal}" />
               </Button>
-              <Button x:Name="SlotSwapPrevButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotSwapPrevButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding SwapSelectedSlotPreviousCommand}"
                       ToolTip.Tip="تبديل مع الخانة السابقة" AutomationProperties.Name="تبديل مع السابقة">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPageEarlier}" />
+                <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageEarlier}" />
               </Button>
-              <Button x:Name="SlotSwapNextButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotSwapNextButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding SwapSelectedSlotNextCommand}"
                       ToolTip.Tip="تبديل مع الخانة التالية" AutomationProperties.Name="تبديل مع التالية">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPageLater}" />
+                <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageLater}" />
               </Button>
-              <Button x:Name="SlotFillMoreButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+              <Button x:Name="SlotFillMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       ToolTip.Tip="المزيد من أوامر صورة الخانة" AutomationProperties.Name="المزيد من أوامر الملء">
                 <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
                 <Button.Flyout>

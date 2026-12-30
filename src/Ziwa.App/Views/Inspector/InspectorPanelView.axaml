@@ -8,14 +8,14 @@
   <UserControl.Styles>
     <StyleInclude Source="avares://Ziwa.App/Themes/InspectorStyles.axaml" />
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,*" Background="{DynamicResource ZiwaSurfaceBrush}">
+  <Grid RowDefinitions="Auto,*" Background="{DynamicResource ZiwaTransparentBrush}">
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="12,8,10,4">
       <TextBlock Text="المفتش" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center" />
       <Button x:Name="InspectorWarningsButton" Grid.Column="1" Classes="workspaceAction warningPill"
               IsVisible="{Binding HasPreflightWarnings}" Command="{Binding ShowInspectorWarningsCommand}"
               ToolTip.Tip="{Binding PreflightSummaryText}" AutomationProperties.Name="{Binding PreflightSummaryText}">
         <StackPanel Classes="workspaceActionLabel">
-          <PathIcon Width="13" Height="13" IsHitTestVisible="False" Data="{StaticResource IconWarning}" Foreground="{DynamicResource ZiwaWarningBrush}" />
+          <PathIcon Width="13" Height="13" IsHitTestVisible="False" Data="{StaticResource IconWarning}" />
           <TextBlock Text="{Binding PreflightIssues.Count}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
@@ -24,7 +24,7 @@
         <PathIcon Width="12" Height="12" IsHitTestVisible="False" Data="{StaticResource IconWindowClose}" />
       </Button>
     </Grid>
-    <TabControl x:Name="InspectorTabs" Grid.Row="1" Padding="0" Background="{DynamicResource ZiwaSurfaceBrush}"
+    <TabControl x:Name="InspectorTabs" Grid.Row="1" Padding="0" Background="{DynamicResource ZiwaTransparentBrush}"
                 SelectedIndex="{Binding InspectorTabIndex, Mode=TwoWay}" AutomationProperties.Name="أقسام المفتش">
       <TabControl.ItemsPanel>
         <ItemsPanelTemplate><UniformGrid Rows="1" Columns="3" /></ItemsPanelTemplate>

@@ -182,14 +182,11 @@ public sealed partial class MainWindowViewModel
             {
                 if (_assetRegistrar?.TryGetAssetDimensions(slotAsset) is not { WidthPx: > 0, HeightPx: > 0 } slotDims)
                 {
-                    return "أبعاد الصورة: قيد التحديث";
+                    return "—";
                 }
 
                 double effDpi = Ziwa.Domain.Collage.CollageSlotMath.ComputeEffectiveDpi(slotDims, slot);
-                string status = effDpi < Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi
-                    ? "منخفضة للطباعة"
-                    : "مناسبة للطباعة";
-                return $"{slotDims.WidthPx}×{slotDims.HeightPx} px · {effDpi:0} DPI ({status})";
+                return $"{slotDims.WidthPx}×{slotDims.HeightPx} px · {effDpi:0} DPI";
             }
 
             return string.Empty;
@@ -203,14 +200,11 @@ public sealed partial class MainWindowViewModel
     {
         if (_assetRegistrar?.TryGetAssetDimensions(assetId) is not { WidthPx: > 0, HeightPx: > 0 } dims)
         {
-            return "أبعاد الصورة: قيد التحديث";
+            return "—";
         }
 
         double effDpi = ComputeEffectiveDpi(dims, widthMm, heightMm, crop, zoomMultiplier);
-        string status = effDpi < Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi
-            ? "منخفضة للطباعة"
-            : "مناسبة للطباعة";
-        return $"{dims.WidthPx}×{dims.HeightPx} px · {effDpi:0} DPI ({status})";
+        return $"{dims.WidthPx}×{dims.HeightPx} px · {effDpi:0} DPI";
     }
 
     private double? ComputeSelectedPhotoEffectiveDpi()

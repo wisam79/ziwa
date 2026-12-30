@@ -224,7 +224,13 @@ public sealed class CanvasRulerControl : Control
                 if (isMajor && posDip >= 12.0 && posDip <= controlSpanDip - 14.0)
                 {
                     FormattedText ft = GetOrCreateLabel((int)Math.Round(snappedMajor), isOriginOrEnd, originBrush);
-                    context.DrawText(ft, new Point(2.0, posDip + 1.5));
+                    if (posDip + ft.Width + 2.5 <= controlSpanDip - 2.0)
+                    {
+                        using (context.PushTransform(Matrix.CreateRotation(-Math.PI / 2.0) * Matrix.CreateTranslation(1.5, posDip + ft.Width + 2.5)))
+                        {
+                            context.DrawText(ft, default);
+                        }
+                    }
                 }
             }
         }

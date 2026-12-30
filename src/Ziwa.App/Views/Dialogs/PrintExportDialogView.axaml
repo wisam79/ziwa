@@ -43,14 +43,14 @@
 
           <controls:StudioCard x:Name="PrintPreflightBanner"
                                IsVisible="{Binding HasPreflightWarnings}"
-                               AccentKind="Warning">
+                               AccentKind="Subtle">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBlock Grid.Column="0"
                          Text="{Binding PreflightSummaryText}"
                          FontSize="12"
                          FontWeight="SemiBold"
                          VerticalAlignment="Center"
-                         Foreground="{DynamicResource ZiwaWarningBrush}" />
+                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
               <Button x:Name="ReviewPreflightButton"
                       Grid.Column="1"
                       Classes="studioSubtle"
@@ -279,7 +279,7 @@
                         Content="علامات القص" />
               <CheckBox x:Name="PrintIncludeRegistrationMarksCheckBox"
                         IsChecked="{Binding PrintIncludeRegistrationMarks}"
-                        ToolTip.Tip="إظهار علامات التسجيل والمطابقة اللونية"
+                        ToolTip.Tip="علامات التسجيل"
                         AutomationProperties.Name="علامات التسجيل"
                         Content="علامات التسجيل" />
               <CheckBox x:Name="PrintIncludeCutContourCheckBox"
@@ -302,6 +302,7 @@
                 CornerRadius="{StaticResource OverlayCornerRadius}"
                 ClipToBounds="True">
           <controls:SkiaBitmapPreviewControl x:Name="PrintSheetPreviewControl"
+                                             FlowDirection="LeftToRight"
                                              PreviewBitmap="{Binding PrintSheetPreviewBitmap}"
                                              PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}" />
         </Border>
@@ -334,7 +335,7 @@
                       IsEnabled="{Binding CanMovePageEarlier}"
                       ToolTip.Tip="الصفحة السابقة"
                       AutomationProperties.Name="الصفحة السابقة">
-                <PathIcon Data="{StaticResource IconPageEarlier}" Width="12" Height="12" IsHitTestVisible="False" />
+                <PathIcon Classes="rtlMirror" Data="{StaticResource IconPageEarlier}" Width="12" Height="12" IsHitTestVisible="False" />
               </Button>
               <TextBlock x:Name="PrintPreviewPageIndicator"
                          Grid.Column="1"
@@ -350,7 +351,7 @@
                       IsEnabled="{Binding CanMovePageLater}"
                       ToolTip.Tip="الصفحة التالية"
                       AutomationProperties.Name="الصفحة التالية">
-                <PathIcon Data="{StaticResource IconPageLater}" Width="12" Height="12" IsHitTestVisible="False" />
+                <PathIcon Classes="rtlMirror" Data="{StaticResource IconPageLater}" Width="12" Height="12" IsHitTestVisible="False" />
               </Button>
             </Grid>
           </Grid>
@@ -363,11 +364,11 @@
                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             <TextBlock x:Name="HardwareMarginClipWarningText"
                        IsVisible="{Binding HasHardwareMarginClipWarning}"
-                       Text="تنبيه: التصميم خارج منطقة الطباعة"
+                       Text="خارج حدود الطباعة"
                        FontSize="11.5"
-                       FontWeight="SemiBold"
+                       FontWeight="Medium"
                        TextWrapping="Wrap"
-                       Foreground="{DynamicResource ZiwaWarningBrush}" />
+                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         </StackPanel>
       </Grid>
     </Grid>

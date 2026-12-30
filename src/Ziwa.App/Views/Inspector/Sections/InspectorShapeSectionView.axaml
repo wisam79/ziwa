@@ -37,7 +37,7 @@
                                     Label="الزوايا" Unit="مم"
                                     Minimum="0" Maximum="100" Increment="0.5" FormatString="0.#"
                                     Value="{Binding SelectedShapeCornerRadiusMm}"
-                                    ToolTip.Tip="استدارة زوايا المستطيل (أو اسحب نقطة الزاوية مباشرة على الكانفاس)"
+                                    ToolTip.Tip="استدارة الزوايا"
                                     AccessibleName="استدارة زوايا المستطيل" />
       </StackPanel>
     </controls:StudioCard>

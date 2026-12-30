@@ -181,7 +181,7 @@
                         Command="{Binding InvertStickerPaletteCommand}"
                         ToolTip.Tip="عكس الأساسي والخلفية"
                         AutomationProperties.Name="عكس ألوان الملصق">
-                  <PathIcon Data="{StaticResource IconMoon}" Width="14" Height="14" IsHitTestVisible="False" />
+                  <PathIcon Data="{StaticResource IconInvert}" Width="15" Height="15" IsHitTestVisible="False" />
                 </Button>
               </Grid>
 
@@ -226,6 +226,7 @@
                 CornerRadius="{StaticResource OverlayCornerRadius}"
                 ClipToBounds="True">
           <controls:SkiaBitmapPreviewControl x:Name="StickerStudioPreviewControl"
+                                             FlowDirection="LeftToRight"
                                              PreviewBitmap="{Binding StickerPreviewBitmap}"
                                              PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}" />
         </Border>

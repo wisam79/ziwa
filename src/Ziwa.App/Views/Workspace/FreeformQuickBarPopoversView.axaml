@@ -47,7 +47,7 @@
               <Button Grid.Column="2" Classes="workspaceAction iconOnly"
                       Command="{Binding DecreaseTextFontSizeCommand}"
                       ToolTip.Tip="تصغير الخط" AutomationProperties.Name="تصغير الخط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMinus}" />
+                <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
               </Button>
               <Button Grid.Column="3" Classes="workspaceAction iconOnly"
                       Command="{Binding IncreaseTextFontSizeCommand}"
@@ -65,17 +65,17 @@
                               ToolTip.Tip="خط مائل" AutomationProperties.Name="خط مائل">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
                 </ToggleButton>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextRightCommand}"
                         ToolTip.Tip="محاذاة لليمين" AutomationProperties.Name="محاذاة يمين">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextCenterCommand}"
                         ToolTip.Tip="توسيط" AutomationProperties.Name="توسيط النص">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
                 </Button>
-                <Button Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch"
+                <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextLeftCommand}"
                         ToolTip.Tip="محاذاة لليسار" AutomationProperties.Name="محاذاة يسار">
                   <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />

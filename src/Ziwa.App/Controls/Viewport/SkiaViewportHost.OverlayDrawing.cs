@@ -1,7 +1,9 @@
 using SkiaSharp;
 using Ziwa.Application.Interaction;
+using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
+using Ziwa.Rendering.Geometry;
 using Ziwa.Rendering.Typography;
 
 namespace Ziwa.App.Controls;
@@ -286,13 +288,31 @@ public sealed partial class SkiaViewportHost
                 drop.SlotId is { } sid &&
                 _page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == sid) is { } slot)
             {
-                (double x, double y) = _viewport.PageMmToDip(slot.BoundsMm.X, slot.BoundsMm.Y);
-                var rect = SKRect.Create((float)x, (float)y, (float)(slot.BoundsMm.Width * scale), (float)(slot.BoundsMm.Height * scale));
-                canvas.DrawRect(rect, fillPaint);
-                canvas.DrawRect(rect, strokePaint);
+                RectMm effMm = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
+                (double x, double y) = _viewport.PageMmToDip(effMm.X, effMm.Y);
+                var rect = SKRect.Create((float)x, (float)y, (float)(effMm.Width * scale), (float)(effMm.Height * scale));
+                using SKPath slotPath = MaskPathBuilder.BuildSlotMaskPath(slot, rect, slot.CornerRadiusMm * scale);
+                int save = canvas.Save();
+                try
+                {
+                    if (Math.Abs(slot.FrameRotationDeg) > 0.0001)
+                    {
+                        canvas.RotateDegrees((float)slot.FrameRotationDeg, rect.MidX, rect.MidY);
+                    }
+
+                    canvas.DrawPath(slotPath, fillPaint);
+                    canvas.DrawPath(slotPath, strokePaint);
+                }
+                finally
+                {
+                    canvas.RestoreToCount(save);
+                }
+
                 if (!string.IsNullOrWhiteSpace(drop.HintAr))
                 {
-                    DrawHudBadge(canvas, drop.HintAr, rect.MidX, rect.Bottom + 8f);
+                    RectMm aabb = HitTestEngine.ComputeRotatedAabb(effMm, slot.FrameRotationDeg);
+                    (double hcx, double hBottom) = _viewport.PageMmToDip(aabb.CenterX, aabb.Bottom);
+                    DrawHudBadge(canvas, drop.HintAr, (float)hcx, (float)hBottom + 8f);
                 }
 
                 return;

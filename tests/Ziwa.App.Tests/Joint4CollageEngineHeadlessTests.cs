@@ -34,7 +34,7 @@ public sealed partial class Joint4CollageEngineHeadlessTests
         try
         {
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
-                storageOptions: new ProjectStorageOptions(tempRoot));
+                storageOptions: new ProjectStorageOptions(tempRoot), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm };
             try
@@ -97,7 +97,7 @@ public sealed partial class Joint4CollageEngineHeadlessTests
         try
         {
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
-                storageOptions: new ProjectStorageOptions(tempRoot));
+                storageOptions: new ProjectStorageOptions(tempRoot), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm };
             try
@@ -184,7 +184,7 @@ public sealed partial class Joint4CollageEngineHeadlessTests
         try
         {
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
-                storageOptions: new ProjectStorageOptions(tempRoot));
+                storageOptions: new ProjectStorageOptions(tempRoot), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var assets = sp.GetRequiredService<AssetStore>();
             var window = new MainWindow
@@ -314,7 +314,7 @@ public sealed partial class Joint4CollageEngineHeadlessTests
         try
         {
             using ServiceProvider sp = Bootstrapper.BuildServiceProvider(
-                storageOptions: new ProjectStorageOptions(tempRoot));
+                storageOptions: new ProjectStorageOptions(tempRoot), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
 
             await vm.StartIdPhotoSheetCommand.ExecuteAsync(null);

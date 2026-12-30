@@ -228,6 +228,31 @@ public static class QuickStartAndBrandService
             DateTimeOffset.UtcNow);
     }
 
+    /// <summary>مستند A4 فارغ ونظيف لبدء التشغيل الافتراضي دون عناصر تجريبية.</summary>
+    public static ZiwaDocument CreateCleanInitialDocument()
+    {
+        PaperPreset paper = PaperPresets.A4;
+        var page = new PageModel(
+            PageId.New(),
+            "صفحة 1",
+            paper.WidthMm,
+            paper.HeightMm,
+            0.0,
+            paper.DefaultSafeMarginMm,
+            new SolidBackground(ColorRgba.White),
+            []);
+
+        return new ZiwaDocument(
+            DocumentId.New(),
+            1,
+            "مشروع جديد",
+            EditorWorkflow.Freeform,
+            [page],
+            0,
+            new PrintTicketSpec(300.0),
+            DateTimeOffset.UtcNow);
+    }
+
     private static ZiwaDocument CreateBlankFreeformA4Doc()
     {
         PaperPreset paper = PaperPresets.A4;

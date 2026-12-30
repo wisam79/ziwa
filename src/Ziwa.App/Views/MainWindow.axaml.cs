@@ -42,6 +42,7 @@ public partial class MainWindow : Window
             .Where(view => view.Content is StudioDialogShell).ToArray();
         Opened += (_, _) =>
         {
+            Padding = WindowState == WindowState.Maximized ? OffScreenMargin : default;
             foreach (var view in _dialogViews) { view.PropertyChanged += OnDialogViewChanged; }
             UpdateActiveDialog();
         };
@@ -204,7 +205,7 @@ public partial class MainWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty)
+        if (change.Property == WindowStateProperty || change.Property == OffScreenMarginProperty)
         {
             Padding = WindowState == WindowState.Maximized ? OffScreenMargin : default;
         }
@@ -246,6 +247,8 @@ public partial class MainWindow : Window
             _workspaceFocus = null;
             if (!opener.Focus()) { ViewportHost.Focus(); }
         }
+
+        WindowTitleBarRegion.SetModalOverlayActive(top is not null);
     }
 
     private static bool IsInDialog(StudioDialogShell dialog, object? target) => target is Visual visual &&

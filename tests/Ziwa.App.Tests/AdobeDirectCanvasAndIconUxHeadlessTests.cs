@@ -21,7 +21,7 @@ public sealed class AdobeDirectCanvasAndIconUxHeadlessTests
     [AvaloniaFact]
     public void DirectCanvasHandles_LiveCornerRadiusDragAndReset_WorkOnImageAndRectangle()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
         try
@@ -81,7 +81,7 @@ public sealed class AdobeDirectCanvasAndIconUxHeadlessTests
     [AvaloniaFact]
     public void DirectCanvas_CtrlDragDuplicatesFreeformNodeInSingleUndoStep()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
         try
@@ -121,7 +121,7 @@ public sealed class AdobeDirectCanvasAndIconUxHeadlessTests
     [AvaloniaFact]
     public void DirectCanvas_OversetBadgeClickFitsTextAndCurveBendHandleBendsArc()
     {
-        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
         try
@@ -187,7 +187,7 @@ public sealed class AdobeDirectCanvasAndIconUxHeadlessTests
         Directory.CreateDirectory(tempRoot);
         try
         {
-            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(tempRoot));
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(tempRoot), useShowcaseDocument: true);
             MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
             var window = new MainWindow { DataContext = vm, Width = 1280, Height = 820 };
             try

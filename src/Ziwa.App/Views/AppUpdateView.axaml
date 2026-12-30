@@ -67,20 +67,20 @@
                   Command="{Binding DownloadAndVerifyUpdateCommand}"
                   IsVisible="{Binding !HasVerifiedUpdateReadyToInstall}"
                   IsEnabled="{Binding CanDownloadAvailableUpdate}"
-                  ToolTip.Tip="تنزيل التحديث مع إلزامية التحقق من SHA-256"
+                  ToolTip.Tip="تنزيل التحديث"
                   AutomationProperties.Name="تنزيل وتحقق التحديث"
                   Content="تنزيل" />
           <Button x:Name="LaunchVerifiedUpdateButton"
                   Classes="studioPrimary"
                   Command="{Binding LaunchVerifiedUpdateCommand}"
                   IsVisible="{Binding HasVerifiedUpdateReadyToInstall}"
-                  ToolTip.Tip="تشغيل مثبّت التحديث المُتحقَّق من بصمته"
+                  ToolTip.Tip="تشغيل المثبّت"
                   AutomationProperties.Name="تثبيت التحديث"
                   Content="تثبيت" />
           <Button x:Name="ExportSupportLogsDialogButton"
                   Classes="studioSubtle"
                   Command="{Binding ExportSupportLogsCommand}"
-                  ToolTip.Tip="تصدير أرشيف سجلات Serilog المنقّاة من أي توكنات"
+                  ToolTip.Tip="تصدير السجلات"
                   AutomationProperties.Name="تصدير سجلات الدعم الفني"
                   Content="سجلات الدعم" />
         </WrapPanel>

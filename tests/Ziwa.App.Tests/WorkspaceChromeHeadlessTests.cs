@@ -156,8 +156,9 @@ public sealed class WorkspaceChromeHeadlessTests
             vm.ClosePrintDialogCommand.Execute(null);
             Layout(window);
 
+            string beforeZoom = vm.ZoomPercentText;
             Click(window, Find<Button>(toolbar, "ZoomInButton"));
-            Assert.NotEqual("100%", vm.ZoomPercentText);
+            Assert.NotEqual(beforeZoom, vm.ZoomPercentText);
             Click(window, Find<Button>(toolbar, "ResetZoomButton"));
             Assert.Equal("100%", vm.ZoomPercentText);
 

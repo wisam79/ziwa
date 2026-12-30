@@ -27,6 +27,7 @@ public sealed partial class SkiaViewportHost
 
         if (point.Properties.IsMiddleButtonPressed)
         {
+            _dragMouseButton = MouseButton.Middle;
             _dragMode = DragMode.ViewportPan;
             SetCursorIfChanged(SizeAllCursor);
             e.Pointer.Capture(this);
@@ -36,6 +37,7 @@ public sealed partial class SkiaViewportHost
 
         if (point.Properties.IsRightButtonPressed)
         {
+            _dragMouseButton = MouseButton.Right;
             _isPendingRightPan = true;
             _rightPressOriginDip = point.Position;
             e.Pointer.Capture(this);
@@ -47,6 +49,8 @@ public sealed partial class SkiaViewportHost
         {
             return;
         }
+
+        _dragMouseButton = MouseButton.Left;
 
         if (_isSpacePressed)
         {
@@ -116,13 +120,7 @@ public sealed partial class SkiaViewportHost
         SelectionBoundsInfo selInfo = HitTestEngine.ComputeSelectionBounds(page, Session.SelectedNodeIds);
         if (selInfo.HasSelection)
         {
-            TransformHandleKind handle = HitTestEngine.HitTestHandles(
-                selInfo.BoundsMm,
-                selInfo.RotationDeg,
-                xMm,
-                yMm,
-                handleToleranceMm,
-                rotateOffsetMm);
+            TransformHandleKind handle = HitTestEngine.HitTestHandles(selInfo.BoundsMm, selInfo.RotationDeg, xMm, yMm, handleToleranceMm, rotateOffsetMm);
 
             if (handle == TransformHandleKind.Rotate)
             {
@@ -327,12 +325,14 @@ public sealed partial class SkiaViewportHost
         if (_isPendingRightPan)
         {
             _isPendingRightPan = false;
+            _dragMouseButton = MouseButton.None;
             changed = true;
         }
 
         if (_dragMode != DragMode.None)
         {
             _dragMode = DragMode.None;
+            _dragMouseButton = MouseButton.None;
             _activeHandle = TransformHandleKind.None;
             _cropDragImgW = 0;
             _cropDragImgH = 0;
@@ -386,7 +386,13 @@ public sealed partial class SkiaViewportHost
 
         if (_isPendingRightPan)
         {
+            if (e.InitialPressMouseButton != MouseButton.Right)
+            {
+                return;
+            }
+
             _isPendingRightPan = false;
+            _dragMouseButton = MouseButton.None;
             e.Pointer.Capture(null);
             ContextMenu?.Open(this);
             e.Handled = true;
@@ -398,8 +404,14 @@ public sealed partial class SkiaViewportHost
             return;
         }
 
+        if (_dragMouseButton != MouseButton.None && e.InitialPressMouseButton != _dragMouseButton)
+        {
+            return;
+        }
+
         DragMode finishedMode = _dragMode;
         _dragMode = DragMode.None;
+        _dragMouseButton = MouseButton.None;
         _activeHandle = TransformHandleKind.None;
         _dragSelectedSet = null;
         _activeSnapGuides = [];
@@ -426,15 +438,11 @@ public sealed partial class SkiaViewportHost
                 if (_isSlotCopyDrag &&
                     Session.EffectiveDocument.ActivePage.CollageLayout?.Slots.FirstOrDefault(s => s.Id == _sourceSlotId) is { AssignedAssetId: { IsEmpty: false } } srcSlot)
                 {
-                    Session.ApplyCommand(
-                        "نسخ صورة الخانة",
-                        doc => CollageOperations.CopySlotToSlot(doc, srcSlot, targetSlot.Id));
+                    Session.ApplyCommand("نسخ صورة الخانة", doc => CollageOperations.CopySlotToSlot(doc, srcSlot, targetSlot.Id));
                 }
                 else
                 {
-                    Session.ApplyCommand(
-                        "تبديل خانتي الكولاج",
-                        doc => CollageOperations.SwapSlots(doc, _sourceSlotId, targetSlot.Id));
+                    Session.ApplyCommand("تبديل خانتي الكولاج", doc => CollageOperations.SwapSlots(doc, _sourceSlotId, targetSlot.Id));
                 }
 
                 Session.SelectCollageSlot(targetSlot.Id);
@@ -477,12 +485,7 @@ public sealed partial class SkiaViewportHost
         e.Pointer.Capture(null);
         Point endDip = e.GetPosition(this);
         (double endXMm, double endYMm) = Viewport.DipToPageMm(endDip.X, endDip.Y);
-        UpdateHoverAndCursor(
-            endDip,
-            endXMm,
-            endYMm,
-            e.KeyModifiers.HasFlag(KeyModifiers.Alt),
-            e.KeyModifiers.HasFlag(KeyModifiers.Shift));
+        UpdateHoverAndCursor(endDip, endXMm, endYMm, e.KeyModifiers.HasFlag(KeyModifiers.Alt), e.KeyModifiers.HasFlag(KeyModifiers.Shift));
         e.Handled = true;
     }
 }

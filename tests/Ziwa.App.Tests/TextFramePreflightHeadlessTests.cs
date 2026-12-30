@@ -18,7 +18,7 @@ public sealed class TextFramePreflightHeadlessTests
     [InlineData(true)]
     public void OverflowWarning_SelectsItsFrameAndClearsWhenTextFits(bool grouped)
     {
-        using ServiceProvider services = Bootstrapper.BuildServiceProvider();
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
         var vm = services.GetRequiredService<MainWindowViewModel>();
         var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
         try

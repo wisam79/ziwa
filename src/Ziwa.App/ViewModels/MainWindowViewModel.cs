@@ -195,7 +195,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public bool CanMovePageEarlier => Document.ActivePageIndex > 0;
     public bool CanMovePageLater => Document.ActivePageIndex < Document.Pages.Length - 1;
     public bool HasPreflightWarnings => PreflightIssues.Count > 0;
-    public string PreflightSummaryText => $"تنبيهات ما قبل الطباعة ({PreflightIssues.Count})";
+    public string PreflightSummaryText => $"فحص الطباعة ({PreflightIssues.Count})";
 
     public bool CanUndo => _session.CanUndo;
     public bool CanRedo => _session.CanRedo;
@@ -244,7 +244,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
             return SelectedNodes.Count switch
             {
-                0 => "لا يوجد تحديد",
+                0 => "لا تحديد",
                 1 => SelectedNodes[0].Name,
                 _ => $"{SelectedNodes.Count} عناصر محددة",
             };

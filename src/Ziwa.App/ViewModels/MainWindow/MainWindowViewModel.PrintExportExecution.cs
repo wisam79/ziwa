@@ -238,7 +238,7 @@ public sealed partial class MainWindowViewModel
                         cancellationToken: token),
                     token);
 
-                StatusMessage = $"تم تصدير Vector PDF ذرياً ({result.ByteLength} بايت): {result.FilePath}";
+                StatusMessage = $"تم تصدير PDF ({result.ByteLength} بايت)";
                 ShowToast("تصدير PDF", StatusMessage, NotificationType.Success);
             },
             ct);
@@ -290,7 +290,7 @@ public sealed partial class MainWindowViewModel
                         cancellationToken: token),
                     token);
 
-                StatusMessage = $"تم تصدير CMYK TIFF ذرياً ({result.PixelWidth}×{result.PixelHeight} px): {result.FilePath}";
+                StatusMessage = $"تم تصدير CMYK TIFF ({result.PixelWidth}×{result.PixelHeight} px)";
                 ShowToast("تصدير CMYK TIFF", StatusMessage, NotificationType.Success);
             },
             ct);
@@ -383,8 +383,8 @@ public sealed partial class MainWindowViewModel
                 {
                     ExportArtifactResult first = results[0];
                     StatusMessage = results.Count == 1
-                        ? $"تم تصدير {ext.ToUpperInvariant()} ذرياً ({first.PixelWidth}×{first.PixelHeight} px @ {first.Dpi:0} DPI)"
-                        : $"تم تصدير {results.Count} صفحات بصيغة {ext.ToUpperInvariant()} @ {first.Dpi:0} DPI";
+                        ? $"تم تصدير {ext.ToUpperInvariant()} ({first.PixelWidth}×{first.PixelHeight} px @ {first.Dpi:0} DPI)"
+                        : $"تم تصدير {results.Count} صفحات ({ext.ToUpperInvariant()} @ {first.Dpi:0} DPI)";
                     ShowToast("التصدير النقطي", StatusMessage, NotificationType.Success);
                 }
             },

@@ -22,7 +22,20 @@ public sealed class DesktopProjectLifetime
         _window = window;
         _viewModel = viewModel;
         _desktop = desktop;
-        window.Opened += async (_, _) =>
+        window.Opened += (_, _) => _ = InitializeOnOpenedAsync(viewModel, startupProjectPath);
+        window.Closing += OnClosing;
+        desktop.ShutdownRequested += (_, args) =>
+        {
+            if (_approved) { return; }
+            args.Cancel = true;
+            _shutdownRequested = true;
+            _ = RequestCloseAsync();
+        };
+    }
+
+    private static async Task InitializeOnOpenedAsync(MainWindowViewModel viewModel, string? startupProjectPath)
+    {
+        try
         {
             await viewModel.InitializeProjectsAsync();
             if (!string.IsNullOrWhiteSpace(startupProjectPath))
@@ -33,15 +46,12 @@ public sealed class DesktopProjectLifetime
             }
 
             await viewModel.InitializeStartupExperienceAsync();
-        };
-        window.Closing += OnClosing;
-        desktop.ShutdownRequested += (_, args) =>
+        }
+        catch (Exception ex)
         {
-            if (_approved) { return; }
-            args.Cancel = true;
-            _shutdownRequested = true;
-            _ = RequestCloseAsync();
-        };
+            AppCrashBoundary.Current?.Report(ex, "WindowOpened");
+            viewModel.StatusMessage = "تعذر تحميل المشاريع";
+        }
     }
 
     private void OnClosing(object? sender, WindowClosingEventArgs args)
