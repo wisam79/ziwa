@@ -1,5 +1,5 @@
-using Avalonia.Controls.Notifications;
 using System.Collections.ObjectModel;
+using Avalonia.Controls.Notifications;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Ziwa.Domain.Collage;
