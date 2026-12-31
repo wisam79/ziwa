@@ -7,6 +7,7 @@ namespace Ziwa.Infrastructure.Updates;
 public sealed class AppUpdaterOptions
 {
     public const string DefaultFeedUrl = "https://api.github.com/repos/wisam79/ziwa/releases/latest";
+    public const string DefaultGitHubRepoUrl = "https://github.com/wisam79/ziwa";
     public const string DefaultChecksumsUrl = "https://grido.cloud-ip.cc/api/ziwa-checksums";
 
     public string CurrentVersion { get; init; } = ResolveAssemblyVersion();
@@ -25,6 +26,8 @@ public sealed class AppUpdaterOptions
         return asmVer is not null ? $"{asmVer.Major}.{asmVer.Minor}.{asmVer.Build}" : "1.0.0";
     }
     public string? ReleaseFeedUrl { get; init; }
+    public string? VelopackRepoUrl { get; init; }
+    public bool EnableVelopack { get; init; } = true;
     public string? ChecksumsFallbackUrl { get; init; }
     public long MaxInstallerBytes { get; init; } = AppUpdatePolicy.MaxInstallerBytes;
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromMinutes(3);
@@ -47,6 +50,7 @@ public sealed class AppUpdaterOptions
         return new AppUpdaterOptions
         {
             ReleaseFeedUrl = read("ZIWA_UPDATE_FEED_URL"),
+            VelopackRepoUrl = read("ZIWA_VELOPACK_REPO_URL"),
             ChecksumsFallbackUrl = read("ZIWA_UPDATE_CHECKSUMS_URL"),
         };
     }

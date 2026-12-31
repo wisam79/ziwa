@@ -1,4 +1,5 @@
 using Avalonia.Controls.Notifications;
+using System.Collections.ObjectModel;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Ziwa.Domain.Collage;
@@ -83,7 +84,7 @@ public sealed partial class MainWindowViewModel
         new(GridAlignment9.BottomLeft, "أسفل اليسار"),
     ];
 
-    public IReadOnlyList<string> AvailableFontFamilies { get; } =
+    public ObservableCollection<string> AvailableFontFamilies { get; } =
     [
         "Cairo",
         "Tajawal",

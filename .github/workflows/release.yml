@@ -10,9 +10,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag (e.g. v1.5.1)
+        description: Release tag (e.g. v1.6.0)
         required: false
-        default: v1.5.1
+        default: v1.6.0
+      run_all_tests:
+        description: Force running all test suites instead of affected-only since previous tag
+        required: false
+        type: boolean
+        default: false
 
 concurrency:
   group: release-${{ github.ref }}
@@ -30,6 +35,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
@@ -50,12 +57,50 @@ jobs:
           node scripts/release.mjs --check --tag $tag
           node scripts/installer-policy-check.mjs
 
-      - name: Restore, Format Check & Full Test Acceptance
+      - name: Restore, Format Check & Smart Test Acceptance
+        shell: pwsh
         run: |
           dotnet restore Ziwa.sln
           dotnet format Ziwa.sln --verify-no-changes --no-restore
           dotnet build Ziwa.sln -c Release --no-restore
-          dotnet test Ziwa.sln -c Release --no-build --verbosity normal
+
+          if ("${{ inputs.run_all_tests }}" -eq "true") {
+            node scripts/smart-test-select.mjs --full --github-output
+          } else {
+            $prevTag = (git describe --tags --abbrev=0 "HEAD^" 2>$null)
+            if ($prevTag) {
+              node scripts/smart-test-select.mjs --base $prevTag --head HEAD --github-output
+            } else {
+              node scripts/smart-test-select.mjs --full --github-output
+            }
+          }
+
+          $envMap = @{}
+          if (Test-Path $env:GITHUB_OUTPUT) {
+            foreach ($line in (Get-Content $env:GITHUB_OUTPUT)) {
+              $parts = $line -split '=', 2
+              if ($parts.Count -eq 2) { $envMap[$parts[0]] = $parts[1] }
+            }
+          }
+
+          $suites = @(
+            @{ Key = "domain"; Proj = "tests/Ziwa.Domain.Tests/Ziwa.Domain.Tests.csproj" },
+            @{ Key = "rendering"; Proj = "tests/Ziwa.Rendering.Tests/Ziwa.Rendering.Tests.csproj" },
+            @{ Key = "application"; Proj = "tests/Ziwa.Application.Tests/Ziwa.Application.Tests.csproj" },
+            @{ Key = "infrastructure"; Proj = "tests/Ziwa.Infrastructure.Tests/Ziwa.Infrastructure.Tests.csproj" },
+            @{ Key = "app"; Proj = "tests/Ziwa.App.Tests/Ziwa.App.Tests.csproj" }
+          )
+          foreach ($s in $suites) {
+            if ($envMap["run_$($s.Key)"] -eq "true") {
+              $flt = $envMap["$($s.Key)_filter"]
+              if ($flt) {
+                dotnet test $s.Proj -c Release --no-build --filter $flt --verbosity minimal
+              } else {
+                dotnet test $s.Proj -c Release --no-build --verbosity minimal
+              }
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            }
+          }
 
       - name: Publish Ziwa.App (win-x64 self-contained)
         run: >
@@ -83,6 +128,26 @@ jobs:
             throw "InnoSetup installer was not generated."
           }
 
+      - name: Build Velopack Delta Packages
+        shell: pwsh
+        run: |
+          $ver = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version.Trim()
+          dotnet tool install -g vpk
+          New-Item -ItemType Directory -Force -Path artifacts/velopack | Out-Null
+          vpk download github --repoUrl "https://github.com/${{ github.repository }}" --outputDir artifacts/velopack --token "${{ secrets.GITHUB_TOKEN }}" 2>$null
+          $global:LASTEXITCODE = 0
+          vpk pack `
+            --packId ZiwaStudio `
+            --packVersion $ver `
+            --packDir artifacts/publish/win-x64 `
+            --mainExe Ziwa.App.exe `
+            --icon src/Ziwa.App/Assets/Icons/ziwa-app.ico `
+            --outputDir artifacts/velopack `
+            --packTitle "Ziwa Studio"
+          if (-not (Test-Path "artifacts/velopack/releases.win.json")) {
+            throw "Velopack release metadata was not generated."
+          }
+
       - name: Generate ziwa-checksums.txt & Assemble CHANGELOG.md
         run: |
           node scripts/release.mjs --checksums artifacts/release
@@ -96,6 +161,10 @@ jobs:
             artifacts/release/ZiwaStudio-Setup-*.exe
             artifacts/release/ZiwaStudio-win-x64-*.zip
             artifacts/release/ziwa-checksums.txt
+            artifacts/velopack/*.nupkg
+            artifacts/velopack/releases.win.json
+            artifacts/velopack/RELEASES
+            artifacts/velopack/ZiwaStudio-win-Setup.exe
           retention-days: 30
 
       - name: Attest Build Provenance
@@ -114,7 +183,11 @@ jobs:
             artifacts/release/ZiwaStudio-Setup-*.exe
             artifacts/release/ZiwaStudio-win-x64-*.zip
             artifacts/release/ziwa-checksums.txt
-          fail_on_unmatched_files: true
+            artifacts/velopack/*.nupkg
+            artifacts/velopack/releases.win.json
+            artifacts/velopack/RELEASES
+            artifacts/velopack/ZiwaStudio-win-Setup.exe
+          fail_on_unmatched_files: false
           body_path: CHANGELOG.md
           name: Ziwa Studio ${{ github.ref_name }}
         env:

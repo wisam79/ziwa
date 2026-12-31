@@ -257,38 +257,47 @@
           </controls:StudioCard>
 
           <controls:StudioCard Header="الخيارات">
-            <UniformGrid Columns="2" RowSpacing="6" ColumnSpacing="10">
-              <CheckBox x:Name="PrintAllPagesCheckBox"
-                        IsChecked="{Binding PrintAllPages}"
-                        ToolTip.Tip="كل الصفحات"
-                        AutomationProperties.Name="كل الصفحات"
-                        Content="كل الصفحات" />
-              <CheckBox x:Name="PrintBorderlessCheckBox"
-                        IsChecked="{Binding PrintBorderless}"
-                        ToolTip.Tip="طباعة حتى الحواف"
-                        AutomationProperties.Name="طباعة بلا حواف"
-                        Content="بلا حواف" />
-              <CheckBox x:Name="PrintIncludeBleedCheckBox"
-                        IsChecked="{Binding PrintIncludeBleed}"
-                        ToolTip.Tip="تضمين منطقة النزيف المطبعي"
-                        AutomationProperties.Name="تضمين النزيف"
-                        Content="النزيف" />
-              <CheckBox x:Name="PrintIncludeCropMarksCheckBox"
-                        IsChecked="{Binding PrintIncludeCropMarks}"
-                        ToolTip.Tip="إظهار علامات القص عند الزوايا"
-                        AutomationProperties.Name="علامات القص"
-                        Content="علامات القص" />
-              <CheckBox x:Name="PrintIncludeRegistrationMarksCheckBox"
-                        IsChecked="{Binding PrintIncludeRegistrationMarks}"
-                        ToolTip.Tip="علامات التسجيل"
-                        AutomationProperties.Name="علامات التسجيل"
-                        Content="علامات التسجيل" />
-              <CheckBox x:Name="PrintIncludeCutContourCheckBox"
-                        IsChecked="{Binding PrintIncludeCutContour}"
-                        ToolTip.Tip="تضمين مسار القطع CutContour"
-                        AutomationProperties.Name="مسار القطع"
-                        Content="CutContour" />
-            </UniformGrid>
+            <StackPanel Spacing="8">
+              <UniformGrid Columns="2" RowSpacing="6" ColumnSpacing="10">
+                <CheckBox x:Name="PrintAllPagesCheckBox"
+                          IsChecked="{Binding PrintAllPages}"
+                          ToolTip.Tip="كل الصفحات"
+                          AutomationProperties.Name="كل الصفحات"
+                          Content="كل الصفحات" />
+                <CheckBox x:Name="PrintBorderlessCheckBox"
+                          IsChecked="{Binding PrintBorderless}"
+                          ToolTip.Tip="طباعة حتى الحواف"
+                          AutomationProperties.Name="طباعة بلا حواف"
+                          Content="بلا حواف" />
+                <CheckBox x:Name="PrintIncludeBleedCheckBox"
+                          IsChecked="{Binding PrintIncludeBleed}"
+                          ToolTip.Tip="تضمين منطقة النزيف المطبعي"
+                          AutomationProperties.Name="تضمين النزيف"
+                          Content="النزيف" />
+                <CheckBox x:Name="PrintIncludeCropMarksCheckBox"
+                          IsChecked="{Binding PrintIncludeCropMarks}"
+                          ToolTip.Tip="إظهار علامات القص عند الزوايا"
+                          AutomationProperties.Name="علامات القص"
+                          Content="علامات القص" />
+                <CheckBox x:Name="PrintIncludeRegistrationMarksCheckBox"
+                          IsChecked="{Binding PrintIncludeRegistrationMarks}"
+                          ToolTip.Tip="علامات التسجيل"
+                          AutomationProperties.Name="علامات التسجيل"
+                          Content="علامات التسجيل" />
+                <CheckBox x:Name="PrintIncludeCutContourCheckBox"
+                          IsChecked="{Binding PrintIncludeCutContour}"
+                          ToolTip.Tip="تضمين مسار القطع CutContour"
+                          AutomationProperties.Name="مسار القطع"
+                          Content="CutContour" />
+              </UniformGrid>
+              <controls:StudioNumberField x:Name="PrintCutContourOffsetField"
+                                          IsVisible="{Binding PrintIncludeCutContour}"
+                                          Label="هامش القطع" Unit="مم"
+                                          Minimum="0" Maximum="15" Increment="0.5" FormatString="0.#"
+                                          Value="{Binding PrintCutContourOffsetMm}"
+                                          ToolTip.Tip="إزاحة مسار القطع للخارج بالمليمتر"
+                                          AccessibleName="هامش مسار القطع" />
+            </StackPanel>
           </controls:StudioCard>
         </StackPanel>
       </ScrollViewer>

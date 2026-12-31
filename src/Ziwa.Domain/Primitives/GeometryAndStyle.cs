@@ -115,6 +115,15 @@ public enum ShapeKind
     Wedge,
     Arch,
     Heart,
+    CustomPath,
+}
+
+public enum VectorBooleanOpKind
+{
+    Union = 0,
+    Difference = 1,
+    Intersection = 2,
+    Xor = 3,
 }
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
@@ -176,3 +185,15 @@ public sealed record TextEffectSpec(
 {
     public static TextEffectSpec None { get; } = new();
 }
+
+public sealed record TextStyleRun(
+    int StartIndex,
+    int Length,
+    string? FontFamily = null,
+    double? FontSizePt = null,
+    int? FontWeight = null,
+    ColorRgba? Color = null,
+    bool? IsItalic = null,
+    bool? IsUnderline = null,
+    bool? IsStrikethrough = null,
+    ColorRgba? HighlightColor = null);

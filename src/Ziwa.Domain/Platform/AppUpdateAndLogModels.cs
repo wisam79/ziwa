@@ -34,12 +34,16 @@ public sealed record AppUpdateInfo(
     string ReleaseNotes,
     string DownloadUrl,
     string ExpectedSha256,
-    string SignatureBase64 = "");
+    string SignatureBase64 = "",
+    bool IsDeltaUpdate = false,
+    long? DownloadSizeBytes = null,
+    string EngineName = "HttpsSha256");
 
 public sealed record AppUpdateDownloadResult(
     string VerifiedInstallerPath,
     string ActualSha256,
-    long FileSizeBytes);
+    long FileSizeBytes,
+    bool RequiresAppRestart = false);
 
 public static class AppUpdatePolicy
 {

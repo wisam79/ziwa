@@ -43,7 +43,9 @@ public sealed record FaceDetectionOutcome(
     FaceRectPx? FaceBox,
     int ImageWidthPx,
     int ImageHeightPx,
-    bool UsedExternalModel);
+    bool UsedExternalModel,
+    IcaoComplianceReport? IcaoCompliance = null,
+    string DetectorEngine = "Fallback");
 
 public interface IFaceFramingService
 {

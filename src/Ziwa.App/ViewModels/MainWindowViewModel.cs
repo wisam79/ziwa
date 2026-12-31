@@ -105,7 +105,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IStructuredAppLogger? appLogger = null,
         IAppUpdaterService? appUpdater = null,
         IDropFileFilter? dropFileFilter = null,
-        IUserPreferencesService? preferences = null)
+        IUserPreferencesService? preferences = null,
+        IVectorPathOperationsService? vectorPathService = null)
     {
         _preferences = preferences ?? new InMemoryUserPreferencesService();
         _session = session;
@@ -130,6 +131,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         InitializeScannerIntegration(scannerCoordinator);
         InitializePhoneBridgeIntegration(phoneBridgeCoordinator);
         InitializeDiagnosticsAndUpdateIntegration(appLogger, appUpdater, dropFileFilter);
+        InitializeVectorAndRichTextIntegration(vectorPathService);
         InitializeStickerStudio();
         RefreshPrinters();
         RefreshFromSession();

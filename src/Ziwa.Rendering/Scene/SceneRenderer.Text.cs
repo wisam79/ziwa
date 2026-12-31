@@ -10,9 +10,17 @@ namespace Ziwa.Rendering;
 public sealed partial class SceneRenderer
 {
     /// <summary>Whether the shaped text (not its decorations) exceeds an active straight text frame.</summary>
-    public bool HasTextOverflow(TextNode node) =>
-        node.WrapToFrame && !HasActiveCurve(node) && !string.IsNullOrEmpty(node.Text) &&
-        GetStraightLayout(node).HasOverflow;
+    public bool HasTextOverflow(TextNode node)
+    {
+        if (!node.WrapToFrame || HasActiveCurve(node) || string.IsNullOrEmpty(node.Text))
+        {
+            return false;
+        }
+
+        return node.HasRichStyleRuns
+            ? _richTextRenderer.HasOverflow(node)
+            : GetStraightLayout(node).HasOverflow;
+    }
 
     /// <summary>Measures shaped bounds, overflow status, and wrapped visual lines for straight text nodes.</summary>
     public MeasuredTextMetrics MeasureTextMetrics(TextNode node)
@@ -21,6 +29,11 @@ public sealed partial class SceneRenderer
         if (string.IsNullOrEmpty(node.Text))
         {
             return new MeasuredTextMetrics(0.0, fallbackLineHeight, false, []);
+        }
+
+        if (node.HasRichStyleRuns && !HasActiveCurve(node))
+        {
+            return _richTextRenderer.Measure(node);
         }
 
         StraightTextLayout layout = GetStraightLayout(node);
@@ -56,6 +69,12 @@ public sealed partial class SceneRenderer
         if (HasActiveCurve(textNode))
         {
             _curveRenderer.DrawCurvedText(canvas, textNode, textPaint);
+            return;
+        }
+
+        if (textNode.HasRichStyleRuns)
+        {
+            _richTextRenderer.Draw(canvas, textNode);
             return;
         }
 

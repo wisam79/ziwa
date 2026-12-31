@@ -149,7 +149,8 @@ public sealed class PageExportService : IPageExportService
             includeCropMarks,
             includeRegistrationMarks,
             includeCutContour,
-            cancellationToken);
+            cancellationToken,
+            cutContourOffsetMm: doc.PrintSettings.CutContourOffsetMm);
 
         cancellationToken.ThrowIfCancellationRequested();
         await _atomicWriter.WriteBytesAtomicallyAsync(destinationPath, pdfBytes, cancellationToken).ConfigureAwait(false);

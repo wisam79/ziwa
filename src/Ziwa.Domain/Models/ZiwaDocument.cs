@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using Ziwa.Domain.Collage;
 using Ziwa.Domain.PrePress;
 using Ziwa.Domain.Primitives;
@@ -11,7 +12,8 @@ public sealed record PrintTicketSpec(
     bool IncludeCropMarks = false,
     bool IncludeRegistrationMarks = false,
     bool IncludeCutContour = false,
-    CmykProfileKind CmykProfile = CmykProfileKind.CoatedFogra39);
+    CmykProfileKind CmykProfile = CmykProfileKind.CoatedFogra39,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double CutContourOffsetMm = 0.0);
 
 public sealed record PageModel(
     PageId Id,

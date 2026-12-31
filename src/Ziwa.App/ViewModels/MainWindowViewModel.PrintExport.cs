@@ -54,6 +54,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private bool _printIncludeCropMarks;
     [ObservableProperty] private bool _printIncludeRegistrationMarks;
     [ObservableProperty] private bool _printIncludeCutContour;
+    [ObservableProperty] private double _printCutContourOffsetMm;
     [ObservableProperty] private bool _printAllPages = true;
     [ObservableProperty] private CmykProfileKind _selectedCmykProfile = CmykProfileKind.CoatedFogra39;
     [ObservableProperty] private PrintScaleMode _selectedPrintScaleMode = PrintScaleMode.ActualSize1To1;

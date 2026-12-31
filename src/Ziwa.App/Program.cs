@@ -1,4 +1,5 @@
 using Avalonia;
+using Velopack;
 #if WINDOWS
 using Ziwa.Platform.Windows.Shell;
 using Ziwa.Platform.Windows.SingleInstance;
@@ -11,6 +12,9 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // Fast hook handler for Velopack install/update/uninstall events; no-op for portable/InnoSetup runs.
+        VelopackApp.Build().Run();
+
         App.StartupArgs = args;
 
 #if WINDOWS

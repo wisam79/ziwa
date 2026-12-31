@@ -13,6 +13,9 @@
     <PackageReference Include="Magick.NET-Q8-AnyCPU" />
     <PackageReference Include="QRCoder" />
     <PackageReference Include="ZXing.Net" />
+    <PackageReference Include="Clipper2" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" />
+    <PackageReference Include="Topten.RichTextKit" />
     <PackageReference Include="System.IO.Hashing" />
   </ItemGroup>
 

@@ -45,7 +45,8 @@ public static class TiledRasterRenderer
         bool includeCropMarks,
         bool includeRegistrationMarks,
         bool includeCutContour,
-        RenderQualityMode qualityMode = RenderQualityMode.PrintFullResolution)
+        RenderQualityMode qualityMode = RenderQualityMode.PrintFullResolution,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(renderer);
@@ -92,7 +93,7 @@ public static class TiledRasterRenderer
 
                 if (includeCutContour)
                 {
-                    PrintMarksAndCutContourRenderer.RenderCutContourOverlay(canvas, page);
+                    PrintMarksAndCutContourRenderer.RenderCutContourOverlay(canvas, page, cutContourOffsetMm);
                 }
 
                 if (includeCropMarks || includeRegistrationMarks)

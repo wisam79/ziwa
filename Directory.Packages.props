@@ -22,6 +22,9 @@
     <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
     <PackageVersion Include="QRCoder" Version="1.10.0" />
     <PackageVersion Include="ZXing.Net" Version="0.16.11" />
+    <PackageVersion Include="Clipper2" Version="2.0.0" />
+    <PackageVersion Include="Topten.RichTextKit" Version="0.5.169" />
+    <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="System.IO.Hashing" Version="10.0.15" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.15" />

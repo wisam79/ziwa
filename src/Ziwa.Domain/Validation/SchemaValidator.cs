@@ -152,6 +152,11 @@ public static partial class SchemaValidator
         {
             errors.Add($"PrintSettings.ExportDpi must be finite within [{MinDpi}, {MaxDpi}].");
         }
+
+        if (!IsFiniteNonNegative(settings.CutContourOffsetMm) || settings.CutContourOffsetMm > 15.0)
+        {
+            errors.Add("PrintSettings.CutContourOffsetMm must be finite within [0, 15].");
+        }
     }
 
     private static void ValidateFilters(ImageFilterSpec? filters, string prefix, ImmutableArray<string>.Builder errors)

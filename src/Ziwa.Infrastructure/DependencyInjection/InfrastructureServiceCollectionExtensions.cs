@@ -25,6 +25,7 @@ using Ziwa.Infrastructure.Platform;
 using Ziwa.Infrastructure.Printing;
 using Ziwa.Infrastructure.Scanner;
 using Ziwa.Infrastructure.Updates;
+using Ziwa.Infrastructure.Vector;
 using Ziwa.Rendering;
 using Ziwa.Rendering.Assets;
 using Ziwa.Rendering.Export;
@@ -107,7 +108,9 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddSingleton<CmykTiffExporter>();
         services.AddSingleton<IAtomicFileWriter, AtomicFileWriter>();
         services.AddSingleton<IStructuredAppLogger, SerilogAppLogger>();
-        services.AddSingleton<IAppUpdaterService, SecureAppUpdaterService>();
+        services.AddSingleton<SecureAppUpdaterService>();
+        services.AddSingleton<IAppUpdaterService, VelopackAppUpdaterService>();
+        services.AddSingleton<IVectorPathOperationsService, ClipperVectorPathService>();
         services.AddSingleton<IDropFileFilter, FallbackDropFileFilter>();
         services.AddSingleton<ISingleInstanceCoordinator, FallbackSingleInstanceCoordinator>();
         services.AddSingleton<IFileAssociationService, FallbackFileAssociationService>();

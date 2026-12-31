@@ -91,6 +91,8 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(UpdateReleaseNotesText));
         OnPropertyChanged(nameof(HasUpdateReleaseNotes));
         OnPropertyChanged(nameof(UpdateChecksumPreviewText));
+        OnPropertyChanged(nameof(IsDeltaUpdateAvailable));
+        OnPropertyChanged(nameof(UpdateDeltaBadgeText));
     }
 
     [RelayCommand]

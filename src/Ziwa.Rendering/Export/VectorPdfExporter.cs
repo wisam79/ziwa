@@ -22,7 +22,8 @@ public sealed class VectorPdfExporter
         bool includeCropMarks = false,
         bool includeRegistrationMarks = false,
         bool includeCutContour = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -33,7 +34,8 @@ public sealed class VectorPdfExporter
             includeCropMarks,
             includeRegistrationMarks,
             includeCutContour,
-            cancellationToken);
+            cancellationToken,
+            cutContourOffsetMm);
     }
 
     public byte[] ExportDocumentToPdfBytes(
@@ -43,7 +45,8 @@ public sealed class VectorPdfExporter
         bool includeCropMarks = false,
         bool includeRegistrationMarks = false,
         bool includeCutContour = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(pages);
         if (pages.Count == 0)
@@ -96,7 +99,8 @@ public sealed class VectorPdfExporter
                         includeBleed,
                         includeCropMarks,
                         includeRegistrationMarks,
-                        includeCutContour);
+                        includeCutContour,
+                        cutContourOffsetMm: cutContourOffsetMm);
                 }
                 finally
                 {

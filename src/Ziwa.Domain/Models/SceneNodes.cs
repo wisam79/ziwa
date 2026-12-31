@@ -59,7 +59,8 @@ public sealed record ShapeNode(
     double RotationDeg = 0.0,
     double Opacity = 1.0,
     bool IsVisible = true,
-    bool IsLocked = false) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked);
+    bool IsLocked = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CustomPathData = null) : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked);
 
 public sealed record TextNode(
     NodeId Id,
@@ -84,10 +85,14 @@ public sealed record TextNode(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsItalic = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsUnderline = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsStrikethrough = false,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double ParagraphSpacingPt = 0.0)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double ParagraphSpacingPt = 0.0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<TextStyleRun> StyleRuns = default)
     : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
 {
     public TextEffectSpec EffectiveEffects => Effects ?? TextEffectSpec.None;
+
+    [JsonIgnore]
+    public bool HasRichStyleRuns => !StyleRuns.IsDefaultOrEmpty;
 }
 
 public sealed record SvgNode(

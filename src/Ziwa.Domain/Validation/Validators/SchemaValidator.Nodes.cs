@@ -150,6 +150,23 @@ public static partial class SchemaValidator
             errors.Add($"{prefix} arc angles must be finite.");
         }
 
+        if (shape.Kind == ShapeKind.CustomPath && string.IsNullOrWhiteSpace(shape.CustomPathData))
+        {
+            errors.Add($"{prefix}.CustomPathData cannot be empty for CustomPath shapes.");
+        }
+
+        if (shape.CustomPathData is not null)
+        {
+            if (shape.CustomPathData.Length > 256_000)
+            {
+                errors.Add($"{prefix}.CustomPathData exceeds maximum allowed length (256000).");
+            }
+            else if (!IsAllowedSvgPathData(shape.CustomPathData))
+            {
+                errors.Add($"{prefix}.CustomPathData contains disallowed characters.");
+            }
+        }
+
         ValidateStroke(shape.Stroke, $"{prefix}.Stroke", errors);
         ValidateShadow(shape.Shadow, $"{prefix}.Shadow", errors);
     }
@@ -213,6 +230,40 @@ public static partial class SchemaValidator
 
             ValidateShadow(text.Effects.Shadow, $"{prefix}.Effects.Shadow", errors);
         }
+
+        if (text.HasRichStyleRuns && text.Text is not null)
+        {
+            for (int i = 0; i < text.StyleRuns.Length; i++)
+            {
+                TextStyleRun? run = text.StyleRuns[i];
+                string runPrefix = $"{prefix}.StyleRuns[{i}]";
+                if (run is null)
+                {
+                    errors.Add($"{runPrefix} cannot be null.");
+                    continue;
+                }
+
+                if (run.StartIndex < 0 || run.Length <= 0 || run.StartIndex + run.Length > text.Text.Length)
+                {
+                    errors.Add($"{runPrefix} range [{run.StartIndex}, +{run.Length}] is out of text bounds ({text.Text.Length}).");
+                }
+
+                if (run.FontSizePt is { } rSize && !IsFinitePositive(rSize))
+                {
+                    errors.Add($"{runPrefix}.FontSizePt must be finite and > 0.");
+                }
+
+                if (run.FontWeight is { } rWeight && (rWeight < 100 || rWeight > 1000))
+                {
+                    errors.Add($"{runPrefix}.FontWeight must be within [100, 1000].");
+                }
+
+                if (run.FontFamily is not null && string.IsNullOrWhiteSpace(run.FontFamily))
+                {
+                    errors.Add($"{runPrefix}.FontFamily cannot be whitespace.");
+                }
+            }
+        }
     }
 
     private static void ValidateSvgNode(SvgNode svg, string prefix, ImmutableArray<string>.Builder errors)
@@ -262,5 +313,23 @@ public static partial class SchemaValidator
         {
             ValidateNode(group.Children[i], $"{prefix}.Children[{i}]", errors, depth + 1);
         }
+    }
+
+    private static bool IsAllowedSvgPathData(string pathData)
+    {
+        foreach (char c in pathData)
+        {
+            if (char.IsAsciiDigit(c) || char.IsWhiteSpace(c))
+            {
+                continue;
+            }
+
+            if ("MmLlHhVvCcSsQqTtAaZz.,-+eE".IndexOf(c) < 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

@@ -25,7 +25,8 @@ public static partial class FreeformSceneOperations
             return doc;
         }
 
-        return ReplaceNode(doc, text.Id, text with { Text = newText });
+        var clippedRuns = ClipStyleRunsToLength(text.StyleRuns, newText.Length);
+        return ReplaceNode(doc, text.Id, text with { Text = newText, StyleRuns = clippedRuns });
     }
 
     public static ZiwaDocument UpdateTextNodeStyle(

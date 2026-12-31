@@ -9,7 +9,7 @@
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="ImageFrameAndShadowCard"
                          IsVisible="{Binding IsImageSelected}">
-      <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+      <Grid ColumnDefinitions="*,6,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
         <controls:StudioNumberField x:Name="ImageCornerRadiusField"
                                     Grid.Row="0" Grid.Column="0"
                                     Label="الزوايا" Unit="مم"
@@ -39,6 +39,28 @@
                     ToolTip.Tip="ظل ناعم للصورة"
                     AutomationProperties.Name="ظل ناعم للصورة"
                     Content="ظل" />
+        </Grid>
+        <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" ColumnSpacing="8"
+              IsVisible="{Binding CanCreateDieCutContour}">
+          <controls:StudioNumberField x:Name="DieCutOffsetField"
+                                      Grid.Column="0"
+                                      Label="هامش" Unit="مم"
+                                      Minimum="0.5" Maximum="10" Increment="0.5" FormatString="0.#"
+                                      Value="{Binding DieCutOffsetMm}"
+                                      ToolTip.Tip="هامش حد القص حول الصورة أو الملصق"
+                                      AccessibleName="هامش حد القص" />
+          <Button x:Name="CreateDieCutButton"
+                  Grid.Column="1"
+                  Classes="studioSubtle"
+                  VerticalAlignment="Bottom"
+                  Command="{Binding CreateDieCutStickerContourCommand}"
+                  ToolTip.Tip="توليد خلفية وحد قص Die-Cut حول العنصر"
+                  AutomationProperties.Name="توليد حد قص Die-Cut">
+            <StackPanel Classes="workspaceActionLabel">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Cut" />
+              <TextBlock Text="Die-Cut" />
+            </StackPanel>
+          </Button>
         </Grid>
       </Grid>
     </controls:StudioCard>

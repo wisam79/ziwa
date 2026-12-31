@@ -39,6 +39,30 @@ public sealed partial class MainWindowViewModel
     partial void OnPrintIncludeRegistrationMarksChanged(bool value) => RefreshPrintCalibrationAndPreview();
     partial void OnPrintIncludeCutContourChanged(bool value) => RefreshPrintCalibrationAndPreview();
 
+    partial void OnPrintCutContourOffsetMmChanged(double value)
+    {
+        if (!double.IsFinite(value))
+        {
+            PrintCutContourOffsetMm = 0.0;
+            return;
+        }
+
+        double clamped = Math.Clamp(value, 0.0, 15.0);
+        if (Math.Abs(clamped - value) > 0.001)
+        {
+            PrintCutContourOffsetMm = clamped;
+            return;
+        }
+
+        if (Math.Abs(Document.PrintSettings.CutContourOffsetMm - clamped) > 0.001)
+        {
+            _session.ApplyCommand("تعديل هامش القطع", doc => doc with
+            {
+                PrintSettings = doc.PrintSettings with { CutContourOffsetMm = clamped },
+            });
+        }
+    }
+
     partial void OnSelectedPrintScaleModeChanged(PrintScaleMode value)
     {
         if (!_isSyncingPrintOptions)

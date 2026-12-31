@@ -13,7 +13,10 @@ public static class PrintMarksAndCutContourRenderer
     public const double DefaultMarksMarginMm = PrePressMediaMath.DefaultMarksMarginMm;
     private const double RotationEpsilon = 0.0001;
 
-    public static SKPath BuildSheetCutContourPath(PageModel page)
+    public static SKPath BuildSheetCutContourPath(PageModel page) =>
+        BuildSheetCutContourPath(page, offsetMm: 0.0);
+
+    public static SKPath BuildSheetCutContourPath(PageModel page, double offsetMm)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -51,6 +54,15 @@ public static class PrintMarksAndCutContourRenderer
             {
                 AppendNodeContours(accumulated, node, page, SKMatrix.Identity);
             }
+        }
+
+        if (offsetMm > 0.001 && !accumulated.IsEmpty)
+        {
+            Clipper2Lib.Paths64 rawPaths = ClipperPathBridge.SkPathToPaths64(accumulated);
+            Clipper2Lib.Paths64 inflated = ClipperPathBridge.InflatePathsMm(rawPaths, offsetMm);
+            SKPath expanded = ClipperPathBridge.Paths64ToSkPath(inflated);
+            accumulated.Dispose();
+            return expanded;
         }
 
         return accumulated;
@@ -145,12 +157,15 @@ public static class PrintMarksAndCutContourRenderer
         }
     }
 
-    public static void RenderCutContourOverlay(SKCanvas canvas, PageModel page)
+    public static void RenderCutContourOverlay(SKCanvas canvas, PageModel page) =>
+        RenderCutContourOverlay(canvas, page, offsetMm: 0.0);
+
+    public static void RenderCutContourOverlay(SKCanvas canvas, PageModel page, double offsetMm)
     {
         ArgumentNullException.ThrowIfNull(canvas);
         ArgumentNullException.ThrowIfNull(page);
 
-        using SKPath contour = BuildSheetCutContourPath(page);
+        using SKPath contour = BuildSheetCutContourPath(page, offsetMm);
         if (contour.IsEmpty)
         {
             return;

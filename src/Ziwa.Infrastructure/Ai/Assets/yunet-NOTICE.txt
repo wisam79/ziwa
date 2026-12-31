@@ -1,0 +1,9 @@
+YuNet Face Detection ONNX Model Attribution
+==========================================
+Model: face_detection_yunet_2023mar.onnx
+Upstream: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+Author: Shiqi Yu (OpenCV Zoo contributors)
+License: MIT License (https://opensource.org/licenses/MIT)
+Size: 232589 bytes
+SHA-256: 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
+Notes: Unmodified official ONNX weights used locally via OpenCvSharp.FaceDetectorYN.

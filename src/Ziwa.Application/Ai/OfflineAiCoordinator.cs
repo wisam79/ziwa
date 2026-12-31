@@ -252,6 +252,11 @@ public sealed class OfflineAiCoordinator : IDisposable
                 target.FlipHorizontal,
                 target.FlipVertical);
 
+            IcaoComplianceReport compliance = detection.IcaoCompliance ?? IdPhotoFramingCatalog.EvaluateIcaoCompliance(faceBox);
+            double straightenDeg = target.SlotId is null
+                ? IdPhotoFramingCatalog.ComputeRecommendedStraightenDeg(faceBox)
+                : 0.0;
+
             bool applied;
             if (target.SlotId is { } slotId)
             {
@@ -274,11 +279,19 @@ public sealed class OfflineAiCoordinator : IDisposable
                         doc,
                         target.NodeId!.Value,
                         framingCrop,
+                        straightenDeltaDeg: straightenDeg,
                         targetPageId: ticket.TargetPageId));
             }
 
+            string straightenNote = System.Math.Abs(straightenDeg) >= 0.8
+                ? $" · تسوية {straightenDeg:+0.0;-0.0}°"
+                : string.Empty;
+            string successMsg = compliance.HasLandmarks
+                ? $"تم تأطير الوجه ({compliance.SummaryAr}{straightenNote})"
+                : "تم توسيط الرأس وتأطير الوجه وفق مقاس الهوية";
+
             return applied
-                ? new AiOperationOutcome(true, "تم توسيط الرأس وتأطير الوجه وفق مقاس الهوية")
+                ? new AiOperationOutcome(true, successMsg)
                 : new AiOperationOutcome(false, "تم تجاهل التأطير لأن العنصر أو المشروع تغير");
         }
         catch (OperationCanceledException)

@@ -181,9 +181,42 @@
                   <Binding Path="CanGroup" />
                   <Binding Path="CanUngroup" />
                   <Binding Path="CanMaskImageWithShape" />
+                  <Binding Path="CanPerformShapeBoolean" />
                 </MultiBinding>
               </TabItem.IsVisible>
               <StackPanel Spacing="8">
+                <controls:StudioCard x:Name="PathfinderCard"
+                                     Header="العمليات"
+                                     IsVisible="{Binding CanPerformShapeBoolean}">
+                  <Border Classes="toolGroup" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal">
+                      <Button x:Name="BooleanUnionButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding BooleanUnionShapesCommand}"
+                              ToolTip.Tip="دمج الأشكال (Union)"
+                              AutomationProperties.Name="دمج الأشكال">
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeUnion" />
+                      </Button>
+                      <Button x:Name="BooleanDifferenceButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding BooleanDifferenceShapesCommand}"
+                              ToolTip.Tip="طرح الأشكال (Difference)"
+                              AutomationProperties.Name="طرح الأشكال">
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeSubtract" />
+                      </Button>
+                      <Button x:Name="BooleanIntersectionButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding BooleanIntersectionShapesCommand}"
+                              ToolTip.Tip="تقاطع الأشكال (Intersection)"
+                              AutomationProperties.Name="تقاطع الأشكال">
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeIntersect" />
+                      </Button>
+                      <Button x:Name="BooleanXorButton" Classes="workspaceAction iconOnly"
+                              Command="{Binding BooleanXorShapesCommand}"
+                              ToolTip.Tip="استبعاد التداخل (XOR)"
+                              AutomationProperties.Name="استبعاد التداخل">
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeExclude" />
+                      </Button>
+                    </StackPanel>
+                  </Border>
+                </controls:StudioCard>
                 <controls:StudioCard x:Name="GroupContextCard">
                   <controls:StudioCard.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.Or}">

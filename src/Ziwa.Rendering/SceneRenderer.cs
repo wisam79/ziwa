@@ -18,6 +18,7 @@ public sealed partial class SceneRenderer : IDisposable
     private readonly IRenderAssetProvider _assetProvider;
     private readonly HarfBuzzArabicShaper _shaper;
     private readonly TextOnCurveRenderer _curveRenderer;
+    private readonly RichTextKitRenderer _richTextRenderer;
     private readonly FontRegistry? _ownedFontRegistry;
     private readonly ConditionalWeakTable<TextNode, StraightTextLayout> _textLayouts = new();
     private readonly ConditionalWeakTable<StickerNode, CachedStickerPicture> _stickerPictures = new();
@@ -31,6 +32,7 @@ public sealed partial class SceneRenderer : IDisposable
         _assetProvider = assetProvider;
         _shaper = shaper;
         _curveRenderer = curveRenderer;
+        _richTextRenderer = new RichTextKitRenderer(shaper.FontRegistry);
     }
 
     private SceneRenderer(
@@ -46,6 +48,8 @@ public sealed partial class SceneRenderer : IDisposable
         : this(assetProvider, shaper, new FontRegistry())
     {
     }
+
+    public IReadOnlyList<string> GetAvailableFontFamilies() => _shaper.FontRegistry.GetAvailableFontFamilies();
 
     public AssetImageLease AcquirePreviewImage(AssetId assetId) =>
         _assetProvider.AcquireImage(assetId, RenderQualityMode.InteractivePreview);

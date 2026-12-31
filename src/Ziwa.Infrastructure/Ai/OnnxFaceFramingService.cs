@@ -14,12 +14,14 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
     private readonly AssetStore _assetStore;
     private readonly OfflineAiOptions _options;
     private readonly OnnxSessionHost _sessionHost;
+    private readonly YuNetFaceDetector _yuNetDetector;
     private bool _disposed;
 
     public OnnxFaceFramingService(AssetStore assetStore, OfflineAiOptions options)
     {
         _assetStore = assetStore;
         _options = options;
+        _yuNetDetector = new YuNetFaceDetector(() => _options.FaceDetectorModelPath);
         _sessionHost = new OnnxSessionHost(
             () => _options.FaceDetectorModelPath,
             opts => new InferenceSession(EmbeddedOnnxModelBuilder.BuildFaceDetectorModelBytes(), opts));
@@ -52,6 +54,28 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
             using SKBitmap logicalBitmap = ApplySlotOrientation(decoded, quarterTurns, flipHorizontal, flipVertical);
             int fullW = logicalBitmap.Width;
             int fullH = logicalBitmap.Height;
+
+            bool hasCustomNonYuNetModel = !string.IsNullOrWhiteSpace(_options.FaceDetectorModelPath) &&
+                File.Exists(_options.FaceDetectorModelPath) &&
+                !Path.GetFileName(_options.FaceDetectorModelPath).Contains("yunet", StringComparison.OrdinalIgnoreCase);
+
+            if (!hasCustomNonYuNetModel && _yuNetDetector.IsModelAvailable)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                FaceRectPx? yuNetFace = _yuNetDetector.TryDetectPrimaryFace(logicalBitmap);
+                if (yuNetFace is { } detected)
+                {
+                    IcaoComplianceReport report = IdPhotoFramingCatalog.EvaluateIcaoCompliance(detected);
+                    return new FaceDetectionOutcome(
+                        FaceFound: true,
+                        FaceBox: detected,
+                        ImageWidthPx: fullW,
+                        ImageHeightPx: fullH,
+                        UsedExternalModel: false,
+                        IcaoCompliance: report,
+                        DetectorEngine: "YuNet");
+                }
+            }
 
             return _sessionHost.ExecuteWithSession((session, usedExternal) =>
             {
@@ -115,7 +139,9 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
                     FaceBox: faceBox,
                     ImageWidthPx: fullW,
                     ImageHeightPx: fullH,
-                    UsedExternalModel: usedExternal);
+                    UsedExternalModel: usedExternal,
+                    IcaoCompliance: faceBox is { } fb ? IdPhotoFramingCatalog.EvaluateIcaoCompliance(fb) : null,
+                    DetectorEngine: usedExternal ? "CustomONNX" : "EmbeddedONNX");
             });
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -372,6 +398,7 @@ public sealed class OnnxFaceFramingService : IFaceFramingService, IDisposable
         }
 
         _disposed = true;
+        _yuNetDetector.Dispose();
         _sessionHost.Dispose();
     }
 }

@@ -170,6 +170,23 @@ public static partial class MaskPathBuilder
                 AddHeart(path, rect);
                 return path;
 
+            case ShapeKind.CustomPath:
+                if (!string.IsNullOrWhiteSpace(shape.CustomPathData))
+                {
+                    SKPath? parsed = SKPath.ParseSvgPathData(shape.CustomPathData);
+                    if (parsed is not null && !parsed.IsEmpty)
+                    {
+                        parsed.Transform(SKMatrix.CreateScaleTranslation(rect.Width, rect.Height, rect.Left, rect.Top));
+                        path.Dispose();
+                        return parsed;
+                    }
+
+                    parsed?.Dispose();
+                }
+
+                path.AddRect(rect);
+                return path;
+
             default:
                 if (shape.Radii.IsZero)
                 {

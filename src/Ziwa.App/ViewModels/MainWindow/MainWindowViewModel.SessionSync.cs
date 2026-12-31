@@ -137,6 +137,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(CanRestoreOriginalTarget));
         OnPropertyChanged(nameof(IsQuickBarVisible));
         OnPropertyChanged(nameof(CanMaskImageWithShape));
+        NotifyVectorAndRichTextProperties();
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(WorkspaceModeBadgeText));
         OnPropertyChanged(nameof(CollageModeToggleText));

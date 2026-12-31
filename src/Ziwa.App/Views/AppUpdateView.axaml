@@ -18,9 +18,17 @@
           <TextBlock Grid.Column="0" Text="الحالي" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           <TextBlock Grid.Column="1" Text="{Binding UpdateCurrentVersionText}" FlowDirection="LeftToRight" FontWeight="SemiBold" Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
         </Grid>
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Grid.Column="0" Text="الأحدث" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <TextBlock Grid.Column="1" Text="{Binding UpdateLatestVersionText}" FlowDirection="LeftToRight" FontWeight="Bold" Foreground="{DynamicResource ZiwaInfoBrush}" />
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+          <TextBlock Grid.Column="0" Text="الأحدث" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
+          <Border x:Name="UpdateDeltaBadge"
+                  Grid.Column="1"
+                  Classes="statusPill"
+                  IsVisible="{Binding IsDeltaUpdateAvailable}"
+                  Padding="6,2">
+            <TextBlock Text="{Binding UpdateDeltaBadgeText}" FontSize="10.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource ZiwaInfoBrush}" />
+          </Border>
+          <TextBlock Grid.Column="2" Text="{Binding UpdateLatestVersionText}" FlowDirection="LeftToRight" FontWeight="Bold" Foreground="{DynamicResource ZiwaInfoBrush}" VerticalAlignment="Center" />
         </Grid>
         <TextBlock Text="SHA-256" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Border Background="{DynamicResource ZiwaCardBrush}"

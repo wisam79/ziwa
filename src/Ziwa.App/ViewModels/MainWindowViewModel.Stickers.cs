@@ -164,6 +164,7 @@ public sealed partial class MainWindowViewModel
     {
         bool prevSync = _isSyncingStickerStudio;
         _isSyncingStickerStudio = true;
+        EnsureSystemFontsLoaded();
         try
         {
             if (!FilteredStickerTemplates.Contains(template))
