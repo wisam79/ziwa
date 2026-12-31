@@ -138,6 +138,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsQuickBarVisible));
         OnPropertyChanged(nameof(CanMaskImageWithShape));
         NotifyVectorAndRichTextProperties();
+        NotifyContextualUxProperties();
         OnPropertyChanged(nameof(SelectionSummary));
         OnPropertyChanged(nameof(WorkspaceModeBadgeText));
         OnPropertyChanged(nameof(CollageModeToggleText));
@@ -189,15 +190,20 @@ public sealed partial class MainWindowViewModel
         }
 
         string shortcutQuery = exact?.ShortcutGesture ?? q;
-        foreach (CommandDefinition cmd in _commandRegistry.GetAll())
-        {
-            if (cmd != exact && (string.IsNullOrEmpty(q) ||
+        IEnumerable<CommandDefinition> matches = _commandRegistry.GetAll()
+            .Where(cmd => cmd != exact && (string.IsNullOrEmpty(q) ||
                 cmd.TitleAr.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 cmd.Category.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                cmd.ShortcutGesture.Contains(shortcutQuery, StringComparison.OrdinalIgnoreCase)))
-            {
-                FilteredCommands.Add(cmd);
-            }
+                cmd.ShortcutGesture.Contains(shortcutQuery, StringComparison.OrdinalIgnoreCase)));
+
+        if (string.IsNullOrEmpty(q))
+        {
+            matches = matches.OrderBy(GetContextualCommandPriority);
+        }
+
+        foreach (CommandDefinition cmd in matches)
+        {
+            FilteredCommands.Add(cmd);
         }
 
         OnPropertyChanged(nameof(HasNoFilteredCommands));
@@ -255,6 +261,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsQuickBarVisible));
         OnPropertyChanged(nameof(EffectiveInspectorVisible));
         OnPropertyChanged(nameof(CanShowReopenInspectorButton));
+        OnPropertyChanged(nameof(IsEmptyFreeformPageActionBarVisible));
     }
 
     partial void OnCommandSearchQueryChanged(string value) => RefreshFilteredCommands();

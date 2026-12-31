@@ -288,6 +288,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         UpdateSelectionRulerSpan();
         SyncLiveTransformFieldsOnly();
+        OnPropertyChanged(nameof(SelectedElementMetricsText));
         if (IsCropModeActive)
         {
             OnPropertyChanged(nameof(CropZoomPercentText));

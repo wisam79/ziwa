@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="Ziwa.App.Views.Workspace.InlineTextStyleBarView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft"
+             IsVisible="{Binding CanStyleInlineSelection}">
+  <Border Padding="4,3"
+          Background="{DynamicResource ZiwaCardBrush}"
+          BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+          BorderThickness="{StaticResource HairlineBorderThickness}"
+          CornerRadius="{StaticResource ControlCornerRadius}">
+    <StackPanel Orientation="Horizontal" Spacing="2">
+      <ColorPicker x:Name="InlineRunColorPicker"
+                   Color="{Binding RichRunColor}"
+                   ToolTip.Tip="لون المقطع المحدد"
+                   AutomationProperties.Name="لون المقطع المحدد" />
+      <Button x:Name="InlineApplyColorButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="color"
+              ToolTip.Tip="تلوين المقطع المحدد" AutomationProperties.Name="تلوين المقطع المحدد">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="TextColor" IsHitTestVisible="False" />
+      </Button>
+      <Button x:Name="InlineApplyBoldButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="bold"
+              ToolTip.Tip="تعريض المقطع المحدد" AutomationProperties.Name="تعريض المقطع المحدد">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" IsHitTestVisible="False" />
+      </Button>
+      <Button x:Name="InlineApplyItalicButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="italic"
+              ToolTip.Tip="إمالة المقطع المحدد" AutomationProperties.Name="إمالة المقطع المحدد">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" IsHitTestVisible="False" />
+      </Button>
+      <Button x:Name="InlineApplyUnderlineButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="underline"
+              ToolTip.Tip="تسطير المقطع المحدد" AutomationProperties.Name="تسطير المقطع المحدد">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="TextUnderline" IsHitTestVisible="False" />
+      </Button>
+      <Button x:Name="InlineApplyHighlightButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="highlight"
+              ToolTip.Tip="تظليل المقطع المحدد" AutomationProperties.Name="تظليل المقطع المحدد">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="Highlight" IsHitTestVisible="False" />
+      </Button>
+      <Button x:Name="InlineClearRunsButton" Classes="workspaceAction iconOnly"
+              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="clear"
+              IsEnabled="{Binding HasSelectedTextStyleRuns}"
+              ToolTip.Tip="مسح التنسيقات الجزئية" AutomationProperties.Name="مسح التنسيقات الجزئية">
+        <ic:FluentIcon Classes="workspaceIcon" Icon="TextClearFormatting" IsHitTestVisible="False" />
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

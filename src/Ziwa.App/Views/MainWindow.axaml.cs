@@ -38,6 +38,7 @@ public partial class MainWindow : Window
             if (e.Property == SkiaViewportHost.ViewportProperty) { PositionInlineEditor(); }
         };
         InlineTextEditOverlay.AddHandler(KeyDownEvent, OnInlineCanvasTextKeyDown, RoutingStrategies.Tunnel);
+        InlineCanvasTextBox.PropertyChanged += OnInlineCanvasTextBoxPropertyChanged;
         _dialogViews = ((Panel)Content!).Children.OfType<UserControl>()
             .Where(view => view.Content is StudioDialogShell).ToArray();
         Opened += (_, _) =>
@@ -129,6 +130,16 @@ public partial class MainWindow : Window
                 InlineCanvasTextBox.SelectAll();
             }
         });
+    }
+
+    private void OnInlineCanvasTextBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty)
+        {
+            int start = Math.Min(InlineCanvasTextBox.SelectionStart, InlineCanvasTextBox.SelectionEnd);
+            int length = Math.Abs(InlineCanvasTextBox.SelectionEnd - InlineCanvasTextBox.SelectionStart);
+            _subscribedViewModel?.UpdateInlineTextSelection(start, length);
+        }
     }
 
     private void OnInlineEditorSizeChanged(object? sender, SizeChangedEventArgs e) => PositionInlineEditor();
@@ -303,6 +314,14 @@ public partial class MainWindow : Window
         if (e.Source == ViewportHost && ViewportHost.IsFocused && e.Key == Key.T && e.KeyModifiers == KeyModifiers.None)
         {
             vm.ActivateTypeToolCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Source == ViewportHost && ViewportHost.IsFocused && e.KeyModifiers == KeyModifiers.None &&
+            (e.Key == Key.F2 || (e.Key == Key.Enter && (vm.IsTextSelected || vm.IsStickerSelected))) &&
+            vm.TryActivateContextPrimaryEdit())
+        {
             e.Handled = true;
             return;
         }

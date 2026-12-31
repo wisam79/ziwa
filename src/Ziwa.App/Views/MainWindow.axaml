@@ -150,6 +150,19 @@
                 <MenuItem Header="إعادة ضبط الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                 <MenuItem Header="تفريغ (Delete)" Command="{Binding ClearSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
               </MenuItem>
+              <MenuItem Header="عمليات الأشكال" IsVisible="{Binding CanPerformShapeBoolean}">
+                <MenuItem Header="دمج الأشكال (Union)" Command="{Binding BooleanUnionShapesCommand}" />
+                <MenuItem Header="طرح الأشكال (Difference)" Command="{Binding BooleanDifferenceShapesCommand}" />
+                <MenuItem Header="تقاطع الأشكال (Intersection)" Command="{Binding BooleanIntersectionShapesCommand}" />
+                <MenuItem Header="استبعاد التداخل (XOR)" Command="{Binding BooleanXorShapesCommand}" />
+              </MenuItem>
+              <MenuItem Header="ذكاء اصطناعي وقص" IsVisible="{Binding HasPhotoOrDieCutContextAction}">
+                <MenuItem Header="عزل الخلفية محلياً" Command="{Binding RemoveBackgroundCommand}" IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" />
+                <MenuItem Header="تعديل القناع بالفرشاة" Command="{Binding OpenMaskEditorCommand}" IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" />
+                <MenuItem Header="تأطير الوجه محلياً" Command="{Binding AutoFrameFaceCommand}" IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" />
+                <MenuItem Header="توليد حد قص Die-Cut" Command="{Binding CreateDieCutStickerContourCommand}" IsVisible="{Binding CanCreateDieCutContour}" />
+                <MenuItem Header="ترميم سحابي 2×" Command="{Binding EnhancePhotoCloudCommand}" IsVisible="{Binding IsPhotoAiTargetVisible}" IsEnabled="{Binding IsAllAiIdle}" />
+              </MenuItem>
               <MenuItem Header="الترتيب" IsVisible="{Binding HasSelection}">
                 <MenuItem Header="تكرار (Ctrl+D)" Command="{Binding DuplicateSelectionCommand}" IsEnabled="{Binding HasSelection}" />
                 <MenuItem Header="تقديم (Ctrl+])" Command="{Binding BringForwardSelectionCommand}" IsEnabled="{Binding HasSelection}" />
@@ -202,6 +215,7 @@
                        MaxHeight="120"
                        Watermark="نص…"
                        AutomationProperties.Name="محرر النص الموضعي" />
+              <workspace:InlineTextStyleBarView />
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
                 <Button x:Name="InlineTextCancelButton"
                         Classes="studioSubtle"
@@ -371,6 +385,7 @@
                     <MenuItem Header="قلب الخانة أفقياً" Command="{Binding FlipSelectedSlotCommand}" IsVisible="{Binding IsCollageSlotSelected}" />
                     <MenuItem Header="إعادة ضبط الخانة" Command="{Binding ResetSelectedSlotTransformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
                     <MenuItem Header="فك كعنصر حر" Command="{Binding ExtractSelectedSlotToFreeformCommand}" IsVisible="{Binding IsCollageSlotWithImageSelected}" />
+                    <MenuItem Header="توليد حد قص Die-Cut" Command="{Binding CreateDieCutStickerContourCommand}" IsVisible="{Binding CanCreateDieCutContour}" />
                     <MenuItem Header="توليفة جديدة" Command="{Binding RandomizeSelectedStickerPaletteCommand}" IsVisible="{Binding IsStickerSelected}" />
                     <MenuItem Header="تقديم طبقة" Command="{Binding BringForwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تقديم طبقة (Ctrl+])" />
                     <MenuItem Header="تأخير طبقة" Command="{Binding SendBackwardSelectionCommand}" IsVisible="{Binding HasSelection}" ToolTip.Tip="تأخير طبقة (Ctrl+[)" />
@@ -382,6 +397,8 @@
             </StackPanel>
           </Grid>
         </Border>
+
+        <workspace:EmptyCanvasQuickStartView Grid.Row="1" Grid.Column="1" />
 
         <!-- زر عائم لإعادة إظهار لوح المفتش عند طيه -->
         <Button x:Name="ReopenInspectorFloatingButton"

@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="Ziwa.App.Views.Workspace.EmptyCanvasQuickStartView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft"
+             IsVisible="{Binding IsEmptyFreeformPageActionBarVisible}"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Bottom"
+             Margin="14,14,14,16">
+  <Border Padding="6,4"
+          Background="{DynamicResource ZiwaGlassElevatedBrush}"
+          BorderBrush="{DynamicResource ZiwaGlassBorderBrush}"
+          BorderThickness="{StaticResource HairlineBorderThickness}"
+          CornerRadius="{StaticResource OverlayCornerRadius}"
+          BoxShadow="{DynamicResource ZiwaFloatingGlassShadow}">
+    <StackPanel Orientation="Horizontal" Spacing="4">
+      <Button x:Name="EmptyQuickImportImageButton" Classes="quickBarChip"
+              Command="{Binding ImportImageCommand}"
+              ToolTip.Tip="إدراج صورة" AutomationProperties.Name="إدراج صورة">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Image" IsHitTestVisible="False" />
+          <TextBlock Text="صورة" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="EmptyQuickTextButton" Classes="quickBarChip"
+              Command="{Binding ActivateTypeToolCommand}"
+              ToolTip.Tip="إضافة نص (T)" AutomationProperties.Name="إضافة نص">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextT" IsHitTestVisible="False" />
+          <TextBlock Text="نص" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="EmptyQuickStickerButton" Classes="quickBarChip"
+              Command="{Binding OpenStickerStudioCommand}"
+              ToolTip.Tip="استوديو الملصقات" AutomationProperties.Name="استوديو الملصقات">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Sticker" IsHitTestVisible="False" />
+          <TextBlock Text="ملصق" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="EmptyQuickScannerButton" Classes="quickBarChip"
+              Command="{Binding OpenDocumentScannerCommand}"
+              ToolTip.Tip="مسح مستند (Ctrl+Shift+D)" AutomationProperties.Name="مسح مستند">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="ScanObject" IsHitTestVisible="False" />
+          <TextBlock Text="مسح" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="EmptyQuickIdSheetButton" Classes="quickBarChip"
+              Command="{Binding StartIdPhotoSheetCommand}"
+              ToolTip.Tip="شيت صور هوية" AutomationProperties.Name="شيت صور هوية">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="PersonBoard" IsHitTestVisible="False" />
+          <TextBlock Text="هوية" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Border>
+</UserControl>

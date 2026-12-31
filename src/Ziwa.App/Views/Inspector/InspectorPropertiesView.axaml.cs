@@ -27,6 +27,8 @@ public partial class InspectorPropertiesView : UserControl
         nameof(MainWindowViewModel.CanGroup),
         nameof(MainWindowViewModel.CanUngroup),
         nameof(MainWindowViewModel.CanMaskImageWithShape),
+        nameof(MainWindowViewModel.CanPerformShapeBoolean),
+        nameof(MainWindowViewModel.CanCreateDieCutContour),
         nameof(MainWindowViewModel.CanRestoreOriginalTarget),
     };
 
@@ -183,6 +185,7 @@ public partial class InspectorPropertiesView : UserControl
             vm.IsStickerSelected ? "ST" : "",
             vm.IsCollageSlotSelected ? "CS" : "",
             vm.IsShapeSelected ? "SH" : "",
+            vm.CanPerformShapeBoolean ? "PB" : "",
             vm.HasSelection ? "S" : "");
     }
 

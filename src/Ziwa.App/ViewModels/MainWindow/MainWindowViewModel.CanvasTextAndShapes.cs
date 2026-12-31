@@ -16,6 +16,7 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsTypeToolActive));
         OnPropertyChanged(nameof(IsSelectToolActive));
         OnPropertyChanged(nameof(IsQuickBarVisible));
+        OnPropertyChanged(nameof(IsEmptyFreeformPageActionBarVisible));
     }
 
     internal void DisarmTypeTool()
@@ -45,8 +46,11 @@ public sealed partial class MainWindowViewModel
     {
         _textDraft = draft;
         InlineTextEditDraft = draft.Original.Text;
+        InlineTextSelectionStart = 0;
+        InlineTextSelectionLength = 0;
         IsInlineTextEditOpen = true;
         CommitInlineTextEditCommand.NotifyCanExecuteChanged();
+        NotifyContextualUxProperties();
         InlineTextEditOpened?.Invoke(draft.Original);
     }
 
@@ -92,9 +96,12 @@ public sealed partial class MainWindowViewModel
     {
         var id = _textDraft?.Scope.TargetNodeId;
         _textDraft = null;
+        InlineTextSelectionStart = 0;
+        InlineTextSelectionLength = 0;
         IsInlineTextEditOpen = false;
         InlineTextEditDraft = string.Empty;
         CommitInlineTextEditCommand.NotifyCanExecuteChanged();
+        NotifyContextualUxProperties();
         if (id is not null && _session.ActiveTextEditNodeId == id) { _session.ExitTextEditMode(); }
     }
 

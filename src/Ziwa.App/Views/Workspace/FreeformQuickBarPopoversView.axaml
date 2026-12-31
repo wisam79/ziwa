@@ -35,6 +35,35 @@
         </Flyout>
       </Button.Flyout>
     </Button>
+    <Button x:Name="QuickPathfinderButton" Classes="quickBarChip quickBarIcon"
+            IsVisible="{Binding CanPerformShapeBoolean}"
+            ToolTip.Tip="عمليات الأشكال (دمج / طرح / تقاطع / استبعاد)" AutomationProperties.Name="عمليات الأشكال">
+      <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeUnion" IsHitTestVisible="False" />
+      <Button.Flyout>
+        <Flyout Placement="Top" ShowMode="Standard">
+          <Border Classes="toolGroup" FlowDirection="RightToLeft">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="workspaceAction iconOnly" Command="{Binding BooleanUnionShapesCommand}"
+                      ToolTip.Tip="دمج الأشكال (Union)" AutomationProperties.Name="دمج الأشكال">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeUnion" IsHitTestVisible="False" />
+              </Button>
+              <Button Classes="workspaceAction iconOnly" Command="{Binding BooleanDifferenceShapesCommand}"
+                      ToolTip.Tip="طرح الأشكال (Difference)" AutomationProperties.Name="طرح الأشكال">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeSubtract" IsHitTestVisible="False" />
+              </Button>
+              <Button Classes="workspaceAction iconOnly" Command="{Binding BooleanIntersectionShapesCommand}"
+                      ToolTip.Tip="تقاطع الأشكال (Intersection)" AutomationProperties.Name="تقاطع الأشكال">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeIntersect" IsHitTestVisible="False" />
+              </Button>
+              <Button Classes="workspaceAction iconOnly" Command="{Binding BooleanXorShapesCommand}"
+                      ToolTip.Tip="استبعاد التداخل (XOR)" AutomationProperties.Name="استبعاد التداخل">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ShapeExclude" IsHitTestVisible="False" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </Flyout>
+      </Button.Flyout>
+    </Button>
     <Button x:Name="QuickTextStyleButton" Classes="quickBarChip quickBarIcon"
             IsVisible="{Binding IsTextSelected}"
             ToolTip.Tip="تنسيق النص السريع" AutomationProperties.Name="تنسيق النص السريع">
