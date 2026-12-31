@@ -5,6 +5,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FluentIcons.Avalonia;
+using FluentIcons.Common;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Ziwa.App.ViewModels;
@@ -42,27 +44,25 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
             centerButton.BringIntoView();
             InspectorUi.Layout(window);
 
-            (string direction, string namePart, ICommand command)[] actions =
+            (string direction, string namePart, ICommand command, Icon expectedIcon)[] actions =
             [
-                ("Right", "يمين", vm.AlignSelectionRightCommand),
-                ("CenterH", "أفقي", vm.AlignSelectionCenterHCommand),
-                ("Left", "يسار", vm.AlignSelectionLeftCommand),
-                ("Top", "أعلى", vm.AlignSelectionTopCommand),
-                ("CenterV", "رأسي", vm.AlignSelectionCenterVCommand),
-                ("Bottom", "أسفل", vm.AlignSelectionBottomCommand),
+                ("Right", "يمين", vm.AlignSelectionRightCommand, Icon.AlignRight),
+                ("CenterH", "أفقي", vm.AlignSelectionCenterHCommand, Icon.AlignCenterHorizontal),
+                ("Left", "يسار", vm.AlignSelectionLeftCommand, Icon.AlignLeft),
+                ("Top", "أعلى", vm.AlignSelectionTopCommand, Icon.AlignTop),
+                ("CenterV", "رأسي", vm.AlignSelectionCenterVCommand, Icon.AlignCenterVertical),
+                ("Bottom", "أسفل", vm.AlignSelectionBottomCommand, Icon.AlignBottom),
             ];
             Rect? previous = null;
-            foreach (var (direction, namePart, command) in actions)
+            foreach (var (direction, namePart, command, expectedIcon) in actions)
             {
                 var button = InspectorUi.Visible<Button>(properties, $"Align{direction}PageButton");
                 Assert.True(button.IsEffectivelyVisible && button.IsEnabled && button.Focusable);
                 Assert.Contains(namePart, AutomationProperties.GetName(button));
                 Assert.False(string.IsNullOrWhiteSpace(ToolTip.GetTip(button) as string));
                 Assert.Same(command, button.Command);
-                var icon = Assert.IsType<PathIcon>(button.Content);
-                Assert.True(inspector.TryFindResource($"IconAlign{direction}", out object? geometry));
-                Assert.NotNull(geometry);
-                Assert.Same(geometry, icon.Data);
+                var icon = Assert.IsType<FluentIcon>(button.Content);
+                Assert.Equal(expectedIcon, icon.Icon);
 
                 Rect bounds = InspectorUi.BoundsIn(button, window);
                 Assert.True(bounds.Width >= 28 && bounds.Height >= 28);

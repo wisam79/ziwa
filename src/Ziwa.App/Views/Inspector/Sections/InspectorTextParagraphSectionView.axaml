@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextParagraphSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <TextBlock Text="اتجاه القراءة" />
     <ComboBox x:Name="TextDirectionComboBox" ItemsSource="{Binding AvailableTextDirections}"
@@ -23,17 +24,17 @@
           <Button x:Name="AlignTextRightButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignRight}"
                   Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextRightCommand}"
                   ToolTip.Tip="محاذاة النص لليمين" AutomationProperties.Name="محاذاة النص يمين">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="AlignRight" FlowDirection="LeftToRight" />
           </Button>
           <Button x:Name="AlignTextCenterButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignCenter}"
                   Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextCenterCommand}"
                   ToolTip.Tip="توسيط النص" AutomationProperties.Name="توسيط النص">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="AlignCenterHorizontal" FlowDirection="LeftToRight" />
           </Button>
           <Button x:Name="AlignTextLeftButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsTextAlignLeft}"
                   Width="NaN" HorizontalAlignment="Stretch" Command="{Binding AlignTextLeftCommand}"
                   ToolTip.Tip="محاذاة النص لليسار" AutomationProperties.Name="محاذاة النص يسار">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="AlignLeft" FlowDirection="LeftToRight" />
           </Button>
         </UniformGrid>
       </Border>

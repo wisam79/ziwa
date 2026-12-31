@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:Ziwa.App.Controls">
+        xmlns:controls="using:Ziwa.App.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia">
   <Styles.Resources>
     <ControlTheme x:Key="InspectorSection" TargetType="controls:StudioCard">
       <Setter Property="Template">
@@ -65,12 +66,14 @@
                              FontWeight="SemiBold"
                              TextWrapping="Wrap"
                              Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                  <PathIcon x:Name="PART_Chevron"
-                            Grid.Column="1"
-                            Width="10" Height="10"
-                            Data="{StaticResource IconChevronDown}"
-                            VerticalAlignment="Center"
-                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <ic:FluentIcon x:Name="PART_Chevron"
+                                 Grid.Column="1"
+                                 Icon="ChevronDown"
+                                 FontSize="11"
+                                 Width="11"
+                                 Height="11"
+                                 VerticalAlignment="Center"
+                                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
                 </Grid>
               </ToggleButton>
               <ContentPresenter x:Name="PART_Content"
@@ -83,7 +86,7 @@
           </Border>
         </ControlTemplate>
       </Setter>
-      <Style Selector="^:expanded /template/ PathIcon#PART_Chevron">
+      <Style Selector="^:expanded /template/ ic|FluentIcon#PART_Chevron">
         <Setter Property="RenderTransformOrigin" Value="50%,50%" />
         <Setter Property="RenderTransform" Value="rotate(180deg)" />
       </Style>

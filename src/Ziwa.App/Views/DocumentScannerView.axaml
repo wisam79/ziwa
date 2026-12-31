@@ -5,7 +5,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.DocumentScannerView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="ماسح المستندات"
                               CloseCommand="{Binding CloseDocumentScannerCommand}"
                               IsCloseEnabled="{Binding IsScannerToolsEnabled}"
@@ -45,25 +46,25 @@
                     Command="{Binding RedetectScanRegionsCommand}"
                     ToolTip.Tip="كشف الحواف"
                     AutomationProperties.Name="كشف الحواف تلقائياً">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
             </Button>
             <Button x:Name="RotateScanRegionButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RotateSelectedScanRegionCommand}"
                     ToolTip.Tip="تدوير الإطار المحدد 90°"
                     AutomationProperties.Name="تدوير المستند 90 درجة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" />
             </Button>
             <Button x:Name="SplitCardHorizontalButton" Classes="workspaceAction iconOnly"
                     Command="{Binding SplitScanCardHorizontalCommand}"
                     ToolTip.Tip="تقسيم أفقي إلى بطاقتي وجه وظهر"
                     AutomationProperties.Name="تقسيم بطاقة أفقياً">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitHorizontal" />
             </Button>
             <Button x:Name="SplitCardVerticalButton" Classes="workspaceAction iconOnly"
                     Command="{Binding SplitScanCardVerticalCommand}"
                     ToolTip.Tip="تقسيم عمودي إلى بطاقتين متجاورتين"
                     AutomationProperties.Name="تقسيم بطاقة عمودياً">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitVertical" />
             </Button>
           </StackPanel>
         </Border>
@@ -73,20 +74,20 @@
                     Command="{Binding AddManualScanRegionCommand}"
                     ToolTip.Tip="إضافة إطار قص مستند جديد يدوياً"
                     AutomationProperties.Name="إضافة إطار مسح">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
             </Button>
             <Button x:Name="ResetFullQuadButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ResetSelectedScanRegionToFullImageCommand}"
                     ToolTip.Tip="ضبط الزوايا لكامل الصورة"
                     AutomationProperties.Name="ضبط الإطار لكامل الصورة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFitPage}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" />
             </Button>
             <Button x:Name="RemoveScanRegionButton" Classes="workspaceAction iconOnly destructive"
                     Command="{Binding RemoveSelectedScanRegionCommand}"
                     IsEnabled="{Binding CanRemoveScanRegion}"
                     ToolTip.Tip="حذف الإطار المحدد"
                     AutomationProperties.Name="حذف إطار المسح">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" />
             </Button>
           </StackPanel>
         </Border>
@@ -106,7 +107,7 @@
                 Command="{Binding ApplyScanFilterToAllRegionsCommand}"
                 ToolTip.Tip="تطبيق على الكل"
                 AutomationProperties.Name="تعميم فلتر المستند">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconApplyAll}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
         </Button>
       </WrapPanel>
 

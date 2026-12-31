@@ -5,7 +5,8 @@
              xmlns:persist="using:Ziwa.Application.Persistence"
              x:Class="Ziwa.App.Views.WelcomeView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell x:Name="WelcomeDialog"
                               Title="Ziwa Studio"
                               CloseCommand="{Binding CloseWelcomeCommand}"
@@ -25,7 +26,7 @@
                 ToolTip.Tip="صفحة A4 فارغة"
                 AutomationProperties.Name="بدء مستند فارغ A4">
           <StackPanel Spacing="6">
-            <PathIcon Data="{StaticResource IconPlus}" Width="20" Height="20" HorizontalAlignment="Left" IsHitTestVisible="False" />
+            <ic:FluentIcon Icon="Add" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left" IsHitTestVisible="False" />
             <StackPanel Spacing="2">
               <TextBlock Text="مستند جديد" FontSize="14.5" FontWeight="SemiBold" />
               <TextBlock Text="A4" FontSize="11.5" Opacity="0.85" />
@@ -43,7 +44,7 @@
                 ToolTip.Tip="فتح مشروع .ziwa"
                 AutomationProperties.Name="فتح مشروع محفوظ">
           <StackPanel Spacing="6">
-            <PathIcon Data="{StaticResource IconFolder}" Width="20" Height="20" HorizontalAlignment="Left"
+            <ic:FluentIcon Icon="FolderOpen" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left"
                       Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
             <StackPanel Spacing="2">
               <TextBlock Text="فتح مشروع" FontSize="14.5" FontWeight="SemiBold" />
@@ -62,7 +63,7 @@
                 ToolTip.Tip="مكتبة المشاريع"
                 AutomationProperties.Name="فتح مكتبة المشاريع">
           <StackPanel Spacing="6">
-            <PathIcon Data="{StaticResource IconTemplates}" Width="20" Height="20" HorizontalAlignment="Left"
+            <ic:FluentIcon Icon="Grid" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left"
                       Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
             <StackPanel Spacing="2">
               <TextBlock Text="مكتبة المشاريع" FontSize="14.5" FontWeight="SemiBold" />
@@ -83,7 +84,7 @@
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <PathIcon Data="{StaticResource IconShape}" Width="15" Height="15"
+                  <ic:FluentIcon Icon="Shapes" FontSize="15" Width="15" Height="15"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
                 </Border>
                 <StackPanel Spacing="1">
@@ -100,7 +101,7 @@
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <PathIcon Data="{StaticResource IconBrand}" Width="15" Height="15"
+                  <ic:FluentIcon Icon="Diamond" FontSize="15" Width="15" Height="15"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
                 </Border>
                 <StackPanel Spacing="1">
@@ -117,7 +118,7 @@
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <PathIcon Data="{StaticResource IconSticker}" Width="15" Height="15"
+                  <ic:FluentIcon Icon="Sticker" FontSize="15" Width="15" Height="15"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
                 </Border>
                 <StackPanel Spacing="1">
@@ -139,7 +140,7 @@
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <PathIcon Data="{StaticResource IconCollage}" Width="15" Height="15"
+                  <ic:FluentIcon Icon="Board" FontSize="15" Width="15" Height="15"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
                 </Border>
                 <StackPanel Spacing="1">
@@ -156,7 +157,7 @@
               <StackPanel Spacing="6">
                 <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <PathIcon Data="{StaticResource IconTemplates}" Width="15" Height="15"
+                  <ic:FluentIcon Icon="Grid" FontSize="15" Width="15" Height="15"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
                 </Border>
                 <StackPanel Spacing="1">

@@ -4,13 +4,14 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Inspector.InspectorLayersView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Grid RowDefinitions="Auto,*" RowSpacing="8" Margin="12,6,12,12">
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="6">
       <Border Grid.Column="0" Classes="searchWell">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-          <PathIcon Grid.Column="0"
-                    Data="{StaticResource IconSearch}"
+          <ic:FluentIcon Grid.Column="0"
+                    Icon="Search" FontSize="13"
                     Width="13"
                     Height="13"
                     VerticalAlignment="Center"
@@ -35,7 +36,7 @@
                   IsEnabled="{Binding LayerSearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                   ToolTip.Tip="مسح بحث الطبقات"
                   AutomationProperties.Name="مسح بحث الطبقات">
-            <PathIcon Data="{StaticResource IconWindowClose}" Width="10" Height="10" IsHitTestVisible="False" />
+            <ic:FluentIcon Icon="Dismiss" FontSize="10" Width="10" Height="10" IsHitTestVisible="False" />
           </Button>
         </Grid>
       </Border>
@@ -78,7 +79,7 @@
                             AutomationProperties.Name="{Binding SelectAccessibleName}">
                       <StackPanel Spacing="2">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4">
-                          <PathIcon Grid.Column="0" Data="{StaticResource IconImage}" Width="11" Height="11"
+                          <ic:FluentIcon Grid.Column="0" Icon="Image" FontSize="11" Width="11" Height="11"
                                     VerticalAlignment="Center" Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
                                     IsVisible="{Binding HasImage}" IsHitTestVisible="False" />
                           <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
@@ -98,8 +99,8 @@
                             CommandParameter="{Binding}" ToolTip.Tip="{Binding LockAccessibleName}"
                             AutomationProperties.Name="{Binding LockAccessibleName}">
                       <Grid>
-                        <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
-                        <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
+                        <ic:FluentIcon Icon="LockClosed" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
+                        <ic:FluentIcon Icon="LockOpen" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
                       </Grid>
                     </Button>
                   </Grid>
@@ -160,8 +161,8 @@
                           CommandParameter="{Binding}" ToolTip.Tip="{Binding VisibilityAccessibleName}"
                           AutomationProperties.Name="{Binding VisibilityAccessibleName}">
                     <Grid>
-                      <PathIcon Data="{StaticResource IconEye}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsVisible}" />
-                      <PathIcon Data="{StaticResource IconEyeOff}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsVisible}" />
+                      <ic:FluentIcon Icon="Eye" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsVisible}" />
+                      <ic:FluentIcon Icon="EyeOff" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsVisible}" />
                     </Grid>
                   </Button>
                   <Button Grid.Column="2" Classes="workspaceAction iconOnly statusAction" Classes.active="{Binding IsLocked}"
@@ -170,8 +171,8 @@
                           CommandParameter="{Binding}" ToolTip.Tip="{Binding LockAccessibleName}"
                           AutomationProperties.Name="{Binding LockAccessibleName}">
                     <Grid>
-                      <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
-                      <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
+                      <ic:FluentIcon Icon="LockClosed" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsLocked}" />
+                      <ic:FluentIcon Icon="LockOpen" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsLocked}" />
                     </Grid>
                   </Button>
                   <TextBlock x:Name="LayerMatchSnippet" Grid.Row="1" Grid.ColumnSpan="3" Margin="6,2,6,2"

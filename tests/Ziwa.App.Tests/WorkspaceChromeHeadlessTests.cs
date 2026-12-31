@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FluentIcons.Avalonia;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Ziwa.App.Controls;
@@ -62,8 +63,8 @@ public sealed class WorkspaceChromeHeadlessTests
             Assert.True(BoundsIn(Find<Border>(window, "InspectorRegion"), window).Right <= workspace.Left);
             AssertRulersSharePageCoordinates(window);
             Assert.Equal(FlowDirection.RightToLeft, Find<Border>(window, "ContextualQuickBar").FlowDirection);
-            Assert.True(rail.GetVisualDescendants().OfType<PathIcon>().First().Width >
-                        toolbar.GetVisualDescendants().OfType<PathIcon>().First().Width);
+            Assert.True(rail.GetVisualDescendants().OfType<FluentIcon>().First().FontSize >
+                        toolbar.GetVisualDescendants().OfType<FluentIcon>().First().FontSize);
             Assert.True(status.Bounds.Height < pages.Bounds.Height && pages.Bounds.Height < toolbar.Bounds.Height + 12);
             foreach (Button button in toolbar.GetVisualDescendants().OfType<Button>())
             {
@@ -116,10 +117,13 @@ public sealed class WorkspaceChromeHeadlessTests
             Assert.Same(last, Assert.Single(tabs, button => button.Classes.Contains("active")));
             Assert.Contains("الصفحة النشطة", AutomationProperties.GetName(last));
             Assert.True(Math.Abs(scroller.Offset.X - offset) < 1);
-            Assert.All(toolbar.GetVisualDescendants().OfType<PathIcon>(), icon =>
+            Assert.All(toolbar.GetVisualDescendants().OfType<FluentIcon>(), icon =>
             {
-                Assert.NotNull(icon.Data);
-                Assert.True(icon.Data!.Bounds.Width > 0 && icon.Data.Bounds.Height > 0);
+                Assert.True(icon.FontSize > 0);
+                if (icon.IsEffectivelyVisible)
+                {
+                    Assert.True(icon.Bounds.Width > 0 && icon.Bounds.Height > 0);
+                }
             });
         }
         finally

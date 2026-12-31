@@ -5,7 +5,8 @@
              xmlns:sys="using:System"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextFontSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard>
       <StackPanel Spacing="8">
@@ -54,12 +55,12 @@
               <Button x:Name="TextDecreaseSizeButton" Grid.Column="1" Classes="studioSegment" MinWidth="28" Padding="4"
                       VerticalAlignment="Center" Command="{Binding DecreaseTextFontSizeCommand}"
                       ToolTip.Tip="تصغير الخط بمقدار 2pt (Ctrl+Shift+,)" AutomationProperties.Name="تصغير حجم الخط">
-                <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
+                <ic:FluentIcon Classes="workspaceIcon" Width="13" Height="13" Icon="Subtract" FontSize="13" />
               </Button>
               <Button x:Name="TextIncreaseSizeButton" Grid.Column="2" Classes="studioSegment" MinWidth="28" Padding="4"
                       VerticalAlignment="Center" Command="{Binding IncreaseTextFontSizeCommand}"
                       ToolTip.Tip="تكبير الخط بمقدار 2pt (Ctrl+Shift+.)" AutomationProperties.Name="تكبير حجم الخط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
               </Button>
             </Grid>
           </StackPanel>
@@ -73,31 +74,31 @@
         <UniformGrid Columns="7" ColumnSpacing="3">
           <ToggleButton x:Name="TextBoldToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextBold}"
                         ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" />
           </ToggleButton>
           <ToggleButton x:Name="TextItalicToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextItalic}"
                         ToolTip.Tip="خط مائل (Faux Italic)" AutomationProperties.Name="خط مائل">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" />
           </ToggleButton>
           <ToggleButton x:Name="TextUnderlineToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextUnderline}"
                         ToolTip.Tip="تسطير أسفل النص" AutomationProperties.Name="تسطير النص">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextUnderline}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextUnderline" />
           </ToggleButton>
           <ToggleButton x:Name="TextStrikethroughToggleButton" Classes="studioSegment" Padding="2,4" IsChecked="{Binding SelectedTextStrikethrough}"
                         ToolTip.Tip="خط يتوسط النص (شطب)" AutomationProperties.Name="شطب النص">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextStrikethrough}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextStrikethrough" />
           </ToggleButton>
           <Button x:Name="TextUpperCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextUpperCaseCommand}"
                   ToolTip.Tip="تحويل لأحرف كبيرة" AutomationProperties.Name="أحرف كبيرة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseUpper}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextCaseUppercase" />
           </Button>
           <Button x:Name="TextLowerCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextLowerCaseCommand}"
                   ToolTip.Tip="تحويل الأحرف اللاتينية إلى صغيرة" AutomationProperties.Name="أحرف صغيرة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseLower}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextCaseLowercase" />
           </Button>
           <Button x:Name="TextTitleCaseButton" Classes="studioSegment" Padding="2,4" Command="{Binding TransformTextTitleCaseCommand}"
                   ToolTip.Tip="تكبير أول حرف لاتيني" AutomationProperties.Name="حرف كبير في بداية الكلمة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextCaseTitle}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextCaseTitle" />
           </Button>
         </UniformGrid>
         <controls:StudioSliderRow x:Name="TextLetterSpacingSlider" Label="تباعد الأحرف"

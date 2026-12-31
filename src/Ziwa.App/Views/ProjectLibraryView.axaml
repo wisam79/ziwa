@@ -5,7 +5,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.ProjectLibraryView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="مكتبة المشاريع"
                               CloseCommand="{Binding CloseProjectLibraryCommand}"
                               CloseToolTip="إغلاق المكتبة دون حذف لقطات التعافي (Esc)"
@@ -109,8 +110,8 @@
         <TextBlock Grid.Column="0" Text="{Binding ProjectLibraryCountText}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Border Grid.Column="1" Classes="searchWell">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-            <PathIcon Grid.Column="0"
-                      Data="{StaticResource IconSearch}"
+            <ic:FluentIcon Grid.Column="0"
+                      Icon="Search" FontSize="14"
                       Width="14"
                       Height="14"
                       VerticalAlignment="Center"
@@ -166,7 +167,7 @@
                   BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
                   BorderThickness="{StaticResource HairlineBorderThickness}"
                   HorizontalAlignment="Center">
-            <PathIcon Data="{StaticResource IconFolder}"
+            <ic:FluentIcon Icon="FolderOpen" FontSize="18"
                       Width="18"
                       Height="18"
                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}"

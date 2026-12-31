@@ -2,8 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.VisualTree;
+using FluentIcons.Common;
 
 namespace Ziwa.App.Views.Workspace;
 
@@ -54,12 +54,7 @@ public partial class WindowTitleBarView : UserControl
 
     private void SyncMaximizeIcon(bool isMaximized)
     {
-        string key = isMaximized ? "IconWindowRestore" : "IconWindowMaximize";
-        if (this.TryFindResource(key, out object? res) && res is StreamGeometry geometry)
-        {
-            MaximizeWindowIcon.Data = geometry;
-        }
-
+        MaximizeWindowIcon.Icon = isMaximized ? Icon.SquareMultiple : Icon.Maximize;
         string tip = isMaximized ? "استعادة حجم النافذة" : "تكبير النافذة";
         ToolTip.SetTip(MaximizeWindowButton, tip);
     }

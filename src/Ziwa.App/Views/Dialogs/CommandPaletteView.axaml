@@ -6,7 +6,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Dialogs.CommandPaletteView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <UserControl.Styles>
     <!-- الأوامر غير المتاحة تبقى ظاهرة لكن باهتة، ولا تُكرَّر عبارة «غير متاح» إلا على الصف النشط. -->
     <Style Selector="Grid.paletteRow.unavailable">
@@ -43,8 +44,8 @@
     <Grid RowDefinitions="Auto,*" RowSpacing="10">
       <Border Grid.Row="0" Classes="searchWell">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-          <PathIcon Grid.Column="0"
-                    Data="{StaticResource IconSearch}"
+          <ic:FluentIcon Grid.Column="0"
+                    Icon="Search" FontSize="15"
                     Width="15"
                     Height="15"
                     VerticalAlignment="Center"

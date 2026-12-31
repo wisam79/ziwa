@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorFrameSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="ImageFrameAndShadowCard"
                          IsVisible="{Binding IsImageSelected}">
@@ -157,7 +158,7 @@
                     Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
                     Command="{Binding SetSlotPresetClearBgCommand}"
                     ToolTip.Tip="إزالة لون الخلفية" AutomationProperties.Name="إزالة الخلفية">
-              <PathIcon Width="13" Height="13" Data="{StaticResource IconWindowClose}" />
+              <ic:FluentIcon Width="13" Height="13" Icon="Dismiss" FontSize="13" />
             </Button>
           </StackPanel>
           <Border Grid.Column="1" Classes="toolGroup" HorizontalAlignment="Right">
@@ -165,17 +166,17 @@
               <Button x:Name="CopySlotStyleButton" Classes="workspaceAction iconOnly"
                       Command="{Binding CopySelectedSlotStyleCommand}"
                       ToolTip.Tip="نسخ النمط" AutomationProperties.Name="نسخ النمط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCopy}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" />
               </Button>
               <Button x:Name="PasteSlotStyleButton" Classes="workspaceAction iconOnly"
                       Command="{Binding PasteSelectedSlotStyleCommand}" IsEnabled="{Binding CanPasteSlotStyle}"
                       ToolTip.Tip="لصق مظهر الخانة المنسوخ" AutomationProperties.Name="لصق النمط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPaste}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ClipboardPaste" />
               </Button>
               <Button x:Name="ApplySlotStyleAllButton" Classes="workspaceAction iconOnly"
                       Command="{Binding ApplySlotStyleToAllCommand}"
                       ToolTip.Tip="تعميم الإطار والزوايا على كل الخانات" AutomationProperties.Name="تعميم الإطار على كل الخانات">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconApplyAll}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
               </Button>
             </StackPanel>
           </Border>

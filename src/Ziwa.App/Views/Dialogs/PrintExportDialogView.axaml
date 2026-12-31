@@ -5,7 +5,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Dialogs.PrintExportDialogView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="الطباعة والتصدير"
                               CloseCommand="{Binding ClosePrintDialogCommand}"
                               IsCloseEnabled="{Binding CanExecutePrintOrExport}"
@@ -249,7 +250,7 @@
                         Command="{Binding ClearCustomIccProfileCommand}"
                         ToolTip.Tip="مسح ملف ICC المختار"
                         AutomationProperties.Name="مسح ملف ICC">
-                  <PathIcon Data="{StaticResource IconWindowClose}" Width="11" Height="11" IsHitTestVisible="False" />
+                  <ic:FluentIcon Icon="Dismiss" FontSize="11" Width="11" Height="11" IsHitTestVisible="False" />
                 </Button>
               </Grid>
             </StackPanel>
@@ -335,7 +336,7 @@
                       IsEnabled="{Binding CanMovePageEarlier}"
                       ToolTip.Tip="الصفحة السابقة"
                       AutomationProperties.Name="الصفحة السابقة">
-                <PathIcon Classes="rtlMirror" Data="{StaticResource IconPageEarlier}" Width="12" Height="12" IsHitTestVisible="False" />
+                <ic:FluentIcon Classes="rtlMirror" Icon="ChevronLeft" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
               </Button>
               <TextBlock x:Name="PrintPreviewPageIndicator"
                          Grid.Column="1"
@@ -351,7 +352,7 @@
                       IsEnabled="{Binding CanMovePageLater}"
                       ToolTip.Tip="الصفحة التالية"
                       AutomationProperties.Name="الصفحة التالية">
-                <PathIcon Classes="rtlMirror" Data="{StaticResource IconPageLater}" Width="12" Height="12" IsHitTestVisible="False" />
+                <ic:FluentIcon Classes="rtlMirror" Icon="ChevronRight" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
               </Button>
             </Grid>
           </Grid>
@@ -383,7 +384,7 @@
                 ToolTip.Tip="طباعة مباشرة عبر النظام"
                 AutomationProperties.Name="طباعة مباشرة">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Data="{StaticResource IconPrinter}" Width="14" Height="14" IsHitTestVisible="False" />
+            <ic:FluentIcon Icon="Print" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
             <TextBlock Text="طباعة" />
           </StackPanel>
         </Button>
@@ -403,7 +404,7 @@
                   ToolTip.Tip="تصدير Vector PDF"
                   AutomationProperties.Name="تصدير Vector PDF">
             <StackPanel Classes="workspaceActionLabel">
-              <PathIcon Data="{StaticResource IconExport}" Width="13" Height="13" IsHitTestVisible="False" />
+              <ic:FluentIcon Icon="ArrowExportUp" FontSize="13" Width="13" Height="13" IsHitTestVisible="False" />
               <TextBlock Text="PDF" />
             </StackPanel>
           </Button>

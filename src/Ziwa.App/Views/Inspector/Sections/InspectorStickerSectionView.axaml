@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorStickerSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="StickerInspectorCard"
                          IsVisible="{Binding IsStickerSelected}"
@@ -29,25 +30,25 @@
                     Command="{Binding EditSelectedStickerCommand}"
                     ToolTip.Tip="تعديل الملصق"
                     AutomationProperties.Name="تعديل الملصق في مكانه">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconEdit}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Edit" />
             </Button>
             <Button x:Name="InspectorRandomStickerPaletteButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding RandomizeSelectedStickerPaletteCommand}"
                     ToolTip.Tip="توليفة ألوان OKLCH جديدة"
                     AutomationProperties.Name="توليفة ألوان OKLCH">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
             </Button>
             <Button x:Name="InspectorFillStickerSheetButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding FillPageWithSelectedStickerCommand}"
                     ToolTip.Tip="تعبئة الورقة بالملصق"
                     AutomationProperties.Name="تعبئة الورقة بالملصق">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Grid" />
             </Button>
             <Button x:Name="InspectorInvertStickerColorsButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding InvertSelectedStickerPaletteCommand}"
                     ToolTip.Tip="عكس ألوان الملصق"
                     AutomationProperties.Name="عكس ألوان الملصق">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconInvert}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="DarkTheme" />
             </Button>
           </UniformGrid>
         </Border>

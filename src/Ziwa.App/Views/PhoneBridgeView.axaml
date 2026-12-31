@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.PhoneBridgeView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="جسر الهاتف"
                               CloseCommand="{Binding ClosePhoneBridgeDialogCommand}"
                               CloseToolTip="إغلاق النافذة مع إبقاء الجسر متصلاً في الخلفية (Esc)"
@@ -31,7 +32,7 @@
                   CornerRadius="{StaticResource OverlayCornerRadius}"
                   Background="{DynamicResource ZiwaPrimarySubtleBrush}"
                   HorizontalAlignment="Center">
-            <PathIcon Data="{StaticResource IconPhoneBridge}"
+            <ic:FluentIcon Icon="Phone" FontSize="24"
                       Width="24"
                       Height="24"
                       Foreground="{DynamicResource ZiwaPrimaryActionBrush}"

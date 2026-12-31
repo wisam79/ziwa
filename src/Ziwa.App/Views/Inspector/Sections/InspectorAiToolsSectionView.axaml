@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorAiToolsSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <Expander x:Name="OfflineAiCard"
               IsVisible="{Binding IsPhotoAiTargetVisible}"
@@ -16,25 +17,25 @@
                     Command="{Binding RemoveBackgroundCommand}" IsEnabled="{Binding IsAllAiIdle}"
                     ToolTip.Tip="عزل الخلفية محلياً (Ctrl+Shift+B)"
                     AutomationProperties.Name="عزل الخلفية تلقائياً على الجهاز">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMask}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SquareHint" />
             </Button>
             <Button x:Name="InspectorEditMaskButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding OpenMaskEditorCommand}" IsEnabled="{Binding IsAllAiIdle}"
                     ToolTip.Tip="تعديل القناع بالفرشاة"
                     AutomationProperties.Name="تعديل القناع بالفرشاة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" />
             </Button>
             <Button x:Name="InspectorAutoFrameFaceButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding AutoFrameFaceCommand}" IsEnabled="{Binding IsAllAiIdle}"
                     ToolTip.Tip="تأطير الوجه (Ctrl+Shift+F)"
                     AutomationProperties.Name="تأطير الوجه لصور الهوية">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFaceFrame}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="PersonBoard" />
             </Button>
             <Button x:Name="InspectorOpenScannerButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                     Command="{Binding OpenDocumentScannerCommand}" IsEnabled="{Binding IsScannerToolsEnabled}"
                     ToolTip.Tip="مسح المستندات (Ctrl+Shift+D)"
                     AutomationProperties.Name="ماسح المستندات والبطاقات">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconScanner}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ScanObject" />
             </Button>
           </UniformGrid>
         </Border>
@@ -72,7 +73,7 @@
                 ToolTip.Tip="ترميم سحابي (Ctrl+Shift+U)"
                 AutomationProperties.Name="إرسال الصورة للترميم السحابي ومضاعفة الدقة">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
             <TextBlock Text="×2" />
           </StackPanel>
         </Button>

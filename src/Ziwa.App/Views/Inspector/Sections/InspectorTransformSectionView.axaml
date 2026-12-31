@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTransformSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="TransformAndAlignCard"
                          IsVisible="{Binding HasSelection}">
@@ -15,32 +16,32 @@
             <Button x:Name="AlignRightPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionRightCommand}"
                     ToolTip.Tip="محاذاة مع حافة الورقة اليمنى" AutomationProperties.Name="محاذاة يمين الورقة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignRight" FlowDirection="LeftToRight" />
             </Button>
             <Button x:Name="AlignCenterHPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionCenterHCommand}"
                     ToolTip.Tip="توسيط أفقي في منتصف الورقة" AutomationProperties.Name="توسيط أفقي">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignCenterHorizontal" FlowDirection="LeftToRight" />
             </Button>
             <Button x:Name="AlignLeftPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionLeftCommand}"
                     ToolTip.Tip="محاذاة مع حافة الورقة اليسرى" AutomationProperties.Name="محاذاة يسار الورقة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignLeft" FlowDirection="LeftToRight" />
             </Button>
             <Button x:Name="AlignTopPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionTopCommand}"
                     ToolTip.Tip="محاذاة مع أعلى الورقة" AutomationProperties.Name="محاذاة أعلى الورقة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignTop}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignTop" FlowDirection="LeftToRight" />
             </Button>
             <Button x:Name="AlignCenterVPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionCenterVCommand}"
                     ToolTip.Tip="توسيط رأسي في منتصف الورقة" AutomationProperties.Name="توسيط رأسي">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterV}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignCenterVertical" FlowDirection="LeftToRight" />
             </Button>
             <Button x:Name="AlignBottomPageButton" Classes="workspaceAction iconOnly" HorizontalAlignment="Stretch" Width="NaN"
                     Command="{Binding AlignSelectionBottomCommand}"
                     ToolTip.Tip="محاذاة مع أسفل الورقة" AutomationProperties.Name="محاذاة أسفل الورقة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignBottom}" FlowDirection="LeftToRight" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="AlignBottom" FlowDirection="LeftToRight" />
             </Button>
           </UniformGrid>
         </Border>

@@ -3,7 +3,8 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.WindowTitleBarView"
              x:DataType="vm:MainWindowViewModel"
-             Height="34">
+             Height="34"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Border x:Name="TitleBarDragRegion"
           Background="{DynamicResource ZiwaTransparentBrush}"
           Padding="12,2,12,0"
@@ -48,7 +49,7 @@
                     ToolTip.Tip="الوضع الحر — تصميم وطبقات"
                     AutomationProperties.Name="وضع التصميم الحر">
               <StackPanel Classes="workspaceActionLabel" Spacing="4">
-                <PathIcon Data="{StaticResource IconShape}" Width="13" Height="13" IsHitTestVisible="False" />
+                <ic:FluentIcon Icon="Shapes" FontSize="13" Width="13" Height="13" IsHitTestVisible="False" />
                 <TextBlock Text="وضع حر" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -60,7 +61,7 @@
                     ToolTip.Tip="وضع الكولاج — شبكات وخانات صور"
                     AutomationProperties.Name="وضع الكولاج">
               <StackPanel Classes="workspaceActionLabel" Spacing="4">
-                <PathIcon Data="{StaticResource IconCollage}" Width="13" Height="13" IsHitTestVisible="False" />
+                <ic:FluentIcon Icon="Board" FontSize="13" Width="13" Height="13" IsHitTestVisible="False" />
                 <TextBlock Text="كولاج" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -75,7 +76,7 @@
                 Click="OnMinimizeClick"
                 ToolTip.Tip="تصغير النافذة"
                 AutomationProperties.Name="تصغير النافذة">
-          <PathIcon Data="{DynamicResource IconWindowMinimize}" Width="11" Height="11" IsHitTestVisible="False" />
+          <ic:FluentIcon Icon="Subtract" FontSize="11" Width="11" Height="11" IsHitTestVisible="False" />
         </Button>
         <Button x:Name="MaximizeWindowButton"
                 Classes="workspaceAction iconOnly"
@@ -83,7 +84,7 @@
                 Click="OnMaximizeRestoreClick"
                 ToolTip.Tip="تكبير أو استعادة النافذة"
                 AutomationProperties.Name="تكبير أو استعادة النافذة">
-          <PathIcon x:Name="MaximizeWindowIcon" Data="{DynamicResource IconWindowMaximize}" Width="11" Height="11" IsHitTestVisible="False" />
+          <ic:FluentIcon x:Name="MaximizeWindowIcon" Icon="Maximize" FontSize="11" Width="11" Height="11" IsHitTestVisible="False" />
         </Button>
         <Button x:Name="CloseWindowButton"
                 Classes="workspaceAction iconOnly windowClose"
@@ -91,7 +92,7 @@
                 Click="OnCloseClick"
                 ToolTip.Tip="إغلاق التطبيق"
                 AutomationProperties.Name="إغلاق التطبيق">
-          <PathIcon Data="{StaticResource IconWindowClose}" Width="11" Height="11" IsHitTestVisible="False" />
+          <ic:FluentIcon Icon="Dismiss" FontSize="11" Width="11" Height="11" IsHitTestVisible="False" />
         </Button>
       </StackPanel>
     </Grid>

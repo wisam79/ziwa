@@ -3,12 +3,13 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.CropQuickBarView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Orientation="Horizontal" Spacing="6">
     <Button x:Name="QuickCropZoomOutButton" Classes="quickBarChip quickBarIcon"
             Command="{Binding ZoomOutCropCommand}"
             ToolTip.Tip="تصغير القص" AutomationProperties.Name="تصغير القص">
-      <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
+      <ic:FluentIcon Classes="workspaceIcon" Width="13" Height="13" Icon="Subtract" FontSize="13" />
     </Button>
     <TextBlock Text="{Binding CropZoomPercentText}"
                FlowDirection="LeftToRight"
@@ -19,7 +20,7 @@
     <Button x:Name="QuickCropZoomInButton" Classes="quickBarChip quickBarIcon"
             Command="{Binding ZoomInCropCommand}"
             ToolTip.Tip="تكبير القص" AutomationProperties.Name="تكبير القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
     </Button>
     <Button x:Name="QuickCropResetButton"
             Classes="quickBarChip"
@@ -41,7 +42,7 @@
             AutomationProperties.Name="نسبة القص">
       <StackPanel Classes="workspaceActionLabel">
         <TextBlock Text="{Binding ActiveCropAspectLabel}" VerticalAlignment="Center" />
-        <PathIcon Classes="workspaceIcon" Width="11" Height="11" Data="{StaticResource IconChevronDown}" />
+        <ic:FluentIcon Classes="workspaceIcon" Width="11" Height="11" Icon="ChevronDown" FontSize="11" />
       </StackPanel>
       <Button.Flyout>
         <MenuFlyout Placement="Top" ShowMode="Standard">
@@ -60,7 +61,7 @@
             Command="{Binding RotateSelectedSlotCommand}"
             ToolTip.Tip="تدوير الخانة 90°"
             AutomationProperties.Name="تدوير الخانة أثناء القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" />
     </Button>
     <Button x:Name="QuickSlotCropFlipButton"
             Classes="quickBarChip quickBarIcon"
@@ -68,18 +69,18 @@
             Command="{Binding FlipSelectedSlotCommand}"
             ToolTip.Tip="قلب الخانة أفقياً"
             AutomationProperties.Name="قلب الخانة أثناء القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFlipHorizontal}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="FlipHorizontal" />
     </Button>
     <Border Classes="workspaceDivider" />
     <Button x:Name="QuickCropApplyButton" Classes="quickBarPrimary quickBarIcon"
             Command="{Binding ApplyCropModeCommand}"
             ToolTip.Tip="تطبيق القص الموضعي (Enter)" AutomationProperties.Name="تطبيق القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="CheckmarkCircle" />
     </Button>
     <Button x:Name="QuickCropCancelButton" Classes="quickBarChip quickBarIcon"
             Command="{Binding CancelCropModeCommand}"
             ToolTip.Tip="إلغاء القص (Esc)" AutomationProperties.Name="إلغاء القص">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconWindowClose}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Dismiss" />
     </Button>
   </StackPanel>
 </UserControl>

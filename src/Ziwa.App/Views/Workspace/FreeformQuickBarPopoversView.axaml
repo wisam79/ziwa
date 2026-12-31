@@ -4,12 +4,13 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Workspace.FreeformQuickBarPopoversView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Orientation="Horizontal" Spacing="4">
     <Button x:Name="QuickShapeStyleButton" Classes="quickBarChip quickBarIcon"
             IsVisible="{Binding IsShapeSelected}"
             ToolTip.Tip="مظهر الشكل (تعبئة / حدود / زوايا)" AutomationProperties.Name="مظهر الشكل">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Shapes" />
       <Button.Flyout>
         <Flyout Placement="Top" ShowMode="Standard">
           <StackPanel Width="216" Spacing="8" FlowDirection="RightToLeft">
@@ -37,7 +38,7 @@
     <Button x:Name="QuickTextStyleButton" Classes="quickBarChip quickBarIcon"
             IsVisible="{Binding IsTextSelected}"
             ToolTip.Tip="تنسيق النص السريع" AutomationProperties.Name="تنسيق النص السريع">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" />
       <Button.Flyout>
         <Flyout Placement="Top" ShowMode="Standard">
           <StackPanel Width="220" Spacing="8" FlowDirection="RightToLeft">
@@ -47,38 +48,38 @@
               <Button Grid.Column="2" Classes="workspaceAction iconOnly"
                       Command="{Binding DecreaseTextFontSizeCommand}"
                       ToolTip.Tip="تصغير الخط" AutomationProperties.Name="تصغير الخط">
-                <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
+                <ic:FluentIcon Classes="workspaceIcon" Width="13" Height="13" Icon="Subtract" FontSize="13" />
               </Button>
               <Button Grid.Column="3" Classes="workspaceAction iconOnly"
                       Command="{Binding IncreaseTextFontSizeCommand}"
                       ToolTip.Tip="تكبير الخط" AutomationProperties.Name="تكبير الخط">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
               </Button>
             </Grid>
             <Border Classes="toolGroup" HorizontalAlignment="Stretch">
               <UniformGrid Columns="5">
                 <ToggleButton Classes="studioSegment" IsChecked="{Binding SelectedTextBold}"
                               ToolTip.Tip="خط عريض" AutomationProperties.Name="خط عريض">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextBold}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" />
                 </ToggleButton>
                 <ToggleButton Classes="studioSegment" IsChecked="{Binding SelectedTextItalic}"
                               ToolTip.Tip="خط مائل" AutomationProperties.Name="خط مائل">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTextItalic}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" />
                 </ToggleButton>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextRightCommand}"
                         ToolTip.Tip="محاذاة لليمين" AutomationProperties.Name="محاذاة يمين">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignRight}" FlowDirection="LeftToRight" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="AlignRight" FlowDirection="LeftToRight" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextCenterCommand}"
                         ToolTip.Tip="توسيط" AutomationProperties.Name="توسيط النص">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" FlowDirection="LeftToRight" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="AlignCenterHorizontal" FlowDirection="LeftToRight" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding AlignTextLeftCommand}"
                         ToolTip.Tip="محاذاة لليسار" AutomationProperties.Name="محاذاة يسار">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignLeft}" FlowDirection="LeftToRight" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="AlignLeft" FlowDirection="LeftToRight" />
                 </Button>
               </UniformGrid>
             </Border>

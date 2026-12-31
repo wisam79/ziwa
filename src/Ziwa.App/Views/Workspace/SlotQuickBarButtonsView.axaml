@@ -5,13 +5,14 @@
              x:Class="Ziwa.App.Views.Workspace.SlotQuickBarButtonsView"
              x:DataType="vm:MainWindowViewModel"
              IsVisible="{Binding IsCollageSlotSelected}"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Orientation="Horizontal" Spacing="4">
     <Button x:Name="QuickInsertSlotImageButton" Classes="quickBarPrimary quickBarLabeledIcon"
             Command="{Binding ImportImageCommand}"
             ToolTip.Tip="صورة الخانة" AutomationProperties.Name="إدراج صورة الخانة أو استبدالها">
       <StackPanel Classes="workspaceActionLabel">
-        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconImage}" />
+        <ic:FluentIcon Classes="workspaceIcon" Icon="Image" />
         <TextBlock Classes="quickBarCaption" Text="صورة الخانة" />
       </StackPanel>
     </Button>
@@ -19,11 +20,11 @@
             Command="{Binding EnterSelectedCropModeCommand}"
             IsVisible="{Binding IsCollageSlotWithImageSelected}"
             ToolTip.Tip="قص وتأطير الخانة" AutomationProperties.Name="قص وتأطير الخانة">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCrop}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Crop" />
     </Button>
     <Button x:Name="QuickSlotShapeButton" Classes="quickBarChip quickBarIcon"
             ToolTip.Tip="شكل وزوايا الخانة" AutomationProperties.Name="شكل الخانة">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Shapes" />
       <Button.Flyout>
         <Flyout Placement="Top" ShowMode="Standard">
           <StackPanel Width="212" Spacing="6" FlowDirection="RightToLeft">
@@ -77,7 +78,7 @@
     </Button>
     <Button x:Name="QuickSlotStructureButton" Classes="quickBarChip quickBarIcon"
             ToolTip.Tip="تقسيم ودمج وترتيب الخانة" AutomationProperties.Name="بنية الخانة">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="Board" />
       <Button.Flyout>
         <Flyout Placement="Top" ShowMode="Standard">
           <StackPanel MinWidth="196" Spacing="6" FlowDirection="RightToLeft">
@@ -86,32 +87,32 @@
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SplitSelectedSlotVerticalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                         ToolTip.Tip="تقسيم عمودي" AutomationProperties.Name="تقسيم عمودي">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitVertical}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="SplitVertical" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SplitSelectedSlotHorizontalCommand}" IsEnabled="{Binding CanSplitSelectedSlot}"
                         ToolTip.Tip="تقسيم أفقي" AutomationProperties.Name="تقسيم أفقي">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSplitHorizontal}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="SplitHorizontal" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding DuplicateSelectedSlotAsFloatingCommand}"
                         ToolTip.Tip="تكرار كخانة عائمة" AutomationProperties.Name="تكرار عائمة">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDuplicate}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding BringSelectedSlotToFrontCommand}"
                         ToolTip.Tip="تقديم للمقدمة" AutomationProperties.Name="تقديم للمقدمة">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignTop}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="AlignTop" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding SendSelectedSlotToBackCommand}"
                         ToolTip.Tip="تأخير للخلف" AutomationProperties.Name="تأخير للخلف">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignBottom}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="AlignBottom" />
                 </Button>
                 <Button Classes="workspaceAction iconOnly destructive" Width="NaN" HorizontalAlignment="Stretch"
                         Command="{Binding DeleteSelectedSlotCommand}" IsEnabled="{Binding CanDeleteSelectedSlot}"
                         ToolTip.Tip="حذف الخلية" AutomationProperties.Name="حذف الخلية">
-                  <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" />
                 </Button>
               </UniformGrid>
             </Border>
@@ -150,15 +151,15 @@
     <Button x:Name="QuickRotateSlotButton" Classes="quickBarChip quickBarIcon"
             Command="{Binding RotateSelectedSlotCommand}"
             ToolTip.Tip="تدوير الخانة 90°" AutomationProperties.Name="تدوير الخانة">
-      <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+      <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" />
     </Button>
     <Button x:Name="QuickSlotLockButton" Classes="quickBarChip quickBarIcon"
             Classes.active="{Binding CollageSlotIsLocked}"
             Command="{Binding ToggleSelectedSlotLockCommand}"
             ToolTip.Tip="{Binding SelectedSlotLockToggleText}" AutomationProperties.Name="قفل أو فتح الخانة">
       <Grid>
-        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconLock}" IsVisible="{Binding CollageSlotIsLocked}" />
-        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUnlock}" IsVisible="{Binding !CollageSlotIsLocked}" />
+        <ic:FluentIcon Classes="workspaceIcon" Icon="LockClosed" IsVisible="{Binding CollageSlotIsLocked}" />
+        <ic:FluentIcon Classes="workspaceIcon" Icon="LockOpen" IsVisible="{Binding !CollageSlotIsLocked}" />
       </Grid>
     </Button>
     <Button x:Name="QuickClearSlotButton" Classes="quickBarDestructive"

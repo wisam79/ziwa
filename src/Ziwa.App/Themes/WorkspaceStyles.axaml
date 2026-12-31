@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:controls="using:Ziwa.App.Controls">
+        xmlns:controls="using:Ziwa.App.Controls"
+        xmlns:ic="using:FluentIcons.Avalonia">
   <Style Selector="Button.workspaceAction">
     <Setter Property="MinWidth" Value="{StaticResource CompactButtonSize}" />
     <Setter Property="MinHeight" Value="{StaticResource ToolbarButtonHeight}" />
@@ -44,7 +45,7 @@
   <Style Selector="Button.workspaceAction.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryPressedBrush}" />
   </Style>
-  <Style Selector="Button.workspaceAction.primary PathIcon">
+  <Style Selector="Button.workspaceAction.primary PathIcon, Button.workspaceAction.primary ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.active">
@@ -53,8 +54,11 @@
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="Button.workspaceAction.active PathIcon">
+  <Style Selector="Button.workspaceAction.active PathIcon, Button.workspaceAction.active ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.active ic|FluentIcon">
+    <Setter Property="IconVariant" Value="Filled" />
   </Style>
   <Style Selector="Button.workspaceAction.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
@@ -65,13 +69,13 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
-  <Style Selector="Button.workspaceAction:disabled PathIcon">
+  <Style Selector="Button.workspaceAction:disabled PathIcon, Button.workspaceAction:disabled ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.destructive">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
   </Style>
-  <Style Selector="Button.workspaceAction.destructive PathIcon">
+  <Style Selector="Button.workspaceAction.destructive PathIcon, Button.workspaceAction.destructive ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.windowClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -80,7 +84,7 @@
   <Style Selector="Button.workspaceAction.windowClose:pointerover">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
   </Style>
-  <Style Selector="Button.workspaceAction.windowClose:pointerover PathIcon">
+  <Style Selector="Button.workspaceAction.windowClose:pointerover PathIcon, Button.workspaceAction.windowClose:pointerover ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.warningPill">
@@ -181,6 +185,27 @@
     <Setter Property="Width" Value="{StaticResource WorkspaceRailIconSize}" />
     <Setter Property="Height" Value="{StaticResource WorkspaceRailIconSize}" />
   </Style>
+  <Style Selector="ic|FluentIcon">
+    <Setter Property="FlowDirection" Value="LeftToRight" />
+    <Setter Property="IconVariant" Value="Regular" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ic|FluentIcon.rtlMirror">
+    <Setter Property="FlowDirection" Value="RightToLeft" />
+  </Style>
+  <Style Selector="ic|FluentIcon.workspaceIcon">
+    <Setter Property="FontSize" Value="{StaticResource WorkspaceIconSize}" />
+    <Setter Property="Width" Value="{StaticResource WorkspaceIconSize}" />
+    <Setter Property="Height" Value="{StaticResource WorkspaceIconSize}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.workspaceRailLabel > ic|FluentIcon.workspaceIcon">
+    <Setter Property="FontSize" Value="{StaticResource WorkspaceRailIconSize}" />
+    <Setter Property="Width" Value="{StaticResource WorkspaceRailIconSize}" />
+    <Setter Property="Height" Value="{StaticResource WorkspaceRailIconSize}" />
+  </Style>
   <Style Selector="StackPanel.workspaceRailLabel">
     <Setter Property="Spacing" Value="2" />
   </Style>
@@ -274,8 +299,11 @@
   <Style Selector="Button.workspaceAction.modeSegment.active /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
   </Style>
-  <Style Selector="Button.workspaceAction.modeSegment.active PathIcon">
+  <Style Selector="Button.workspaceAction.modeSegment.active PathIcon, Button.workspaceAction.modeSegment.active ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.modeSegment.active ic|FluentIcon">
+    <Setter Property="IconVariant" Value="Filled" />
   </Style>
   <Style Selector="TextBlock.menuSectionHeader">
     <Setter Property="FontSize" Value="10.5" />

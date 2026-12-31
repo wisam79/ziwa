@@ -3,6 +3,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.VisualTree;
+using FluentIcons.Avalonia;
+using FluentIcons.Common;
 using Microsoft.Extensions.DependencyInjection;
 using SkiaSharp;
 using Xunit;
@@ -130,7 +132,7 @@ public sealed class UiRedesignAndIconsHeadlessTests
                 .Where(k => !string.IsNullOrWhiteSpace(k) && k!.StartsWith("Icon", StringComparison.Ordinal))
                 .Cast<string>()
                 .ToArray();
-            Assert.Equal(78, keys.Length);
+            Assert.Equal(["IconZiwaMark"], keys);
 
             foreach (string key in keys)
             {
@@ -139,22 +141,29 @@ public sealed class UiRedesignAndIconsHeadlessTests
                 Assert.True(geometry.Bounds.Width > 0 && geometry.Bounds.Height > 0, $"Empty bounds for {key}");
             }
 
-            // Non-directional icons stay LeftToRight even inside the RTL root window
+            // Brand mark stays PathIcon LeftToRight; UI icons use FluentIcons.Avalonia
             var titleBar = InspectorUi.Visible<WindowTitleBarView>(window);
             var ziwaMark = titleBar.GetVisualDescendants().OfType<PathIcon>().First();
             Assert.Equal(FlowDirection.LeftToRight, ziwaMark.FlowDirection);
 
             var selectBtn = InspectorUi.Visible<Button>(window, "SelectToolButton");
-            Assert.Equal(FlowDirection.LeftToRight, selectBtn.GetVisualDescendants().OfType<PathIcon>().Single().FlowDirection);
+            var selectIcon = selectBtn.GetVisualDescendants().OfType<FluentIcon>().Single();
+            Assert.Equal(FlowDirection.LeftToRight, selectIcon.FlowDirection);
+            Assert.Equal(selectBtn.Classes.Contains("active") ? IconVariant.Filled : IconVariant.Regular, selectIcon.IconVariant);
 
             var textBtn = InspectorUi.Visible<Button>(window, "TextToolButton");
-            Assert.Equal(FlowDirection.LeftToRight, textBtn.GetVisualDescendants().OfType<PathIcon>().Single().FlowDirection);
+            Assert.Equal(FlowDirection.LeftToRight, textBtn.GetVisualDescendants().OfType<FluentIcon>().Single().FlowDirection);
+
+            // Active mode segment switches automatically to Filled while inactive stays Regular
+            var modeButtons = titleBar.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("modeSegment")).ToArray();
+            Assert.Contains(modeButtons, b => b.Classes.Contains("active") && b.GetVisualDescendants().OfType<FluentIcon>().Any(i => i.IconVariant == IconVariant.Filled));
+            Assert.Contains(modeButtons, b => !b.Classes.Contains("active") && b.GetVisualDescendants().OfType<FluentIcon>().Any(i => i.IconVariant == IconVariant.Regular));
 
             // Genuinely RTL-directional history and page navigation icons mirror
             foreach (string btnName in new[] { "UndoButton", "RedoButton", "MovePageEarlierButton", "MovePageLaterButton" })
             {
                 var btn = InspectorUi.Visible<Button>(window, btnName);
-                Assert.Equal(FlowDirection.RightToLeft, btn.GetVisualDescendants().OfType<PathIcon>().Single().FlowDirection);
+                Assert.Equal(FlowDirection.RightToLeft, btn.GetVisualDescendants().OfType<FluentIcon>().Single().FlowDirection);
             }
         }
         finally

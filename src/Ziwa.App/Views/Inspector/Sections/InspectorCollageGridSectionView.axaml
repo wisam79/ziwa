@@ -5,7 +5,8 @@
              xmlns:sections="using:Ziwa.App.Views.Inspector.Sections"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorCollageGridSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="10">
     <!-- معرض القوالب المرئي مع تصنيف ثلاثي ونسبة ورق ديناميكية -->
     <StackPanel Spacing="6">
@@ -144,31 +145,31 @@
           <Button x:Name="SmartFitCollageButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding SmartFitCollageLayoutCommand}"
                   ToolTip.Tip="توزيع ذكي حسب الصور" AutomationProperties.Name="توزيع ذكي حسب الصور">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
           </Button>
           <Button x:Name="AutoPackCollageButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AutoPackCollageSheetCommand}"
                   ToolTip.Tip="أقصى تعبئة للورقة" AutomationProperties.Name="أقصى تعبئة للورقة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Grid" />
           </Button>
           <Button x:Name="EqualizeCollageCellsButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding EqualizeCollageCellsCommand}" IsEnabled="{Binding CanEditCollageStructure}"
                   ToolTip.Tip="توزيع متساوٍ للخلايا" AutomationProperties.Name="توزيع متساوٍ للخلايا">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAlignCenterH}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="AlignCenterHorizontal" />
           </Button>
           <Button x:Name="AddFloatingSlotButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AddFloatingCollageSlotCommand}"
                   ToolTip.Tip="إضافة خانة عائمة" AutomationProperties.Name="إضافة خانة عائمة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
           </Button>
           <Button x:Name="AutoEnhanceAllButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   Command="{Binding AutoEnhanceAllCollageSlotsCommand}" IsEnabled="{Binding CanConvertOrShuffleCollage}"
                   ToolTip.Tip="تحسين الإضاءة لكل الخانات" AutomationProperties.Name="تحسين الكل">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSun}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="WeatherSunny" />
           </Button>
           <Button x:Name="CollageSheetMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   ToolTip.Tip="الأنماط والأدوات الإضافية" AutomationProperties.Name="المزيد من أدوات الكولاج">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="MoreHorizontal" />
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedLeft" ShowMode="Standard">
                 <ScrollViewer MaxHeight="440" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">

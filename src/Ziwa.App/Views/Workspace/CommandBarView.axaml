@@ -2,7 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.CommandBarView"
-             x:DataType="vm:MainWindowViewModel">
+             x:DataType="vm:MainWindowViewModel"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Border Background="{DynamicResource ZiwaSurfaceBrush}"
           BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
           BorderThickness="0,0,0,1"
@@ -11,7 +12,7 @@
       <StackPanel DockPanel.Dock="Left" Margin="0,0,8,0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
         <Button x:Name="ProjectFileMenuButton" Classes="workspaceAction iconOnly"
                 ToolTip.Tip="ملف المشروع" AutomationProperties.Name="ملف المشروع">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFolder}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="FolderOpen" />
           <Button.Flyout>
             <Flyout>
               <StackPanel MinWidth="235" Spacing="2">
@@ -58,21 +59,21 @@
         </Button>
         <Button x:Name="QuickSaveButton" Classes="workspaceAction iconOnly" Command="{Binding SaveProjectCommand}"
                 ToolTip.Tip="حفظ المشروع (Ctrl+S)" AutomationProperties.Name="حفظ سريع">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSave}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Save" />
         </Button>
         <Border Classes="workspaceDivider" Margin="4,0" />
         <Button x:Name="UndoButton" Classes="workspaceAction iconOnly" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
                 ToolTip.Tip="{Binding UndoToolTipText}" AutomationProperties.Name="تراجع">
-          <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconUndo}" />
+          <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" />
         </Button>
         <Button x:Name="RedoButton" Classes="workspaceAction iconOnly" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"
                 ToolTip.Tip="{Binding RedoToolTipText}" AutomationProperties.Name="إعادة">
-          <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconRedo}" />
+          <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" />
         </Button>
         <Border Classes="workspaceDivider" Margin="4,0" />
         <Button x:Name="TemplatesMenuButton" Classes="workspaceAction iconOnly"
                 ToolTip.Tip="قوالب البدء السريع" AutomationProperties.Name="قوالب البدء السريع">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconTemplates}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Grid" />
           <Button.Flyout>
             <Flyout>
               <StackPanel MinWidth="220" Spacing="2">
@@ -90,7 +91,7 @@
                 <Button x:Name="QuickStartCreativeCollageButton" Classes="studioMenuItem" Click="OnTemplateMenuItemClick" Command="{Binding StartCreativeCollageSheetCommand}"
                         ToolTip.Tip="ألبوم كولاج A4" AutomationProperties.Name="ألبوم كولاج A4">
                   <StackPanel Classes="workspaceActionLabel">
-                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+                    <ic:FluentIcon Classes="workspaceIcon" Icon="Board" />
                     <TextBlock Text="ألبوم كولاج A4" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
@@ -99,7 +100,7 @@
                         IsVisible="{Binding IsFreeformMode}"
                         ToolTip.Tip="نقل للكولاج" AutomationProperties.Name="نقل إلى الكولاج">
                   <StackPanel Classes="workspaceActionLabel">
-                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+                    <ic:FluentIcon Classes="workspaceIcon" Icon="Board" />
                     <TextBlock Text="نقل للكولاج" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
@@ -107,7 +108,7 @@
                         IsVisible="{Binding IsCollageMode}" IsEnabled="{Binding CanConvertOrShuffleCollage}"
                         ToolTip.Tip="تحويل لوضع حر" AutomationProperties.Name="تحويل إلى وضع حر">
                   <StackPanel Classes="workspaceActionLabel">
-                    <PathIcon Classes="workspaceIcon" Data="{StaticResource IconShape}" />
+                    <ic:FluentIcon Classes="workspaceIcon" Icon="Shapes" />
                     <TextBlock Text="تحويل لوضع حر" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
@@ -118,20 +119,20 @@
         <Button x:Name="CollageModeToggleButton" Classes="workspaceAction iconOnly" Classes.active="{Binding IsCollageMode}"
                 Command="{Binding ToggleCollageModeCommand}"
                 ToolTip.Tip="{Binding CollageModeToggleToolTip}" AutomationProperties.Name="تبديل وضع الكولاج">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Board" />
         </Button>
       </StackPanel>
 
       <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
         <Button x:Name="CommandPaletteButton" Classes="workspaceAction iconOnly subtleAction" Command="{Binding ToggleCommandPaletteCommand}"
                 ToolTip.Tip="البحث عن الأوامر (Ctrl+K)" AutomationProperties.Name="لوحة الأوامر">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSearch}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Search" />
         </Button>
         <Border Classes="toolGroup" Margin="2,0">
           <StackPanel Orientation="Horizontal" Spacing="0">
             <Button x:Name="ZoomOutButton" Classes="workspaceAction iconOnly" Command="{Binding ZoomOutCommand}"
                     ToolTip.Tip="تصغير المعاينة" AutomationProperties.Name="تصغير المعاينة">
-              <PathIcon Classes="workspaceIcon" Width="13" Height="13" Data="{StaticResource IconMinus}" />
+              <ic:FluentIcon Classes="workspaceIcon" Width="13" Height="13" Icon="Subtract" FontSize="13" />
             </Button>
             <Button x:Name="ResetZoomButton" Classes="workspaceAction zoomReadout" Command="{Binding ResetZoomCommand}"
                     ToolTip.Tip="إعادة التكبير إلى 100% (Ctrl+1)" AutomationProperties.Name="إعادة التكبير إلى 100%">
@@ -139,39 +140,39 @@
             </Button>
             <Button x:Name="ZoomInButton" Classes="workspaceAction iconOnly" Command="{Binding ZoomInCommand}"
                     ToolTip.Tip="تكبير المعاينة" AutomationProperties.Name="تكبير المعاينة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
             </Button>
           </StackPanel>
         </Border>
         <Button x:Name="FitPageButton" Classes="workspaceAction iconOnly" Command="{Binding FitPageCommand}"
                 ToolTip.Tip="ملاءمة الصفحة (Ctrl+0)" AutomationProperties.Name="ملاءمة الصفحة">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFitPage}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" />
         </Button>
         <Button x:Name="ZenModeButton" Classes="workspaceAction iconOnly" Command="{Binding ToggleZenModeCommand}"
                 ToolTip.Tip="وضع التركيز الكامل (Ctrl+.)" AutomationProperties.Name="وضع التركيز">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFocus}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="FullScreenMaximize" />
         </Button>
         <Border Classes="workspaceDivider" Margin="4,0" />
         <Button x:Name="ThemeToggleButton" Classes="workspaceAction iconOnly" Command="{Binding ToggleThemeCommand}"
                 ToolTip.Tip="{Binding ThemeToggleText}" AutomationProperties.Name="{Binding ThemeToggleText}">
           <Grid>
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSun}" IsVisible="{Binding IsDarkTheme}" />
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMoon}" IsVisible="{Binding !IsDarkTheme}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="WeatherSunny" IsVisible="{Binding IsDarkTheme}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="WeatherMoon" IsVisible="{Binding !IsDarkTheme}" />
           </Grid>
         </Button>
         <Button x:Name="AccountHeaderButton" Classes="workspaceAction iconOnly" Command="{Binding OpenAccountDialogCommand}"
                 ToolTip.Tip="{Binding AccountHeaderBadgeText}" AutomationProperties.Name="الحساب والترخيص (Ctrl+Shift+A)">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconAccount}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Person" />
         </Button>
         <Border Classes="workspaceDivider" Margin="4,0" />
         <Button x:Name="PrintDialogButton" Classes="workspaceAction iconOnly subtleAction" Command="{Binding OpenPrintDialogCommand}"
                 ToolTip.Tip="طباعة وتصدير PDF وCMYK (Ctrl+P)" AutomationProperties.Name="طباعة وتصدير احترافي">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPrinter}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Print" />
         </Button>
         <Button x:Name="Export300DpiButton" Classes="workspaceAction primary" Command="{Binding ExportSample300DpiCommand}"
                 ToolTip.Tip="تصدير 300 DPI (Ctrl+E)" AutomationProperties.Name="تصدير الورقة النشطة بدقة 300 DPI">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconExport}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowExportUp" />
             <TextBlock Text="تصدير" />
           </StackPanel>
         </Button>

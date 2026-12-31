@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ic="using:FluentIcons.Avalonia">
   <StyleInclude Source="avares://Ziwa.App/Themes/WorkspaceStyles.axaml" />
   <StyleInclude Source="avares://Ziwa.App/Themes/QuickBarStyles.axaml" />
   <!-- Apple HIG Control Polish (No Raw Hex Literals) -->
@@ -250,7 +251,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="Button.studioPrimary PathIcon">
+  <Style Selector="Button.studioPrimary PathIcon, Button.studioPrimary ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
   </Style>
 
@@ -292,7 +293,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="Button.studioTinted PathIcon">
+  <Style Selector="Button.studioTinted PathIcon, Button.studioTinted ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
 
@@ -314,7 +315,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="BorderThickness" Value="2" />
   </Style>
-  <Style Selector="Button.studioDestructive PathIcon">
+  <Style Selector="Button.studioDestructive PathIcon, Button.studioDestructive ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
   </Style>
 
@@ -336,8 +337,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="Button.studioSegment.active PathIcon">
+  <Style Selector="Button.studioSegment.active PathIcon, Button.studioSegment.active ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="Button.studioSegment.active ic|FluentIcon">
+    <Setter Property="IconVariant" Value="Filled" />
   </Style>
   <Style Selector="Button.studioSegment:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
@@ -367,8 +371,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="ToggleButton.studioSegment:checked PathIcon">
+  <Style Selector="ToggleButton.studioSegment:checked PathIcon, ToggleButton.studioSegment:checked ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.studioSegment:checked ic|FluentIcon">
+    <Setter Property="IconVariant" Value="Filled" />
   </Style>
 
   <!-- Unified Flyout Menu Item -->

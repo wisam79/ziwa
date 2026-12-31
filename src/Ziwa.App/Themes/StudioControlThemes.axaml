@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:controls="using:Ziwa.App.Controls">
+                    xmlns:controls="using:Ziwa.App.Controls"
+                    xmlns:ic="using:FluentIcons.Avalonia">
 
   <!-- Unified Modal Dialog Shell -->
   <ControlTheme x:Key="{x:Type controls:StudioDialogShell}" TargetType="controls:StudioDialogShell">
@@ -56,10 +57,11 @@
                           ToolTip.Tip="{TemplateBinding CloseToolTip}"
                           AutomationProperties.Name="{TemplateBinding CloseAccessibleName}"
                           VerticalAlignment="Center">
-                    <PathIcon Data="{StaticResource IconWindowClose}"
-                              Width="11"
-                              Height="11"
-                              IsHitTestVisible="False" />
+                    <ic:FluentIcon Icon="Dismiss"
+                                   FontSize="12"
+                                   Width="12"
+                                   Height="12"
+                                   IsHitTestVisible="False" />
                   </Button>
                 </Grid>
               </Border>

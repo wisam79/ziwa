@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorSlotFillSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="CollageSlotQuickActionsCard"
                          IsVisible="{Binding IsCollageSlotSelected}">
@@ -52,31 +53,31 @@
               <Button x:Name="SlotRotateCcwButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding RotateSelectedSlotCcwCommand}"
                       ToolTip.Tip="تدوير 90° عكس عقارب الساعة" AutomationProperties.Name="تدوير عكسي">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCcw}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateCounterclockwise" />
               </Button>
               <Button x:Name="SlotRotateCwButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding RotateSelectedSlotCommand}"
                       ToolTip.Tip="تدوير 90° باتجاه عقارب الساعة" AutomationProperties.Name="تدوير">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCw}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" />
               </Button>
               <Button x:Name="SlotFlipHButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding FlipSelectedSlotCommand}"
                       ToolTip.Tip="قلب أفقي" AutomationProperties.Name="قلب الخانة أفقياً">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFlipHorizontal}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="FlipHorizontal" />
               </Button>
               <Button x:Name="SlotSwapPrevButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding SwapSelectedSlotPreviousCommand}"
                       ToolTip.Tip="تبديل مع الخانة السابقة" AutomationProperties.Name="تبديل مع السابقة">
-                <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageEarlier}" />
+                <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ChevronLeft" />
               </Button>
               <Button x:Name="SlotSwapNextButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       Command="{Binding SwapSelectedSlotNextCommand}"
                       ToolTip.Tip="تبديل مع الخانة التالية" AutomationProperties.Name="تبديل مع التالية">
-                <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageLater}" />
+                <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ChevronRight" />
               </Button>
               <Button x:Name="SlotFillMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                       ToolTip.Tip="المزيد من أوامر صورة الخانة" AutomationProperties.Name="المزيد من أوامر الملء">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="MoreHorizontal" />
                 <Button.Flyout>
                   <MenuFlyout Placement="BottomEdgeAlignedLeft" ShowMode="Standard">
                     <MenuItem Header="توجيه تلقائي" Command="{Binding AutoOrientSelectedSlotCommand}" />

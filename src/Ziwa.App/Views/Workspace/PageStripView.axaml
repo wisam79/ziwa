@@ -3,7 +3,8 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              xmlns:local="using:Ziwa.App.Views.Workspace"
              x:Class="Ziwa.App.Views.Workspace.PageStripView"
-             x:DataType="vm:MainWindowViewModel">
+             x:DataType="vm:MainWindowViewModel"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Border Background="{DynamicResource ZiwaSurfaceBrush}"
           BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
           BorderThickness="0,1,0,1"
@@ -13,13 +14,13 @@
         <Button x:Name="AddPageButton" Classes="workspaceAction subtleAction" Command="{Binding AddPageCommand}"
                 ToolTip.Tip="إضافة صفحة حرة (Ctrl+Shift+N)" AutomationProperties.Name="إضافة صفحة">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconPlus}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
             <TextBlock Text="صفحة" />
           </StackPanel>
         </Button>
         <Button x:Name="AddCollagePageButton" Classes="workspaceAction iconOnly subtleAction" Command="{Binding AddCollagePageCommand}"
                 ToolTip.Tip="إضافة صفحة كولاج" AutomationProperties.Name="إضافة صفحة كولاج">
-          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCollage}" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Board" />
         </Button>
         <Button x:Name="FrontBackToggleButton" Classes="workspaceAction subtleAction" Command="{Binding EnsureOrToggleFrontBackCommand}"
                 ToolTip.Tip="وجه وظهر" AutomationProperties.Name="وجه وظهر" Content="وجه / ظهر" />
@@ -27,19 +28,19 @@
         <StackPanel Orientation="Horizontal" Spacing="2">
           <Button x:Name="DuplicatePageButton" Classes="workspaceAction iconOnly" Command="{Binding DuplicateActivePageCommand}"
                   ToolTip.Tip="تكرار الصفحة النشطة" AutomationProperties.Name="تكرار الصفحة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDuplicate}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" />
           </Button>
           <Button x:Name="MovePageEarlierButton" Classes="workspaceAction iconOnly" Command="{Binding MovePageEarlierCommand}" IsEnabled="{Binding CanMovePageEarlier}"
                   ToolTip.Tip="تقديم الصفحة" AutomationProperties.Name="تقديم الصفحة">
-            <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageEarlier}" />
+            <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ChevronLeft" />
           </Button>
           <Button x:Name="MovePageLaterButton" Classes="workspaceAction iconOnly" Command="{Binding MovePageLaterCommand}" IsEnabled="{Binding CanMovePageLater}"
                   ToolTip.Tip="تأخير الصفحة" AutomationProperties.Name="تأخير الصفحة">
-            <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconPageLater}" />
+            <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ChevronRight" />
           </Button>
           <Button x:Name="DeletePageButton" Classes="workspaceAction iconOnly destructive" Command="{Binding DeleteActivePageCommand}" IsEnabled="{Binding CanDeleteActivePage}"
                   ToolTip.Tip="حذف الصفحة" AutomationProperties.Name="حذف الصفحة">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconDelete}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" />
           </Button>
         </StackPanel>
       </StackPanel>
@@ -71,7 +72,7 @@
                 <StackPanel Classes="workspaceActionLabel">
                   <Ellipse Classes="pageTabMarker" Width="6" Height="6" VerticalAlignment="Center"
                            Fill="{DynamicResource ZiwaFocusStrokeBrush}" />
-                  <PathIcon Data="{StaticResource IconCollage}" Width="12" Height="12" VerticalAlignment="Center"
+                  <ic:FluentIcon Icon="Board" FontSize="12" Width="12" Height="12" VerticalAlignment="Center"
                             Foreground="{DynamicResource ZiwaFocusStrokeBrush}"
                             IsVisible="{Binding IsCollagePage}" IsHitTestVisible="False" />
                   <TextBlock Text="{Binding DisplayLabel}" TextTrimming="CharacterEllipsis" MaxWidth="144" />

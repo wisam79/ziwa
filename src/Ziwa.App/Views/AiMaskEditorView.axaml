@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.AiMaskEditorView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="تعديل القناع"
                               Subtitle="{Binding MaskEditorTargetTitle}"
                               CloseCommand="{Binding CloseMaskEditorCommand}"
@@ -24,7 +25,7 @@
                     Command="{Binding SetEraseMaskBrushCommand}"
                     ToolTip.Tip="فرشاة المسح (إزالة الخلفية)"
                     AutomationProperties.Name="فرشاة المسح">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconEraser}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Eraser" />
             </Button>
             <Button x:Name="RestoreBrushModeButton"
                     Classes="workspaceAction iconOnly"
@@ -32,7 +33,7 @@
                     Command="{Binding SetRestoreMaskBrushCommand}"
                     ToolTip.Tip="فرشاة الاستعادة (إظهار الأصل)"
                     AutomationProperties.Name="فرشاة الاستعادة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" />
             </Button>
           </StackPanel>
         </Border>
@@ -42,13 +43,13 @@
                     Command="{Binding UndoMaskStrokeCommand}" IsEnabled="{Binding CanUndoMaskStroke}"
                     ToolTip.Tip="تراجع عن آخر ضربة فرشاة"
                     AutomationProperties.Name="تراجع عن ضربة الفرشاة">
-              <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconUndo}" />
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" />
             </Button>
             <Button x:Name="MaskStrokeRedoButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RedoMaskStrokeCommand}" IsEnabled="{Binding CanRedoMaskStroke}"
                     ToolTip.Tip="إعادة ضربة الفرشاة"
                     AutomationProperties.Name="إعادة ضربة الفرشاة">
-              <PathIcon Classes="workspaceIcon rtlMirror" Data="{StaticResource IconRedo}" />
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" />
             </Button>
           </StackPanel>
         </Border>
@@ -58,19 +59,19 @@
                     Command="{Binding InvertMaskCommand}"
                     ToolTip.Tip="عكس مناطق الإظهار والإخفاء في القناع"
                     AutomationProperties.Name="عكس القناع">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconInvert}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="DarkTheme" />
             </Button>
             <Button x:Name="ResetAutoMaskButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ResetMaskToAutoCommand}"
                     ToolTip.Tip="استعادة القناع التلقائي"
                     AutomationProperties.Name="إعادة القناع التلقائي">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconReset}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowReset" />
             </Button>
             <Button x:Name="ResetMaskViewButton" Classes="workspaceAction iconOnly"
                     Click="OnResetMaskViewClick"
                     ToolTip.Tip="ملاءمة العرض الكامل (R)"
                     AutomationProperties.Name="إعادة ضبط عرض القناع">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconFitPage}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" />
             </Button>
           </StackPanel>
         </Border>

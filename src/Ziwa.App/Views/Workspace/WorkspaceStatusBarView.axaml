@@ -3,7 +3,8 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.WorkspaceStatusBarView"
              x:DataType="vm:MainWindowViewModel"
-             FontSize="{StaticResource WorkspaceSmallLabelSize}">
+             FontSize="{StaticResource WorkspaceSmallLabelSize}"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Border Background="{DynamicResource ZiwaStageBackgroundBrush}"
           Padding="12,3">
     <Grid x:Name="StatusBarGrid" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" MinHeight="24">
@@ -14,10 +15,10 @@
               ToolTip.Tip="الوضع النشط">
         <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
           <Grid Width="11" Height="11" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource IconCollage}" Width="11" Height="11"
+            <ic:FluentIcon Icon="Board" FontSize="11" Width="11" Height="11"
                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
                       IsVisible="{Binding IsCollageMode}" IsHitTestVisible="False" />
-            <PathIcon Data="{StaticResource IconShape}" Width="11" Height="11"
+            <ic:FluentIcon Icon="Shapes" FontSize="11" Width="11" Height="11"
                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
                       IsVisible="{Binding IsFreeformMode}" IsHitTestVisible="False" />
           </Grid>

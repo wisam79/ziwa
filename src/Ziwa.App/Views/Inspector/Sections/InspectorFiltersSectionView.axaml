@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorFiltersSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="8">
     <controls:StudioCard x:Name="ImageFiltersCard">
       <StackPanel Spacing="8">
@@ -63,27 +64,27 @@
                     Command="{Binding AutoEnhancePhotoCommand}"
                     ToolTip.Tip="تحسين تلقائي"
                     AutomationProperties.Name="تحسين تلقائي للصورة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconSparkles}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
             </Button>
             <Button x:Name="ResetFilterButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ResetImageOrSlotFiltersCommand}"
                     ToolTip.Tip="تصفير المرشحات"
                     AutomationProperties.Name="إعادة تعيين المرشح">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconReset}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowReset" />
             </Button>
             <Button x:Name="RestoreOriginalImageButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RestoreOriginalImageCommand}"
                     IsVisible="{Binding CanRestoreOriginalTarget}"
                     ToolTip.Tip="استعادة الصورة الأصلية"
                     AutomationProperties.Name="استعادة الأصل">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconRotateCcw}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateCounterclockwise" />
             </Button>
             <Button x:Name="ApplyFilterAllSlotsButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ApplyFiltersToAllSlotsCommand}"
                     IsVisible="{Binding IsCollageMode}"
                     ToolTip.Tip="تطبيق المرشحات على كل الخانات"
                     AutomationProperties.Name="تطبيق على كل الخانات">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconApplyAll}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
             </Button>
           </StackPanel>
         </Border>

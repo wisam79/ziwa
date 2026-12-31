@@ -156,7 +156,15 @@ export function auditAxamlFiles(axamlFiles, themeKeys, report) {
           });
         } else if (buttonStack.length > 0) {
           const curBtn = buttonStack[buttonStack.length - 1];
-          if (tok.tagName === 'PathIcon') curBtn.hasPathIcon = true;
+          if (
+            tok.tagName === 'PathIcon' ||
+            tok.tagName === 'FluentIcon' ||
+            tok.tagName === 'ic:FluentIcon' ||
+            tok.tagName === 'SymbolIcon' ||
+            tok.tagName === 'ic:SymbolIcon'
+          ) {
+            curBtn.hasPathIcon = true;
+          }
           if (tok.tagName === 'TextBlock' || tok.tagName === 'TextBox' || tok.tagName === 'AccessText') {
             curBtn.hasTextLabel = true;
           }

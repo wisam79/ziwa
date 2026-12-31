@@ -5,7 +5,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Dialogs.StickerStudioView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <controls:StudioDialogShell Title="استوديو الملصقات"
                               CloseCommand="{Binding CloseStickerStudioCommand}"
                               CloseToolTip="إغلاق استوديو الملصقات (Esc)"
@@ -75,7 +76,7 @@
                       ToolTip.Tip="تطبيق هويتي على الملصق"
                       AutomationProperties.Name="تطبيق هويتي">
                 <StackPanel Classes="workspaceActionLabel">
-                  <PathIcon Data="{StaticResource IconBrand}" Width="12" Height="12" IsHitTestVisible="False" />
+                  <ic:FluentIcon Icon="Diamond" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
                   <TextBlock Text="هويتي" FontSize="11" />
                 </StackPanel>
               </Button>
@@ -133,8 +134,8 @@
                         ToolTip.Tip="قفل نسبة العرض إلى الارتفاع"
                         AutomationProperties.Name="قفل نسبة المقاس">
                   <Grid>
-                    <PathIcon Data="{StaticResource IconLock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsStickerAspectLocked}" />
-                    <PathIcon Data="{StaticResource IconUnlock}" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsStickerAspectLocked}" />
+                    <ic:FluentIcon Icon="LockClosed" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding IsStickerAspectLocked}" />
+                    <ic:FluentIcon Icon="LockOpen" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" IsVisible="{Binding !IsStickerAspectLocked}" />
                   </Grid>
                 </Button>
                 <controls:StudioNumberField x:Name="StickerHeightField"
@@ -181,7 +182,7 @@
                         Command="{Binding InvertStickerPaletteCommand}"
                         ToolTip.Tip="عكس الأساسي والخلفية"
                         AutomationProperties.Name="عكس ألوان الملصق">
-                  <PathIcon Data="{StaticResource IconInvert}" Width="15" Height="15" IsHitTestVisible="False" />
+                  <ic:FluentIcon Icon="DarkTheme" FontSize="15" Width="15" Height="15" IsHitTestVisible="False" />
                 </Button>
               </Grid>
 
@@ -330,7 +331,7 @@
                 ToolTip.Tip="توليفة ألوان OKLCH عشوائية ذكية"
                 AutomationProperties.Name="توليفة عشوائية">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Data="{StaticResource IconSparkles}" Width="14" Height="14" IsHitTestVisible="False" />
+            <ic:FluentIcon Icon="Sparkle" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
             <TextBlock Text="عشوائي" />
           </StackPanel>
         </Button>
@@ -350,7 +351,7 @@
                 ToolTip.Tip="{Binding StickerSheetFillToolTip}"
                 AutomationProperties.Name="تعبئة الورقة بالملصق">
           <StackPanel Classes="workspaceActionLabel">
-            <PathIcon Data="{StaticResource IconTemplates}" Width="14" Height="14" IsHitTestVisible="False" />
+            <ic:FluentIcon Icon="Grid" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
             <TextBlock Text="تعبئة" />
           </StackPanel>
         </Button>

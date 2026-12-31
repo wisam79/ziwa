@@ -3,7 +3,8 @@
              xmlns:vm="using:Ziwa.App.ViewModels"
              x:Class="Ziwa.App.Views.Workspace.WorkspaceRailView"
              x:DataType="vm:MainWindowViewModel"
-             Width="{StaticResource RailWidth}">
+             Width="{StaticResource RailWidth}"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Border Background="{DynamicResource ZiwaSurfaceBrush}"
           BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
           BorderThickness="0,0,1,0">
@@ -17,8 +18,8 @@
                 AutomationProperties.Name="أداة التحديد والتحريك">
           <Grid Width="38" Height="34">
             <Border Classes="railActiveIndicator" />
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconCursor}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Cursor" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Grid>
         </Button>
         <StackPanel x:Name="FreeformRailTools" Spacing="2" IsVisible="{Binding IsFreeformMode}">
@@ -28,14 +29,14 @@
                   ToolTip.Tip="أداة النص (T)" AutomationProperties.Name="أداة النص">
             <Grid Width="38" Height="34">
               <Border Classes="railActiveIndicator" />
-              <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                        Data="{StaticResource IconText}" />
+              <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                        Icon="TextT" FontSize="{StaticResource WorkspaceRailIconSize}" />
             </Grid>
           </Button>
           <Button x:Name="TextPresetsButton" Classes="workspaceAction railTool"
                   ToolTip.Tip="قوالب النص" AutomationProperties.Name="قوالب النص الجاهزة">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconSparkles}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Sparkle" FontSize="{StaticResource WorkspaceRailIconSize}" />
             <Button.Flyout>
               <Flyout Placement="LeftEdgeAlignedTop">
                 <StackPanel MinWidth="185" Spacing="2">
@@ -56,13 +57,13 @@
           </Button>
           <Button x:Name="CurvedSealToolButton" Classes="workspaceAction railTool" Command="{Binding AddCurvedSealCommand}"
                   ToolTip.Tip="ختم منحنٍ" AutomationProperties.Name="إدراج ختم عربي منحنٍ">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconSeal}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="RibbonStar" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="ShapeToolButton" Classes="workspaceAction railTool"
                   ToolTip.Tip="إدراج شكل" AutomationProperties.Name="إدراج شكل هندسي">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconShape}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Shapes" FontSize="{StaticResource WorkspaceRailIconSize}" />
             <Button.Flyout>
               <Flyout Placement="LeftEdgeAlignedTop">
                 <StackPanel MinWidth="175" Spacing="2">
@@ -82,47 +83,47 @@
           <Border Classes="workspaceDivider railDivider" Margin="0,2" />
           <Button x:Name="StickerStudioToolButton" Classes="workspaceAction railTool" Command="{Binding OpenStickerStudioCommand}"
                   ToolTip.Tip="استوديو الملصقات" AutomationProperties.Name="استوديو الملصقات">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconSticker}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Sticker" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="BrandLogoToolButton" Classes="workspaceAction railTool" Command="{Binding InsertBrandLogoCommand}"
                   ToolTip.Tip="شعار الاستوديو" AutomationProperties.Name="شعار الاستوديو">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconBrand}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Diamond" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
         </StackPanel>
         <StackPanel x:Name="CollageRailTools" Spacing="2" IsVisible="{Binding IsCollageMode}">
           <Button x:Name="CollageSheetSetupRailButton" Classes="workspaceAction railTool" Command="{Binding ShowInspectorPageCommand}"
                   ToolTip.Tip="إعدادات شبكة الكولاج" AutomationProperties.Name="إعدادات شبكة الكولاج">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconCollage}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Board" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="CollageAddFloatingSlotRailButton" Classes="workspaceAction railTool" Command="{Binding AddFloatingCollageSlotCommand}"
                   ToolTip.Tip="إضافة خانة كولاج" AutomationProperties.Name="إضافة خانة كولاج">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconPlus}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Add" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="CollageSmartFitRailButton" Classes="workspaceAction railTool" Command="{Binding SmartFitCollageLayoutCommand}"
                   ToolTip.Tip="توزيع ذكي للصور" AutomationProperties.Name="توزيع ذكي للكولاج">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconSparkles}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Sparkle" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="CollageAutoPackRailButton" Classes="workspaceAction railTool" Command="{Binding AutoPackCollageSheetCommand}"
                   ToolTip.Tip="أقصى تعبئة للورقة" AutomationProperties.Name="أقصى تعبئة للكولاج">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconTemplates}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Grid" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Button x:Name="CollageConvertToFreeformRailButton" Classes="workspaceAction railTool" Command="{Binding ConvertCollageToFreeformCommand}"
                   IsEnabled="{Binding CanConvertOrShuffleCollage}"
                   ToolTip.Tip="تحويل الكولاج لعناصر حرة" AutomationProperties.Name="تحويل الكولاج لعناصر حرة">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconShape}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="Shapes" FontSize="{StaticResource WorkspaceRailIconSize}" />
           </Button>
           <Border Classes="workspaceDivider railDivider" Margin="0,2" />
           <Button x:Name="CollageOverlayInsertButton" Classes="workspaceAction railTool"
                   ToolTip.Tip="عناصر فوق الكولاج" AutomationProperties.Name="إدراج عناصر فوق الكولاج">
-            <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconText}" />
+            <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                      Icon="TextT" FontSize="{StaticResource WorkspaceRailIconSize}" />
             <Button.Flyout>
               <Flyout Placement="LeftEdgeAlignedTop">
                 <StackPanel MinWidth="185" Spacing="2">
@@ -147,21 +148,21 @@
         <Border Classes="workspaceDivider railDivider" Margin="0,2" />
         <Button x:Name="ImportImageToolButton" Classes="workspaceAction railTool" Command="{Binding ImportImageCommand}"
                 ToolTip.Tip="{Binding ImportImageToolTipText}" AutomationProperties.Name="إدراج صورة">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconImage}" />
+          <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Icon="Image" FontSize="{StaticResource WorkspaceRailIconSize}" />
         </Button>
         <Button x:Name="ScannerToolButton" Classes="workspaceAction railTool" Command="{Binding OpenDocumentScannerCommand}"
                 ToolTip.Tip="ماسح المستندات (Ctrl+Shift+D)" AutomationProperties.Name="الماسح الذكي للمستندات">
-          <PathIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
-                    Data="{StaticResource IconScanner}" />
+          <ic:FluentIcon Classes="workspaceIcon" Width="{StaticResource WorkspaceRailIconSize}" Height="{StaticResource WorkspaceRailIconSize}"
+                    Icon="ScanObject" FontSize="{StaticResource WorkspaceRailIconSize}" />
         </Button>
         <Button x:Name="PhoneBridgeToolButton" Classes="workspaceAction railTool" Command="{Binding OpenPhoneBridgeDialogCommand}"
                 ToolTip.Tip="جسر الهاتف (Ctrl+Shift+P)" AutomationProperties.Name="جسر كاميرا الهاتف">
           <Grid Width="22" Height="22" HorizontalAlignment="Center">
-            <PathIcon Classes="workspaceIcon"
+            <ic:FluentIcon Classes="workspaceIcon"
                       Width="{StaticResource WorkspaceRailIconSize}"
                       Height="{StaticResource WorkspaceRailIconSize}"
-                      Data="{StaticResource IconPhoneBridge}" />
+                      Icon="Phone" FontSize="{StaticResource WorkspaceRailIconSize}" />
             <Ellipse Width="7"
                      Height="7"
                      HorizontalAlignment="Right"

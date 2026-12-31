@@ -6,7 +6,8 @@
              xmlns:sections="using:Ziwa.App.Views.Inspector.Sections"
              x:Class="Ziwa.App.Views.Inspector.InspectorPageView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <ScrollViewer x:Name="PageScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="12,4,12,14" Spacing="4">
       <controls:StudioCard x:Name="PreflightCard"
@@ -74,7 +75,7 @@
                     Command="{Binding ApplyPageGeometryCommand}"
                     ToolTip.Tip="تطبيق المقاس والنزيف"
                     AutomationProperties.Name="تطبيق مقاس الورقة">
-              <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="CheckmarkCircle" />
             </Button>
           </Grid>
           <WrapPanel ItemSpacing="6" LineSpacing="4">
@@ -107,7 +108,7 @@
                   Command="{Binding RenameDocumentCommand}"
                   ToolTip.Tip="حفظ الاسم الجديد للمشروع"
                   AutomationProperties.Name="تسمية المشروع">
-            <PathIcon Classes="workspaceIcon" Data="{StaticResource IconCheckCircle}" />
+            <ic:FluentIcon Classes="workspaceIcon" Icon="CheckmarkCircle" />
           </Button>
         </Grid>
       </controls:StudioCard>

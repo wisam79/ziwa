@@ -5,7 +5,8 @@
              xmlns:sections="using:Ziwa.App.Views.Inspector.Sections"
              x:Class="Ziwa.App.Views.Inspector.InspectorPropertiesView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <Grid RowDefinitions="Auto,*">
     <!-- Keep cancellation available while scrolling or changing the selection. -->
     <StackPanel Margin="12,0">
@@ -85,7 +86,7 @@
                       Command="{Binding OpenSelectionMenuCommand}"
                       ToolTip.Tip="خيارات العنصر"
                       AutomationProperties.Name="خيارات العنصر">
-                <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMore}" />
+                <ic:FluentIcon Classes="workspaceIcon" Icon="MoreHorizontal" />
               </Button>
             </Grid>
           </Border>
@@ -157,13 +158,13 @@
                                 Command="{Binding ToggleSvgTintCommand}"
                                 ToolTip.Tip="تلوين الشعار المتجه بضغطة واحدة"
                                 AutomationProperties.Name="تلوين الشعار">
-                          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconBrush}" />
+                          <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" />
                         </Button>
                         <Button x:Name="ClearSvgTintButton" Classes="workspaceAction iconOnly"
                                 Command="{Binding ClearSvgTintCommand}"
                                 ToolTip.Tip="استعادة ألوان الشعار الأصلية"
                                 AutomationProperties.Name="إزالة تلوين الشعار">
-                          <PathIcon Classes="workspaceIcon" Data="{StaticResource IconReset}" />
+                          <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowReset" />
                         </Button>
                       </StackPanel>
                     </Border>
@@ -196,19 +197,19 @@
                               Command="{Binding GroupCommand}" IsVisible="{Binding CanGroup}"
                               ToolTip.Tip="تجميع العناصر المحددة (Ctrl+G)"
                               AutomationProperties.Name="تجميع العناصر المحددة">
-                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconGroup}" />
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="Group" />
                       </Button>
                       <Button x:Name="UngroupButton" Classes="workspaceAction iconOnly"
                               Command="{Binding UngroupCommand}" IsVisible="{Binding CanUngroup}"
                               ToolTip.Tip="فك التجميع (Ctrl+Shift+G)"
                               AutomationProperties.Name="فك التجميع">
-                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconUngroup}" />
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="GroupDismiss" />
                       </Button>
                       <Button x:Name="MaskWithShapeButton" Classes="workspaceAction iconOnly"
                               Command="{Binding MaskWithShapeCommand}" IsVisible="{Binding CanMaskImageWithShape}"
                               ToolTip.Tip="قنّع الصورة بهذا الشكل"
                               AutomationProperties.Name="قنّع الصورة بهذا الشكل">
-                        <PathIcon Classes="workspaceIcon" Data="{StaticResource IconMask}" />
+                        <ic:FluentIcon Classes="workspaceIcon" Icon="SquareHint" />
                       </Button>
                     </StackPanel>
                   </Border>

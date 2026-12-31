@@ -4,7 +4,8 @@
              xmlns:local="using:Ziwa.App.Views.Inspector"
              x:Class="Ziwa.App.Views.Inspector.InspectorPanelView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <UserControl.Styles>
     <StyleInclude Source="avares://Ziwa.App/Themes/InspectorStyles.axaml" />
   </UserControl.Styles>
@@ -15,13 +16,13 @@
               IsVisible="{Binding HasPreflightWarnings}" Command="{Binding ShowInspectorWarningsCommand}"
               ToolTip.Tip="{Binding PreflightSummaryText}" AutomationProperties.Name="{Binding PreflightSummaryText}">
         <StackPanel Classes="workspaceActionLabel">
-          <PathIcon Width="13" Height="13" IsHitTestVisible="False" Data="{StaticResource IconWarning}" />
+          <ic:FluentIcon Width="13" Height="13" IsHitTestVisible="False" Icon="Warning" FontSize="13" />
           <TextBlock Text="{Binding PreflightIssues.Count}" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
       <Button x:Name="CloseInspectorButton" Grid.Column="2" Classes="workspaceAction iconOnly"
               Command="{Binding CloseInspectorCommand}" ToolTip.Tip="طي المفتش (Ctrl+I)" AutomationProperties.Name="طي المفتش">
-        <PathIcon Width="12" Height="12" IsHitTestVisible="False" Data="{StaticResource IconWindowClose}" />
+        <ic:FluentIcon Width="12" Height="12" IsHitTestVisible="False" Icon="Dismiss" FontSize="12" />
       </Button>
     </Grid>
     <TabControl x:Name="InspectorTabs" Grid.Row="1" Padding="0" Background="{DynamicResource ZiwaTransparentBrush}"
