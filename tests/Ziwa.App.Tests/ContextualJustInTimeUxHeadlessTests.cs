@@ -115,6 +115,7 @@ public sealed class ContextualJustInTimeUxHeadlessTests
             var textBox = window.FindControl<TextBox>("InlineCanvasTextBox")!;
             var styleBar = Assert.Single(window.GetVisualDescendants().OfType<InlineTextStyleBarView>());
 
+            textBox.Focus();
             textBox.SelectionStart = 6;
             textBox.SelectionEnd = 10; // "رائع"
             Dispatcher.UIThread.RunJobs();

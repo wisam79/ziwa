@@ -134,7 +134,8 @@ public partial class MainWindow : Window
 
     private void OnInlineCanvasTextBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty)
+        if ((e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty) &&
+            InlineCanvasTextBox.IsFocused)
         {
             int start = Math.Min(InlineCanvasTextBox.SelectionStart, InlineCanvasTextBox.SelectionEnd);
             int length = Math.Abs(InlineCanvasTextBox.SelectionEnd - InlineCanvasTextBox.SelectionStart);
