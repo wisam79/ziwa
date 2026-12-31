@@ -25,7 +25,7 @@ public sealed partial class KestrelPhoneBridgeService
         if (IPAddress.TryParse(bindIp, out IPAddress? parsedIp))
         {
             candidates.Add((parsedIp, preferredPort));
-            if (!_options.BindLoopbackOnly && !IPAddress.IsLoopback(parsedIp) && preferredPort > 0)
+            if (!_bindLoopbackOnly && !IPAddress.IsLoopback(parsedIp) && preferredPort > 0)
             {
                 candidates.Add((IPAddress.Any, preferredPort));
             }
@@ -306,10 +306,6 @@ public sealed partial class KestrelPhoneBridgeService
     private bool TokenMatches(HttpRequest request)
     {
         string? candidate = request.Headers["X-Bridge-Token"].FirstOrDefault();
-        if (string.IsNullOrWhiteSpace(candidate))
-        {
-            candidate = request.Query["token"].FirstOrDefault();
-        }
 
         string activeToken;
         lock (_stateSync)

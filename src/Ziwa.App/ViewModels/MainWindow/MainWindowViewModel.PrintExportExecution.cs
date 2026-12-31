@@ -144,7 +144,7 @@ public sealed partial class MainWindowViewModel
         Func<CancellationToken, Task> operation,
         CancellationToken externalCt)
     {
-        if (IsPrintExportBusy)
+        if (IsPrintExportBusy || _isPickingExportDestination)
         {
             return;
         }
@@ -163,6 +163,12 @@ public sealed partial class MainWindowViewModel
         {
             StatusMessage = cancelledMessageAr;
             ShowToast("إلغاء العملية", cancelledMessageAr, NotificationType.Information);
+        }
+        catch (Exception ex)
+        {
+            _appLogger?.LogError("PrintExport", $"Print/export operation failed: {ex.Message}", ex);
+            StatusMessage = $"تعذّر إتمام العملية: {ex.Message}";
+            ShowToast("الطباعة والتصدير", StatusMessage, NotificationType.Error);
         }
         finally
         {
@@ -296,7 +302,35 @@ public sealed partial class MainWindowViewModel
             ct);
     }
 
+    private bool _isPickingExportDestination;
+
     private async Task<string?> ResolveExportDestinationAsync(
+        string defaultFileName,
+        string suggestedBaseName,
+        string extension,
+        string fileTypeLabel,
+        CancellationToken ct)
+    {
+        if (IsPrintExportBusy || _isPickingExportDestination)
+        {
+            StatusMessage = "عملية طباعة أو تصدير جارية بالفعل";
+            return null;
+        }
+
+        _isPickingExportDestination = true;
+        OnPropertyChanged(nameof(CanExecutePrintOrExport));
+        try
+        {
+            return await ResolveExportDestinationCoreAsync(defaultFileName, suggestedBaseName, extension, fileTypeLabel, ct);
+        }
+        finally
+        {
+            _isPickingExportDestination = false;
+            OnPropertyChanged(nameof(CanExecutePrintOrExport));
+        }
+    }
+
+    private async Task<string?> ResolveExportDestinationCoreAsync(
         string defaultFileName,
         string suggestedBaseName,
         string extension,

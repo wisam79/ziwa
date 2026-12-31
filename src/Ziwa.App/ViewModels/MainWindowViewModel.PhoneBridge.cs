@@ -103,18 +103,40 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
-    private void SelectPhoneBridgeCloudMode()
+    private async Task SelectPhoneBridgeCloudMode(CancellationToken ct)
     {
-        if (CanUsePhoneBridgeCloud)
+        if (!CanUsePhoneBridgeCloud || _phoneBridgeCoordinator is null)
         {
-            SelectedPhoneBridgeMode = PhoneBridgeMode.Cloud;
+            return;
+        }
+
+        bool wasLanBound = !_phoneBridgeCoordinator.BindLoopbackOnly;
+        _phoneBridgeCoordinator.BindLoopbackOnly = true;
+        SelectedPhoneBridgeMode = PhoneBridgeMode.Cloud;
+        PhoneBridgeErrorText = string.Empty;
+        if (wasLanBound && IsPhoneBridgeRunning)
+        {
+            await RestartPhoneBridgeAsync(ct);
         }
     }
 
     [RelayCommand]
-    private void SelectPhoneBridgeLocalMode()
+    private async Task SelectPhoneBridgeLocalMode(CancellationToken ct)
     {
+        if (_phoneBridgeCoordinator is null)
+        {
+            return;
+        }
+
+        // LAN binding is an explicit opt-in: switching to the local Wi-Fi mode opens the bridge on the network.
+        bool wasLoopback = _phoneBridgeCoordinator.BindLoopbackOnly;
+        _phoneBridgeCoordinator.BindLoopbackOnly = false;
         SelectedPhoneBridgeMode = PhoneBridgeMode.LocalLan;
+        PhoneBridgeErrorText = string.Empty;
+        if (wasLoopback && IsPhoneBridgeRunning)
+        {
+            await RestartPhoneBridgeAsync(ct);
+        }
     }
 
     [RelayCommand]
@@ -126,6 +148,8 @@ public sealed partial class MainWindowViewModel
         }
 
         PhoneBridgeErrorText = string.Empty;
+        _phoneBridgeCoordinator.BindLoopbackOnly = SelectedPhoneBridgeMode != PhoneBridgeMode.LocalLan;
+
         PhoneBridgeStartInfo? info = await _phoneBridgeCoordinator.StartAsync(ct);
         if (info is null)
         {
@@ -138,9 +162,19 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        SelectedPhoneBridgeMode = string.IsNullOrWhiteSpace(info.CloudUrl)
-            ? PhoneBridgeMode.LocalLan
-            : PhoneBridgeMode.Cloud;
+        if (!string.IsNullOrWhiteSpace(info.CloudUrl))
+        {
+            SelectedPhoneBridgeMode = PhoneBridgeMode.Cloud;
+        }
+        else if (!_phoneBridgeCoordinator.BindLoopbackOnly)
+        {
+            SelectedPhoneBridgeMode = PhoneBridgeMode.LocalLan;
+        }
+        else
+        {
+            SelectedPhoneBridgeMode = PhoneBridgeMode.Cloud;
+            PhoneBridgeErrorText = "للاقتران عبر Wi-Fi اضغط «الشبكة المحلية»";
+        }
 
         if (!string.IsNullOrWhiteSpace(_phoneBridgeCoordinator.Status.CloudErrorMessage))
         {
@@ -160,6 +194,8 @@ public sealed partial class MainWindowViewModel
         }
 
         PhoneBridgeErrorText = string.Empty;
+        _phoneBridgeCoordinator.BindLoopbackOnly = SelectedPhoneBridgeMode != PhoneBridgeMode.LocalLan;
+
         await _phoneBridgeCoordinator.RestartAsync(ct);
         if (!string.IsNullOrWhiteSpace(_phoneBridgeCoordinator.LastErrorMessage))
         {
@@ -170,7 +206,14 @@ public sealed partial class MainWindowViewModel
 
         if (IsPhoneBridgeCloudMode && !CanUsePhoneBridgeCloud)
         {
-            SelectedPhoneBridgeMode = PhoneBridgeMode.LocalLan;
+            if (!_phoneBridgeCoordinator.BindLoopbackOnly)
+            {
+                SelectedPhoneBridgeMode = PhoneBridgeMode.LocalLan;
+            }
+            else
+            {
+                PhoneBridgeErrorText = "للاقتران عبر Wi-Fi اضغط «الشبكة المحلية»";
+            }
         }
 
         RefreshPhoneBridgeBindings();

@@ -168,7 +168,9 @@ public sealed class HarfBuzzArabicShaper
         {
             using var hbBuffer = new HarfBuzzSharp.Buffer();
             hbBuffer.Direction = run.IsRtl ? Direction.RightToLeft : Direction.LeftToRight;
-            hbBuffer.Script = run.IsArabic ? Script.Arabic : Script.Latin;
+            hbBuffer.Script = run.IsHebrew
+                ? Script.Hebrew
+                : run.IsArabic ? Script.Arabic : Script.Latin;
             hbBuffer.AddUtf16(run.Text);
 
             entry.HbFont.Shape(hbBuffer);
@@ -275,6 +277,7 @@ public sealed class HarfBuzzArabicShaper
         }
 
         bool currentRtl = baseIsRtl;
+        CharBidiClass currentScript = CharBidiClass.Neutral;
         var previous = CharBidiClass.Neutral;
         int runStart = 0;
         for (int i = 0; i < text.Length;)
@@ -282,9 +285,11 @@ public sealed class HarfBuzzArabicShaper
             int start = i;
             CharBidiClass kind = Classify(text[i++], areaText);
             bool rtl;
+            CharBidiClass script = CharBidiClass.Neutral;
             if (kind != CharBidiClass.Neutral)
             {
-                rtl = kind == CharBidiClass.RtlArabic;
+                rtl = IsRtlKind(kind);
+                script = rtl ? kind : CharBidiClass.Neutral;
                 previous = kind;
                 // Keep combining marks and joining controls in their base character's shaping run.
                 while (areaText && i < text.Length && IsMarkOrJoinControl(text[i]))
@@ -302,25 +307,30 @@ public sealed class HarfBuzzArabicShaper
 
                 var next = i < text.Length ? Classify(text[i], areaText) : CharBidiClass.Neutral;
                 rtl = previous == next && next != CharBidiClass.Neutral
-                    ? next == CharBidiClass.RtlArabic
+                    ? IsRtlKind(next)
                     : baseIsRtl && currentRtl;
             }
 
-            if (rtl != currentRtl)
+            if (rtl != currentRtl || (rtl && script != CharBidiClass.Neutral && currentScript != CharBidiClass.Neutral && script != currentScript))
             {
                 if (start > runStart)
                 {
-                    runs.Add(new TextRun(text[runStart..start], currentRtl, currentRtl));
+                    runs.Add(new TextRun(text[runStart..start], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew));
                 }
 
                 currentRtl = rtl;
+                currentScript = script;
                 runStart = start;
+            }
+            else if (rtl && currentScript == CharBidiClass.Neutral)
+            {
+                currentScript = script;
             }
         }
 
         if (runStart < text.Length)
         {
-            runs.Add(new TextRun(text[runStart..], currentRtl, currentRtl));
+            runs.Add(new TextRun(text[runStart..], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew));
         }
 
         if (baseIsRtl)
@@ -340,13 +350,21 @@ public sealed class HarfBuzzArabicShaper
             return char.IsDigit(c) ? CharBidiClass.Ltr : CharBidiClass.Neutral;
         }
 
-        if (IsArabicChar(c) || IsHebrewChar(c))
+        if (IsArabicChar(c))
         {
             return CharBidiClass.RtlArabic;
         }
 
+        if (IsHebrewChar(c))
+        {
+            return CharBidiClass.RtlHebrew;
+        }
+
         return areaText || IsLatinLetter(c) || char.IsAsciiDigit(c) ? CharBidiClass.Ltr : CharBidiClass.Neutral;
     }
+
+    private static bool IsRtlKind(CharBidiClass kind) =>
+        kind is CharBidiClass.RtlArabic or CharBidiClass.RtlHebrew;
 
     private static bool IsMarkOrJoinControl(char c) =>
         c is '\u200C' or '\u200D' || char.GetUnicodeCategory(c) is
@@ -378,11 +396,12 @@ public sealed class HarfBuzzArabicShaper
         };
     }
 
-    public readonly record struct TextRun(string Text, bool IsRtl, bool IsArabic);
+    public readonly record struct TextRun(string Text, bool IsRtl, bool IsArabic, bool IsHebrew = false);
 
     private enum CharBidiClass
     {
         RtlArabic,
+        RtlHebrew,
         Ltr,
         Neutral,
     }

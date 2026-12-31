@@ -76,7 +76,7 @@ public sealed partial class MainWindowViewModel
     public string EffectiveDpiText => $"{Document.PrintSettings.ExportDpi:0} DPI";
     public string PrintPreviewPageIndicatorText => $"صفحة {Document.ActivePageIndex + 1} من {Document.Pages.Length}";
     public bool CanCancelLastPrintJob => LastSpoolJobId is > 0 && !string.IsNullOrWhiteSpace(LastSpoolPrinterName);
-    public bool CanExecutePrintOrExport => !IsPrintExportBusy;
+    public bool CanExecutePrintOrExport => !IsPrintExportBusy && !_isPickingExportDestination;
     public bool HasNonZeroPrintOffset => Math.Abs(PrintOffsetXMm) > 0.01 || Math.Abs(PrintOffsetYMm) > 0.01;
     public bool IsCustomCmykProfileSelected => SelectedCmykProfile == CmykProfileKind.CustomIcc;
     public bool HasCustomIccFile => !string.IsNullOrWhiteSpace(CustomIccFilePath);

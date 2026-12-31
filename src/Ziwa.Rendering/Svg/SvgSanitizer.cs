@@ -21,6 +21,11 @@ public static partial class SvgSanitizer
         "applet",
         "meta",
         "link",
+        "animate",
+        "animatemotion",
+        "animatetransform",
+        "set",
+        "discard",
     };
 
     public static string Sanitize(string rawSvgXml)
@@ -86,6 +91,12 @@ public static partial class SvgSanitizer
 
         if (HasUnsafeCss(val)) { return true; }
         if (localName.StartsWith("on", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (attr.Name.NamespaceName == "http://www.w3.org/XML/1998/namespace" &&
+            localName.Equals("base", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

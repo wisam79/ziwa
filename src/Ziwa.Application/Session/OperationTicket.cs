@@ -10,4 +10,5 @@ public sealed record OperationTicket(
     SlotId? TargetSlotId = null,
     PageId? TargetPageId = null,
     long? ExpectedGeneration = null,
-    AssetId? ExpectedSourceAssetId = null);
+    AssetId? ExpectedSourceAssetId = null,
+    long? ExpectedRevision = null);

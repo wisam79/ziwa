@@ -19,6 +19,7 @@ public interface IPhoneBridgeService
     event Action<string>? CloudErrorOccurred;
 
     PhoneBridgeStatus CurrentStatus { get; }
+    bool BindLoopbackOnly { get; set; }
 
     Task<PhoneBridgeStartInfo> StartAsync(CancellationToken cancellationToken = default);
     Task StopAsync(CancellationToken cancellationToken = default);

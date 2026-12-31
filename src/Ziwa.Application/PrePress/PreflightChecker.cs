@@ -12,6 +12,11 @@ public static class PreflightChecker
     public const double MinimumRecommendedPrintDpi = 150.0;
     public const double MinimumTrimClearanceMm = 2.5;
 
+    public static double ResolveRequiredDpi(double targetExportDpi) =>
+        double.IsFinite(targetExportDpi) && targetExportDpi > 0.0
+            ? Math.Max(MinimumRecommendedPrintDpi, targetExportDpi)
+            : MinimumRecommendedPrintDpi;
+
     public static ImmutableArray<PreflightIssue> CheckPage(
         PageModel page,
         int pageIndex,
@@ -267,7 +272,7 @@ public static class PreflightChecker
         }
 
         double effDpi = CollageSlotMath.ComputeEffectiveDpi(dims, slot);
-        if (effDpi < MinimumRecommendedPrintDpi)
+        if (effDpi < ResolveRequiredDpi(targetExportDpi))
         {
             static string Ltr(string value) => $"\u200E{value}\u200E";
             string effDpiText = Ltr($"{effDpi:F0} DPI");
@@ -338,7 +343,7 @@ public static class PreflightChecker
         double dpiY = (dims.HeightPx / effectiveZoom) / (drawHeightMm / DomainMath.MmPerInch);
         double effDpi = Math.Min(dpiX, dpiY);
 
-        if (effDpi < MinimumRecommendedPrintDpi)
+        if (effDpi < ResolveRequiredDpi(targetExportDpi))
         {
             static string Ltr(string value) => $"\u200E{value}\u200E";
             string effDpiText = Ltr($"{effDpi:F0} DPI");

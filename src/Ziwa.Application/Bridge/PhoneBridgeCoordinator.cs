@@ -24,6 +24,11 @@ public sealed class PhoneBridgeCoordinator : IDisposable
     public event Action<string>? CloudErrorOccurred;
 
     public PhoneBridgeStatus Status => _bridgeService.CurrentStatus;
+    public bool BindLoopbackOnly
+    {
+        get => _bridgeService.BindLoopbackOnly;
+        set => _bridgeService.BindLoopbackOnly = value;
+    }
     public bool IsBusy { get; private set; }
     public string LastErrorMessage { get; private set; } = string.Empty;
 

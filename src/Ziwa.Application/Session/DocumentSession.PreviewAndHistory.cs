@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 
@@ -170,7 +171,8 @@ public sealed partial class DocumentSession
         CancellationToken token = default,
         SlotId? targetSlotId = null,
         PageId? targetPageId = null,
-        AssetId? expectedSourceAssetId = null)
+        AssetId? expectedSourceAssetId = null,
+        bool requireExactRevision = false)
     {
         return new OperationTicket(
             Guid.NewGuid(),
@@ -180,7 +182,8 @@ public sealed partial class DocumentSession
             targetSlotId,
             targetPageId ?? CommittedDocument.ActivePage.Id,
             Generation,
-            expectedSourceAssetId);
+            expectedSourceAssetId,
+            requireExactRevision ? Revision : null);
     }
 
     public bool TryApplyAsyncResult(
@@ -200,6 +203,11 @@ public sealed partial class DocumentSession
             return false;
         }
 
+        if (ticket.ExpectedRevision is long expectedRev && Revision != expectedRev)
+        {
+            return false;
+        }
+
         PageModel? targetPage = ticket.TargetPageId is { IsEmpty: false } pageId
             ? CommittedDocument.Pages.FirstOrDefault(p => p.Id == pageId)
             : CommittedDocument.ActivePage;
@@ -211,7 +219,7 @@ public sealed partial class DocumentSession
 
         if (ticket.TargetNodeId is { } targetId)
         {
-            SceneNode? target = targetPage.Nodes.FirstOrDefault(n => n.Id == targetId);
+            SceneNode? target = FindNodeRecursive(targetPage.Nodes, targetId);
             if (target is null || target.IsLocked)
             {
                 return false;
@@ -240,5 +248,27 @@ public sealed partial class DocumentSession
         }
 
         return ApplyCommand(descriptionAr, mutator);
+    }
+
+    private static SceneNode? FindNodeRecursive(ImmutableArray<SceneNode> nodes, NodeId targetId)
+    {
+        foreach (SceneNode node in nodes)
+        {
+            if (node.Id == targetId)
+            {
+                return node;
+            }
+
+            if (node is GroupNode group)
+            {
+                SceneNode? nested = FindNodeRecursive(group.Children, targetId);
+                if (nested is not null)
+                {
+                    return nested;
+                }
+            }
+        }
+
+        return null;
     }
 }

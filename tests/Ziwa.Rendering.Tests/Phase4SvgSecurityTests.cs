@@ -63,6 +63,37 @@ public sealed class Phase4SvgSecurityTests
     }
 
     [Fact]
+    public void Sanitizer_RemovesSmilAnimationsAndXmlBase()
+    {
+        string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" xml:base=\"https://invalid.example/\" xml:space=\"preserve\" xml:lang=\"ar\"><rect width=\"10\" height=\"10\"><animate attributeName=\"width\" to=\"50\" dur=\"1s\" /><set attributeName=\"height\" to=\"50\" /></rect></svg>";
+        string safe = SvgSanitizer.Sanitize(svg);
+        Assert.DoesNotContain("<animate", safe, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("<set", safe, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("xml:base", safe, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("xml:space=\"preserve\"", safe, StringComparison.Ordinal);
+        Assert.Contains("xml:lang=\"ar\"", safe, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void VisualRuns_ClassifyHebrewSeparatelyFromArabic()
+    {
+        List<HarfBuzzArabicShaper.TextRun> hebrewRuns = HarfBuzzArabicShaper.SplitAndOrderVisualRuns("שלום", baseIsRtl: true);
+        Assert.NotEmpty(hebrewRuns);
+        Assert.All(hebrewRuns, run =>
+        {
+            Assert.True(run.IsHebrew);
+            Assert.False(run.IsArabic);
+        });
+
+        List<HarfBuzzArabicShaper.TextRun> arabicRuns = HarfBuzzArabicShaper.SplitAndOrderVisualRuns("مرحبا", baseIsRtl: true);
+        Assert.All(arabicRuns, run =>
+        {
+            Assert.True(run.IsArabic);
+            Assert.False(run.IsHebrew);
+        });
+    }
+
+    [Fact]
     public void SvgArabicTextOutliner_FitsLongArabicTextWithinDataMaxWidth()
     {
         using var fontRegistry = new FontRegistry();

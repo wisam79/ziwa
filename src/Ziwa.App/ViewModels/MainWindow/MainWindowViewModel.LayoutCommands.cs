@@ -188,6 +188,7 @@ public sealed partial class MainWindowViewModel
                 AssetId? sampleAsset = Document.Pages.SelectMany(p => p.Nodes).OfType<ImageNode>().FirstOrDefault()?.OriginalAssetId;
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6, sampleAsset), ct))
                 {
+                    IsProjectLibraryOpen = false;
                     StatusMessage = "فُتح شيت الهوية 4×6";
                 }
             }));
@@ -202,6 +203,7 @@ public sealed partial class MainWindowViewModel
             {
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BusinessCardFront), ct))
                 {
+                    IsProjectLibraryOpen = false;
                     StatusMessage = "فُتح قالب البطاقة";
                 }
             }));
@@ -216,6 +218,7 @@ public sealed partial class MainWindowViewModel
             {
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.StickerSheetA5), ct))
                 {
+                    IsProjectLibraryOpen = false;
                     StatusMessage = "فُتح شيت الملصقات";
                 }
             }));
@@ -230,6 +233,7 @@ public sealed partial class MainWindowViewModel
             {
                 if (await _projects.ReplaceAsync(QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BlankFreeformA4), ct))
                 {
+                    IsProjectLibraryOpen = false;
                     StatusMessage = "تم فتح ورقة حرة A4";
                 }
             }));

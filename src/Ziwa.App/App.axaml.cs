@@ -134,8 +134,8 @@ public sealed class App : global::Avalonia.Application
     }
 
     /// <summary>
-    /// إغلاق غير حاصر: تتولى خيوط الخلفية التخلص من الخدمات بمهلة محددة،
-    /// حتى لا يُعلَّق الخروج بسبب بوابة حفظ أو قاعدة بيانات ما زالت مشغولة.
+    /// إغلاق محدود المهلة على خيط خلفية: يضمن إتمام التخلص من قواعد البيانات والخوادم
+    /// قبل إنهاء العملية دون تعليق دائم إذا بقيت خدمة مشغولة.
     /// </summary>
     private void ShutdownServiceProvider()
     {
@@ -151,6 +151,11 @@ public sealed class App : global::Avalonia.Application
             Task disposeTask = Task.Run(async () => await provider.DisposeAsync().ConfigureAwait(false));
             if (!disposeTask.Wait(TimeSpan.FromSeconds(5)))
             {
+                _ = disposeTask.ContinueWith(
+                    static t => _ = t.Exception,
+                    CancellationToken.None,
+                    TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
                 _crashBoundary?.Report(
                     new TimeoutException("Service shutdown exceeded the 5 second budget."),
                     "Shutdown");
@@ -159,6 +164,10 @@ public sealed class App : global::Avalonia.Application
         catch (AggregateException exception)
         {
             _crashBoundary?.Report(exception.Flatten().InnerException ?? exception, "Shutdown");
+        }
+        catch (Exception exception)
+        {
+            _crashBoundary?.Report(exception, "Shutdown");
         }
     }
 }

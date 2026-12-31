@@ -1,8 +1,12 @@
+using System.Collections.Immutable;
 using Xunit;
+using Ziwa.Application.Collage;
 using Ziwa.Application.Commands;
 using Ziwa.Application.Interaction;
 using Ziwa.Application.Services;
 using Ziwa.Application.Session;
+using Ziwa.Application.Workspace;
+using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 
@@ -169,5 +173,98 @@ public sealed class DocumentSessionAndCommandRegistryTests
 
         Assert.True(session.CommitInteraction());
         Assert.Equal(2, sessionChangedCount);
+    }
+
+    [Fact]
+    public void OperationTicket_RejectsResultAfterSessionRevisionChanged()
+    {
+        var session = new DocumentSession(CreateDoc());
+        NodeId targetId = session.CommittedDocument.ActivePage.Nodes[0].Id;
+        OperationTicket ticket = session.CreateOperationTicket(targetId, requireExactRevision: true);
+
+        Assert.True(session.ApplyCommand("تغيير العنوان", d => d with { Title = "عنوان أحدث" }));
+
+        Assert.False(session.TryApplyAsyncResult(
+            ticket,
+            "نتيجة متأخرة",
+            doc => FreeformSceneOperations.TranslateNodes(doc, new HashSet<NodeId> { targetId }, 5.0, 0.0)));
+    }
+
+    [Fact]
+    public void OperationTicket_ByDefaultAllowsUnrelatedEditsWhileTargetIsIntact()
+    {
+        var session = new DocumentSession(CreateDoc());
+        NodeId targetId = session.CommittedDocument.ActivePage.Nodes[0].Id;
+        double originalX = session.CommittedDocument.ActivePage.Nodes[0].BoundsMm.X;
+        OperationTicket ticket = session.CreateOperationTicket(targetId);
+
+        Assert.True(session.ApplyCommand("تغيير العنوان", d => d with { Title = "عنوان أحدث" }));
+
+        Assert.True(session.TryApplyAsyncResult(
+            ticket,
+            "تطبيق نتيجة متأخرة على عنصر سليم",
+            doc => FreeformSceneOperations.TranslateNodes(doc, new HashSet<NodeId> { targetId }, 5.0, 0.0)));
+        Assert.Equal(originalX + 5.0, session.CommittedDocument.ActivePage.Nodes[0].BoundsMm.X, precision: 6);
+    }
+
+    [Fact]
+    public void OperationTicket_AppliesToTargetNodeInsideGroup()
+    {
+        ZiwaDocument baseDoc = CreateDoc();
+        PageModel page = baseDoc.ActivePage;
+        SceneNode leaf = page.Nodes[0];
+        var group = new GroupNode(NodeId.New(), "مجموعة", leaf.BoundsMm, [leaf]);
+        ZiwaDocument grouped = baseDoc with { Pages = [page with { Nodes = [group] }] };
+        var session = new DocumentSession(grouped);
+
+        OperationTicket ticket = session.CreateOperationTicket(leaf.Id);
+        bool applied = session.TryApplyAsyncResult(
+            ticket,
+            "نقل عنصر داخل مجموعة",
+            doc => FreeformSceneOperations.TranslateNodes(doc, new HashSet<NodeId> { leaf.Id }, 1.0, 0.0));
+
+        Assert.True(applied);
+    }
+
+    [Fact]
+    public void DistributePendingAcrossPages_SkipsLockedSlotsOnOtherPages()
+    {
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
+        PageModel activePage = doc.ActivePage;
+        CollageLayoutModel activeLayout = activePage.CollageLayout!;
+        ImmutableArray<CollageSlot> filledActive = activeLayout.Slots
+            .Select((s, i) => s with { AssignedAssetId = new AssetId($"filled-{i}"), OriginalAssetId = new AssetId($"filled-{i}") })
+            .ToImmutableArray();
+        activePage = activePage with
+        {
+            CollageLayout = activeLayout with { Slots = filledActive, PendingAssets = [] },
+        };
+
+        CollageLayoutModel otherLayout = PhysicalGridBuilder.BuildOrReflowLayout(100.0, 100.0, CollagePresets.Custom2x2Fit);
+        ImmutableArray<CollageSlot> otherSlots = otherLayout.Slots
+            .Select((s, i) => s with { IsLocked = i < 2 })
+            .ToImmutableArray();
+        var otherPage = new PageModel(
+            PageId.New(),
+            "صفحة 2",
+            100.0,
+            100.0,
+            0.0,
+            3.0,
+            new SolidBackground(ColorRgba.White),
+            [],
+            otherLayout with { Slots = otherSlots, PendingAssets = [] });
+
+        ZiwaDocument twoPages = doc with { Pages = [activePage, otherPage], ActivePageIndex = 0 };
+        var assetA = new AssetId("pending-a");
+        var assetB = new AssetId("pending-b");
+        ZiwaDocument queued = CollageOperations.EnqueuePendingAssets(twoPages, [assetA, assetB]);
+        ZiwaDocument distributed = CollageOperations.DistributePendingAcrossPages(queued);
+
+        CollageLayoutModel result = distributed.Pages[1].CollageLayout!;
+        Assert.Null(result.Slots[0].AssignedAssetId);
+        Assert.Null(result.Slots[1].AssignedAssetId);
+        Assert.Equal(assetA, result.Slots[2].AssignedAssetId);
+        Assert.Equal(assetB, result.Slots[3].AssignedAssetId);
     }
 }

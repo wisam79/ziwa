@@ -240,11 +240,14 @@ public sealed partial class MainWindowViewModel
         _session.ApplyCommand("تعبئة الورقة بالملصقات", doc =>
             StickerOperations.FillPageWithStickerSheet(doc, prototype, out createdIds));
 
-        if (!createdIds.IsDefaultOrEmpty)
+        if (createdIds.IsDefaultOrEmpty)
         {
-            _session.SetSelection(createdIds);
-            StatusMessage = $"عُبّئت الورقة: {createdIds.Length} ملصقات";
+            StatusMessage = "تعذّرت تعبئة الورقة بالملصقات";
+            return;
         }
+
+        _session.SetSelection(createdIds);
+        StatusMessage = $"عُبّئت الورقة: {createdIds.Length} ملصقات";
 
         _editingStickerTargetId = null;
         _session.OpenStickerEditor(null);
@@ -276,9 +279,10 @@ public sealed partial class MainWindowViewModel
         double wMm = Math.Clamp(StickerWidthMm, 15.0, 250.0);
         double hMm = Math.Clamp(StickerHeightMm, 15.0, 250.0);
 
+        bool applied;
         if (_editingStickerTargetId is { } existingId)
         {
-            _session.ApplyCommand("تعديل الملصق في مكانه", doc =>
+            applied = _session.ApplyCommand("تعديل الملصق في مكانه", doc =>
                 StickerOperations.UpdateStickerInPlace(
                     doc,
                     existingId,
@@ -292,8 +296,17 @@ public sealed partial class MainWindowViewModel
         else
         {
             StickerNode created = BuildCurrentStudioStickerPrototype(ActivePage.WidthMm * 0.5, ActivePage.HeightMm * 0.5);
-            _session.ApplyCommand("إدراج ملصق بارامتري", doc => FreeformSceneOperations.AddNode(doc, created));
-            _session.SetSelection([created.Id]);
+            applied = _session.ApplyCommand("إدراج ملصق بارامتري", doc => FreeformSceneOperations.AddNode(doc, created));
+            if (applied)
+            {
+                _session.SetSelection([created.Id]);
+            }
+        }
+
+        if (!applied)
+        {
+            StatusMessage = "تعذّر حفظ الملصق — لم يتغير المستند";
+            return;
         }
 
         _editingStickerTargetId = null;

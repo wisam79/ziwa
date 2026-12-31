@@ -343,6 +343,9 @@
   <script>
     const urlParams = new URLSearchParams(window.location.search);
     const token = urlParams.get('token') || '';
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
     let sound = true;
 
     const idleView = document.getElementById('state-idle');

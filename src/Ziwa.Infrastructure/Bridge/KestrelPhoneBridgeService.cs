@@ -45,6 +45,7 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
     private string _cloudUserId = string.Empty;
     private string _cloudAccessToken = string.Empty;
     private string _cloudErrorMessage = string.Empty;
+    private volatile bool _bindLoopbackOnly;
     private bool _disposed;
 
     public KestrelPhoneBridgeService(
@@ -71,6 +72,7 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
         _cloudSessionProvider = cloudSessionProvider;
         _authOptions = authOptions;
         _options = options ?? new PhoneBridgeOptions();
+        _bindLoopbackOnly = _options.BindLoopbackOnly;
         HttpMessageHandler? effectiveHandler = httpMessageHandler ?? authOptions.CustomHttpHandler;
         _ownsHttpClient = effectiveHandler is null;
         _httpClient = effectiveHandler is null
@@ -95,6 +97,12 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
                 return BuildStatusLocked();
             }
         }
+    }
+
+    public bool BindLoopbackOnly
+    {
+        get => _bindLoopbackOnly;
+        set => _bindLoopbackOnly = value;
     }
 
     public async Task<PhoneBridgeStartInfo> StartAsync(CancellationToken cancellationToken = default)
@@ -131,7 +139,7 @@ public sealed partial class KestrelPhoneBridgeService : IPhoneBridgeService, IAs
                 return existingInfo;
             }
 
-            string bindIp = _options.BindLoopbackOnly ? "127.0.0.1" : DiscoverLocalIpv4();
+            string bindIp = _bindLoopbackOnly ? "127.0.0.1" : DiscoverLocalIpv4();
             string token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
 
             (WebApplication app, int boundPort) = await StartKestrelListenerAsync(bindIp, cancellationToken).ConfigureAwait(false);

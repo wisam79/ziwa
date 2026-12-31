@@ -40,6 +40,9 @@ jobs:
       - name: Verify Installer User-Data Preservation Policy
         run: node scripts/installer-policy-check.mjs
 
+      - name: Avalonia UI 11.3 Audit
+        run: node scripts/avalonia-audit.mjs --strict
+
   build-and-test-linux:
     name: Build, Format & Headless Tests (Linux)
     runs-on: ubuntu-latest

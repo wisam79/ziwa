@@ -16,7 +16,7 @@ public sealed class FontRegistry : IDisposable
         new Dictionary<(string Family, bool Bold), string>
         {
             [("Cairo", false)] = "Cairo.ttf",
-            [("Cairo", true)] = "Cairo.ttf",
+            [("Cairo", true)] = "Cairo-Bold.ttf",
             [("Tajawal", false)] = "Tajawal-Regular.ttf",
             [("Tajawal", true)] = "Tajawal-Bold.ttf",
             [("IBM Plex Sans Arabic", false)] = "IBMPlexSansArabic-Regular.ttf",

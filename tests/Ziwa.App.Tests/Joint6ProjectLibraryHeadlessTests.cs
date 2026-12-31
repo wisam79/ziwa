@@ -124,10 +124,12 @@ public sealed class Joint6ProjectLibraryHeadlessTests
 
                 Dispatcher.UIThread.RunJobs();
                 Assert.All(presets, preset => Assert.Null(preset.HotKey));
+                Ziwa.Domain.Primitives.DocumentId afterOpenId = vm.Document.Id;
                 window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.Alt);
                 window.KeyReleaseQwerty(PhysicalKey.Digit1, RawInputModifiers.Alt);
                 Dispatcher.UIThread.RunJobs();
                 Assert.Same(launch, vm.StartQuickStartFromLibraryCommand.ExecutionTask);
+                Assert.Equal(afterOpenId, vm.Document.Id);
 
                 Assert.True(await vm.RequestCloseAsync());
             }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using ImageMagick;
 using SkiaSharp;
 using Ziwa.Domain.Primitives;
@@ -21,6 +22,31 @@ public sealed class ArabicShapingAndAssetsTests
             Assert.NotNull(bold.Typeface);
             Assert.True(regular.UnitsPerEm > 0);
         }
+    }
+
+    [Fact]
+    public void FontRegistry_BindsCairoBoldToDistinctBoldFontFile()
+    {
+        using var registry = new FontRegistry();
+        FontRegistry.FontEntry regular = registry.ResolveFont("Cairo", 400);
+        FontRegistry.FontEntry bold = registry.ResolveFont("Cairo", 700);
+
+        Assert.True(regular.Typeface.FontStyle.Weight < 600);
+        Assert.Equal(700, bold.Typeface.FontStyle.Weight);
+
+        Assembly assembly = typeof(FontRegistry).Assembly;
+        byte[] regularBytes = ReadEmbeddedFont(assembly, "Ziwa.Rendering.Resources.Fonts.Cairo.ttf");
+        byte[] boldBytes = ReadEmbeddedFont(assembly, "Ziwa.Rendering.Resources.Fonts.Cairo-Bold.ttf");
+        Assert.NotEqual(regularBytes, boldBytes);
+    }
+
+    private static byte[] ReadEmbeddedFont(Assembly assembly, string resourceName)
+    {
+        using Stream? stream = assembly.GetManifestResourceStream(resourceName);
+        Assert.NotNull(stream);
+        using var buffer = new MemoryStream();
+        stream!.CopyTo(buffer);
+        return buffer.ToArray();
     }
 
     [Fact]

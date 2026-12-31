@@ -211,7 +211,7 @@ public static partial class CollageOperations
             bool changedExisting = false;
             foreach (CollageSlot existingSlot in existingLayout.Slots)
             {
-                if (existingSlot.AssignedAssetId is null && queue.Count > 0)
+                if (existingSlot.AssignedAssetId is null && !existingSlot.IsLocked && queue.Count > 0)
                 {
                     AssetId nextAsset = queue.Dequeue();
                     filledExisting.Add(existingSlot with
@@ -272,9 +272,7 @@ public static partial class CollageOperations
             CollageLayoutModel pageLayout = blankLayout with
             {
                 Slots = filledSlots.ToImmutable(),
-                PendingAssets = (current.Pages.Length + extraPages.Count + 1) >= SchemaValidator.MaxPages && queue.Count > 0
-                    ? [.. queue]
-                    : [],
+                PendingAssets = [],
                 AutoRepeatMode = false,
             };
 
@@ -293,7 +291,7 @@ public static partial class CollageOperations
 
         if (extraPages.Count == 0)
         {
-            return current;
+            return KeepRemainingPending(current, queue);
         }
 
         int insertAt = current.ActivePageIndex + 1;
@@ -303,7 +301,18 @@ public static partial class CollageOperations
             pagesBuilder.Insert(insertAt + i, extraPages[i]);
         }
 
-        return current with { Pages = pagesBuilder.ToImmutable(), UpdatedAtUtc = DateTimeOffset.UtcNow };
+        current = current with { Pages = pagesBuilder.ToImmutable(), UpdatedAtUtc = DateTimeOffset.UtcNow };
+        return KeepRemainingPending(current, queue);
+    }
+
+    private static ZiwaDocument KeepRemainingPending(ZiwaDocument doc, Queue<AssetId> queue)
+    {
+        if (queue.Count == 0 || doc.ActivePage.CollageLayout is not { } layout)
+        {
+            return doc;
+        }
+
+        return ReplaceCollageLayout(doc, layout with { PendingAssets = [.. queue] });
     }
 
     public static ZiwaDocument ConvertCollageToFreeformNodes(

@@ -194,7 +194,8 @@ public sealed partial class MainWindowViewModel
     }
 
     public bool IsSelectedPhotoLowDpi =>
-        ComputeSelectedPhotoEffectiveDpi() is < Application.PrePress.PreflightChecker.MinimumRecommendedPrintDpi;
+        ComputeSelectedPhotoEffectiveDpi() is double effDpi &&
+        effDpi < Application.PrePress.PreflightChecker.ResolveRequiredDpi(Document.PrintSettings.ExportDpi);
 
     private string FormatPhotoResolutionText(AssetId assetId, double widthMm, double heightMm, CropSpec crop, double zoomMultiplier = 1.0)
     {

@@ -105,6 +105,7 @@ public sealed class Phase5PhoneBridgeCoordinatorTests
         public int StartCalls { get; private set; }
         public int StopCalls { get; private set; }
         public PhoneBridgeStatus CurrentStatus { get; private set; } = PhoneBridgeStatus.Stopped;
+        public bool BindLoopbackOnly { get; set; } = true;
 
         public Task<PhoneBridgeStartInfo> StartAsync(CancellationToken cancellationToken = default)
         {
