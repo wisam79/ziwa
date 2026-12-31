@@ -200,7 +200,7 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
 
             await vm.OpenStickerStudioCommand.ExecuteAsync(null);
             Assert.True(vm.IsStickerStudioOpen);
-            Assert.Equal(9, vm.StickerTemplates.Count);
+            Assert.Equal(15, vm.StickerTemplates.Count);
 
             // Filter by category "أختام" then "منتجات" then back to "الكل"
             StickerCategoryItemViewModel stampsCategory = vm.StickerCategoryItems.First(c => c.NameAr == "أختام");
@@ -210,7 +210,9 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
 
             StickerCategoryItemViewModel productsCategory = vm.StickerCategoryItems.First(c => c.NameAr == "منتجات");
             vm.SelectStickerCategoryCommand.Execute(productsCategory);
-            Assert.Single(vm.FilteredStickerTemplates);
+            Assert.Equal(2, vm.FilteredStickerTemplates.Count);
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "product-label");
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "barcode-price-tag");
             Assert.Equal("product-label", vm.SelectedStickerTemplate.Id);
 
             // Switch to DarkLuxury harmony and apply a curated preset, then invert
@@ -244,6 +246,56 @@ public sealed class Joint5StickerAndCurvedTextHeadlessTests
 
             vm.UndoCommand.Execute(null);
             Assert.Empty(vm.ActivePage.Nodes.OfType<StickerNode>());
+            Assert.True(SchemaValidator.ValidateDocument(vm.Document).IsValid);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SmartQrAndBarcodeStickers_CategoryFilterBadgesAndSerialSheetFill_WorkEndToEnd()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: false);
+        MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            await vm.OpenStickerStudioCommand.ExecuteAsync(null);
+            Assert.True(vm.IsStickerStudioOpen);
+            Assert.False(vm.HasSelectedStickerCode);
+
+            // Filter by "رموز وQR" category
+            StickerCategoryItemViewModel qrCategory = vm.StickerCategoryItems.First(c => c.NameAr == "رموز وQR");
+            vm.SelectStickerCategoryCommand.Execute(qrCategory);
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "wifi-qr-card");
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "whatsapp-qr-sticker");
+            Assert.Contains(vm.FilteredStickerTemplates, t => t.Id == "shipping-qr-label");
+            Assert.True(vm.HasSelectedStickerCode);
+            Assert.NotNull(vm.StickerPreviewBitmap);
+
+            // Switch to barcode price tag and fill sheet with sequential valid EAN-13 SKUs
+            vm.SelectedStickerTemplate = ParametricStickerCatalog.BarcodePriceTag;
+            Assert.Equal("EAN-13 / Code-128", vm.StickerCodeBadgeText);
+            Assert.True(vm.SelectedStickerHasSerialField);
+
+            vm.ToggleStickerSerialNumberingCommand.Execute(null);
+            Assert.True(vm.IsStickerSerialNumberingEnabled);
+            Assert.Contains("تسلسلي", vm.StickerSheetFillToolTip);
+
+            int expectedCount = vm.StickerSheetTileCount;
+            Assert.True(expectedCount >= 2);
+            vm.FillPageWithStudioStickerCommand.Execute(null);
+
+            List<StickerNode> created = vm.ActivePage.Nodes.OfType<StickerNode>().ToList();
+            Assert.Equal(expectedCount, created.Count);
+            List<string> skus = created.Select(s => s.Fields["sku"]).ToList();
+            Assert.Equal(skus.Count, skus.Distinct(StringComparer.Ordinal).Count());
+            Assert.All(skus, sku => Assert.True(StickerCodeMath.IsValidEan13(sku), $"Invalid EAN-13: {sku}"));
             Assert.True(SchemaValidator.ValidateDocument(vm.Document).IsValid);
         }
         finally

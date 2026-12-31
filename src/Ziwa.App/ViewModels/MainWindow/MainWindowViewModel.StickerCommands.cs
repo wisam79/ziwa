@@ -233,12 +233,22 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
+    private void ToggleStickerSerialNumbering()
+    {
+        if (SelectedStickerHasSerialField)
+        {
+            IsStickerSerialNumberingEnabled = !IsStickerSerialNumberingEnabled;
+        }
+    }
+
+    [RelayCommand]
     private void FillPageWithStudioSticker()
     {
         StickerNode prototype = BuildCurrentStudioStickerPrototype(ActivePage.WidthMm * 0.5, ActivePage.HeightMm * 0.5);
+        bool useSerial = IsStickerSerialNumberingEnabled && SelectedStickerHasSerialField;
         ImmutableArray<NodeId> createdIds = [];
         _session.ApplyCommand("تعبئة الورقة بالملصقات", doc =>
-            StickerOperations.FillPageWithStickerSheet(doc, prototype, out createdIds));
+            StickerOperations.FillPageWithStickerSheet(doc, prototype, out createdIds, autoIncrementSerial: useSerial));
 
         if (createdIds.IsDefaultOrEmpty)
         {
@@ -247,7 +257,9 @@ public sealed partial class MainWindowViewModel
         }
 
         _session.SetSelection(createdIds);
-        StatusMessage = $"عُبّئت الورقة: {createdIds.Length} ملصقات";
+        StatusMessage = useSerial
+            ? $"عُبّئت الورقة: {createdIds.Length} ملصقات (تسلسلي)"
+            : $"عُبّئت الورقة: {createdIds.Length} ملصقات";
 
         _editingStickerTargetId = null;
         _session.OpenStickerEditor(null);

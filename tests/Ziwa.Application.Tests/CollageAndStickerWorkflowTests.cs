@@ -438,4 +438,28 @@ public sealed class CollageAndStickerWorkflowTests
         Assert.True(session.Undo());
         Assert.Single(session.CommittedDocument.ActivePage.Nodes);
     }
+
+    [Fact]
+    public void SerialNumbering_IncrementsEan13WithValidCheckDigitAndAlphanumericCodes()
+    {
+        const string validEan13 = "6281000123454";
+        Assert.True(StickerCodeMath.IsValidEan13(validEan13));
+        string nextEan13 = StickerOperations.IncrementSerialValue(validEan13, 1);
+        Assert.True(StickerCodeMath.IsValidEan13(nextEan13));
+        Assert.StartsWith("628100012346", nextEan13, StringComparison.Ordinal);
+
+        Assert.Equal("628100012347", StickerOperations.IncrementSerialValue("٦٢٨١٠٠٠١٢٣٤٥", 2));
+        Assert.Equal("ORD-2026-0010", StickerOperations.IncrementSerialValue("ORD-2026-0009", 1));
+        Assert.Equal("ZIWA-02", StickerOperations.IncrementSerialValue("ZIWA", 1));
+
+        ZiwaDocument doc = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BlankFreeformA4);
+        StickerNode tag = StickerOperations.CreateStickerFromTemplate("barcode-price-tag", 50.0, 50.0);
+        ImmutableArray<NodeId> createdIds = [];
+        ZiwaDocument filled = StickerOperations.FillPageWithStickerSheet(doc, tag, out createdIds, autoIncrementSerial: true);
+        Assert.True(createdIds.Length >= 4);
+
+        List<string> skus = filled.ActivePage.Nodes.OfType<StickerNode>().Select(n => n.Fields["sku"]).ToList();
+        Assert.Equal(createdIds.Length, skus.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(skus, s => Assert.True(StickerCodeMath.IsValidEan13(s), $"Invalid EAN-13: {s}"));
+    }
 }

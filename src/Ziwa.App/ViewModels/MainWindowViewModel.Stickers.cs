@@ -29,6 +29,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private bool _isStickerAspectLocked = true;
     [ObservableProperty] private StickerHarmonyOption _selectedStickerHarmonyOption = new(StickerHarmonyMode.Complementary, "متكامل");
     [ObservableProperty] private string _selectedStickerCategory = "الكل";
+    [ObservableProperty] private bool _isStickerSerialNumberingEnabled;
 
     public ObservableCollection<StickerFieldViewModel> StickerFieldItems { get; } = [];
     public ObservableCollection<StickerCategoryItemViewModel> StickerCategoryItems { get; } = [];
@@ -102,8 +103,19 @@ public sealed partial class MainWindowViewModel
     public int StickerSheetTileCount =>
         StickerOperations.ComputeSheetTileCount(ActivePage, StickerWidthMm, StickerHeightMm);
 
+    public bool HasSelectedStickerCode =>
+        SelectedStickerTemplate.CodeKind != StickerCodeKind.None;
+
+    public string StickerCodeBadgeText =>
+        ParametricStickerCatalog.GetCodeKindBadgeText(SelectedStickerTemplate.CodeKind);
+
+    public bool SelectedStickerHasSerialField =>
+        !string.IsNullOrWhiteSpace(SelectedStickerTemplate.SerialFieldKey);
+
     public string StickerSheetFillToolTip =>
-        $"تعبئة بـ {StickerSheetTileCount} نسخ";
+        IsStickerSerialNumberingEnabled && SelectedStickerHasSerialField
+            ? $"تعبئة بـ {StickerSheetTileCount} نسخ · ترقيم تسلسلي"
+            : $"تعبئة بـ {StickerSheetTileCount} نسخ";
 
     public string StickerStudioApplyButtonText =>
         _editingStickerTargetId.HasValue ? "تحديث الملصق" : "إدراج الملصق";
@@ -209,10 +221,18 @@ public sealed partial class MainWindowViewModel
             _isSyncingStickerStudio = prevSync;
         }
 
+        if (!SelectedStickerHasSerialField)
+        {
+            IsStickerSerialNumberingEnabled = false;
+        }
+
         OnPropertyChanged(nameof(StickerPreviewMetaText));
         OnPropertyChanged(nameof(StickerSheetTileCount));
         OnPropertyChanged(nameof(StickerSheetFillToolTip));
         OnPropertyChanged(nameof(StickerStudioApplyButtonText));
+        OnPropertyChanged(nameof(HasSelectedStickerCode));
+        OnPropertyChanged(nameof(StickerCodeBadgeText));
+        OnPropertyChanged(nameof(SelectedStickerHasSerialField));
         RefreshStickerPreview();
     }
 
@@ -246,6 +266,9 @@ public sealed partial class MainWindowViewModel
             sticker.BoundsMm.Height);
         IsStickerStudioOpen = true;
     }
+
+    partial void OnIsStickerSerialNumberingEnabledChanged(bool value) =>
+        OnPropertyChanged(nameof(StickerSheetFillToolTip));
 
     partial void OnSelectedStickerTemplateChanged(StickerTemplateDefinition value)
     {

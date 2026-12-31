@@ -238,7 +238,7 @@
                 CornerRadius="{StaticResource OverlayCornerRadius}"
                 Padding="12,10">
           <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
               <Border Grid.Column="0"
                       Classes="statusPill"
                       HorizontalAlignment="Right"
@@ -249,7 +249,19 @@
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </Border>
-              <Border Grid.Column="1"
+              <Border x:Name="StickerCodeBadge"
+                      Grid.Column="1"
+                      Classes="statusPill"
+                      IsVisible="{Binding HasSelectedStickerCode}"
+                      FlowDirection="LeftToRight"
+                      VerticalAlignment="Center"
+                      ToolTip.Tip="رمز متجهي حقيقي قابل للمسح">
+                <TextBlock Text="{Binding StickerCodeBadgeText}"
+                           FontSize="10.5"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ZiwaPrimaryActionBrush}" />
+              </Border>
+              <Border Grid.Column="2"
                       Classes="statusPill saved"
                       FlowDirection="LeftToRight"
                       VerticalAlignment="Center"
@@ -310,7 +322,7 @@
     </Grid>
 
     <controls:StudioDialogShell.FooterContent>
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
         <Button x:Name="StudioRandomPaletteButton"
                 Grid.Column="0"
                 Classes="studioSubtle"
@@ -322,8 +334,17 @@
             <TextBlock Text="عشوائي" />
           </StackPanel>
         </Button>
-        <Button x:Name="StudioFillSheetButton"
+        <Button x:Name="StudioSerialNumberingButton"
                 Grid.Column="2"
+                Classes="studioSegment"
+                Classes.active="{Binding IsStickerSerialNumberingEnabled}"
+                IsVisible="{Binding SelectedStickerHasSerialField}"
+                Command="{Binding ToggleStickerSerialNumberingCommand}"
+                ToolTip.Tip="توليد أرقام وباركود متسلسلة تلقائياً لكل نسخة على الورقة"
+                AutomationProperties.Name="تفعيل الترقيم التسلسلي للملصقات"
+                Content="تسلسلي" />
+        <Button x:Name="StudioFillSheetButton"
+                Grid.Column="3"
                 Classes="studioSubtle"
                 Command="{Binding FillPageWithStudioStickerCommand}"
                 ToolTip.Tip="{Binding StickerSheetFillToolTip}"
@@ -334,7 +355,7 @@
           </StackPanel>
         </Button>
         <Button x:Name="StudioApplyStickerButton"
-                Grid.Column="3"
+                Grid.Column="4"
                 Classes="studioPrimary"
                 Command="{Binding ApplyStickerStudioCommand}"
                 ToolTip.Tip="اعتماد وإدراج الملصق"

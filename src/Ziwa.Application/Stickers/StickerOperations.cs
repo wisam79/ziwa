@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using System.Numerics;
 using Ziwa.Application.Workspace;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
@@ -9,10 +11,10 @@ namespace Ziwa.Application.Stickers;
 public static class StickerOperations
 {
     private static readonly string[] PrimaryBrandFieldKeys =
-        ["company", "org", "name", "brand", "headline", "title"];
+        ["company", "org", "name", "brand", "headline", "title", "venue", "sender"];
 
     private static readonly string[] SecondaryBrandFieldKeys =
-        ["subtitle", "role", "department", "note", "footer"];
+        ["subtitle", "role", "department", "note", "footer", "cta"];
 
     public static StickerNode CreateStickerFromTemplate(
         string templateId,
@@ -129,12 +131,79 @@ public static class StickerOperations
         return ComputeCenteredTileRects(page, stickerWidthMm, stickerHeightMm, gapMm, marginMm).Length;
     }
 
+    public static int ComputeEan13CheckDigit(ReadOnlySpan<char> twelveDigits) =>
+        StickerCodeMath.ComputeEan13CheckDigit(twelveDigits);
+
+    public static string IncrementSerialValue(string rawValue, int step)
+    {
+        if (step == 0 || string.IsNullOrWhiteSpace(rawValue))
+        {
+            return rawValue;
+        }
+
+        string normalized = StickerCodeMath.NormalizeDigits(rawValue).Trim();
+
+        if (StickerCodeMath.IsValidEan13(normalized))
+        {
+            BigInteger baseNum = BigInteger.Parse(normalized[..12], CultureInfo.InvariantCulture);
+            BigInteger nextBase = (baseNum + step) % new BigInteger(1_000_000_000_000L);
+            if (nextBase < 0)
+            {
+                nextBase += new BigInteger(1_000_000_000_000L);
+            }
+
+            string twelve = nextBase.ToString("D12", CultureInfo.InvariantCulture);
+            int check = StickerCodeMath.ComputeEan13CheckDigit(twelve);
+            return twelve + check.ToString(CultureInfo.InvariantCulture);
+        }
+
+        if (normalized.Length == 12 && StickerCodeMath.IsAllAsciiDigits(normalized))
+        {
+            BigInteger baseNum = BigInteger.Parse(normalized, CultureInfo.InvariantCulture);
+            BigInteger nextBase = (baseNum + step) % new BigInteger(1_000_000_000_000L);
+            if (nextBase < 0)
+            {
+                nextBase += new BigInteger(1_000_000_000_000L);
+            }
+
+            return nextBase.ToString("D12", CultureInfo.InvariantCulture);
+        }
+
+        int end = normalized.Length - 1;
+        while (end >= 0 && (normalized[end] < '0' || normalized[end] > '9'))
+        {
+            end--;
+        }
+
+        if (end < 0)
+        {
+            return $"{normalized}-{step + 1:D2}";
+        }
+
+        int start = end;
+        while (start > 0 && normalized[start - 1] is >= '0' and <= '9')
+        {
+            start--;
+        }
+
+        int digitLen = (end - start) + 1;
+        BigInteger value = BigInteger.Parse(normalized.AsSpan(start, digitLen), CultureInfo.InvariantCulture) + step;
+        if (value < 0)
+        {
+            value = 0;
+        }
+
+        string formatted = value.ToString($"D{digitLen}", CultureInfo.InvariantCulture);
+        return string.Concat(normalized.AsSpan(0, start), formatted, normalized.AsSpan(end + 1));
+    }
+
     public static ZiwaDocument FillPageWithStickerSheet(
         ZiwaDocument doc,
         StickerNode templateSticker,
         out ImmutableArray<NodeId> createdIds,
         double gapMm = 4.0,
-        double marginMm = 6.0)
+        double marginMm = 6.0,
+        bool autoIncrementSerial = false)
     {
         ArgumentNullException.ThrowIfNull(doc);
         ArgumentNullException.ThrowIfNull(templateSticker);
@@ -153,18 +222,35 @@ public static class StickerOperations
             return doc;
         }
 
+        StickerTemplateDefinition def = ParametricStickerCatalog.ResolveTemplate(templateSticker.TemplateId);
+        string? serialKey = autoIncrementSerial ? def.SerialFieldKey : null;
+        string baseSerial = string.Empty;
+        if (!string.IsNullOrWhiteSpace(serialKey))
+        {
+            baseSerial = templateSticker.Fields.TryGetValue(serialKey, out string? existingVal) && !string.IsNullOrWhiteSpace(existingVal)
+                ? existingVal
+                : def.Fields.FirstOrDefault(f => f.Key == serialKey)?.DefaultValue ?? "0001";
+        }
+
         var idsBuilder = ImmutableArray.CreateBuilder<NodeId>(rects.Length);
         var nodesBuilder = ImmutableArray.CreateBuilder<SceneNode>(page.Nodes.Length + rects.Length);
         nodesBuilder.AddRange(page.Nodes);
 
-        foreach (RectMm rect in rects)
+        for (int i = 0; i < rects.Length; i++)
         {
+            RectMm rect = rects[i];
             NodeId id = NodeId.New();
             idsBuilder.Add(id);
+
+            ImmutableDictionary<string, string> fields = !string.IsNullOrWhiteSpace(serialKey) && i > 0
+                ? templateSticker.Fields.SetItem(serialKey, IncrementSerialValue(baseSerial, i))
+                : templateSticker.Fields;
+
             nodesBuilder.Add(templateSticker with
             {
                 Id = id,
                 BoundsMm = rect,
+                Fields = fields,
                 RotationDeg = 0.0,
                 IsLocked = false,
             });

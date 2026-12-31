@@ -28,6 +28,13 @@ public static partial class ParametricStickerCatalog
             node.Fields.TryGetValue(key, out string? v) && !string.IsNullOrWhiteSpace(v) ? v : fallback;
 
         XElement root;
+        if (TryBuildSmartStickerSvg(svgNs, def, node, fontFamily, primary, secondary, accent, onPrimary, surface, onSurface, out XElement? smartRoot))
+        {
+            root = smartRoot!;
+            var smartDoc = new XDocument(root);
+            return smartDoc.ToString(SaveOptions.DisableFormatting);
+        }
+
         switch (def.Id)
         {
             case "warranty-badge":
@@ -214,25 +221,6 @@ public static partial class ParametricStickerCatalog
                     CreateText(svgNs, 100, 63, 13.5, onSurface, Field("tag", "عرض محدود"), fontFamily, bold: true, maxWidth: 96),
                     CreateText(svgNs, 100, 118, 38, onPrimary, Field("percent", "50%"), fontFamily, bold: true, maxWidth: 136),
                     CreateText(svgNs, 100, 150, 14, onPrimary, Field("subtitle", "باقة الصور الكاملة"), fontFamily, bold: true, maxWidth: 124));
-                break;
-
-            case "product-label":
-                root = new XElement(
-                    svgNs + "svg",
-                    new XAttribute("xmlns", svgNs.NamespaceName),
-                    new XAttribute("viewBox", "0 0 320 200"),
-                    new XElement(svgNs + "rect", new XAttribute("x", "4"), new XAttribute("y", "4"), new XAttribute("width", "312"), new XAttribute("height", "192"), new XAttribute("rx", "16"), new XAttribute("fill", surface), new XAttribute("stroke", primary), new XAttribute("stroke-width", "4")),
-                    new XElement(svgNs + "rect", new XAttribute("x", "14"), new XAttribute("y", "14"), new XAttribute("width", "292"), new XAttribute("height", "38"), new XAttribute("rx", "10"), new XAttribute("fill", primary)),
-                    new XElement(svgNs + "rect", new XAttribute("x", "74"), new XAttribute("y", "108"), new XAttribute("width", "172"), new XAttribute("height", "36"), new XAttribute("rx", "18"), new XAttribute("fill", secondary), new XAttribute("stroke", accent), new XAttribute("stroke-width", "2")),
-                    new XElement(svgNs + "rect", new XAttribute("x", "28"), new XAttribute("y", "158"), new XAttribute("width", "3"), new XAttribute("height", "22"), new XAttribute("fill", primary)),
-                    new XElement(svgNs + "rect", new XAttribute("x", "34"), new XAttribute("y", "158"), new XAttribute("width", "6"), new XAttribute("height", "22"), new XAttribute("fill", primary)),
-                    new XElement(svgNs + "rect", new XAttribute("x", "43"), new XAttribute("y", "158"), new XAttribute("width", "2"), new XAttribute("height", "22"), new XAttribute("fill", primary)),
-                    new XElement(svgNs + "rect", new XAttribute("x", "48"), new XAttribute("y", "158"), new XAttribute("width", "5"), new XAttribute("height", "22"), new XAttribute("fill", primary)),
-                    new XElement(svgNs + "rect", new XAttribute("x", "56"), new XAttribute("y", "158"), new XAttribute("width", "3"), new XAttribute("height", "22"), new XAttribute("fill", primary)),
-                    CreateText(svgNs, 160, 39, 16, onPrimary, Field("brand", "استوديو زِيوا"), fontFamily, bold: true, maxWidth: 264),
-                    CreateText(svgNs, 160, 88, 20, onSurface, Field("product", "ألبوم طباعة فاخرة"), fontFamily, bold: true, maxWidth: 272),
-                    CreateText(svgNs, 160, 132, 16.5, onPrimary, Field("price", "25,000 د.ع"), fontFamily, bold: true, maxWidth: 152),
-                    CreateText(svgNs, 185, 174, 13, onSurface, Field("note", "صُنع بعناية · 2026"), fontFamily, maxWidth: 210));
                 break;
 
             default: // commercial-seal

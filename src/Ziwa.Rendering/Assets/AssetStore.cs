@@ -4,6 +4,7 @@ using System.Text;
 using SkiaSharp;
 using Svg.Skia;
 using Ziwa.Domain.Primitives;
+using Ziwa.Rendering.Stickers;
 using Ziwa.Rendering.Svg;
 using Ziwa.Rendering.Typography;
 
@@ -146,7 +147,8 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
             return id;
         }
 
-        string outlinedSvg = SvgArabicTextOutliner.OutlineTextElements(sanitized, _fontRegistry, _shaper);
+        string expandedSvg = StickerVectorCodeExpander.ExpandCodeElements(sanitized);
+        string outlinedSvg = SvgArabicTextOutliner.OutlineTextElements(expandedSvg, _fontRegistry, _shaper);
         byte[] renderBytes = Encoding.UTF8.GetBytes(outlinedSvg);
 
         var skSvg = new SKSvg();

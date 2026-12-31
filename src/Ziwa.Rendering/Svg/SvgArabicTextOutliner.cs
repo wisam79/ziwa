@@ -10,7 +10,7 @@ namespace Ziwa.Rendering.Svg;
 /// Converts SVG <c>&lt;text&gt;</c> elements into HarfBuzz-shaped vector <c>&lt;path&gt;</c>
 /// outlines before passing SVG markup to <c>Svg.Skia</c>, preserving Arabic ligatures and BiDi order.
 /// </summary>
-public static class SvgArabicTextOutliner
+public static partial class SvgArabicTextOutliner
 {
     private static readonly HashSet<string> CopiedAttributes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -92,68 +92,83 @@ public static class SvgArabicTextOutliner
                 _ => TextDirectionMode.AutoRtl,
             };
 
-            ShapedLineResult shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
-            if (!shaped.Glyphs.IsDefaultOrEmpty &&
-                maxWidth > 0.0 &&
-                shaped.TotalAdvanceMm > maxWidth &&
-                shaped.TotalAdvanceMm > 0.001f)
+            string pathData;
+            if (TryBuildArcTextPath(textEl, line, fontFamily, fontWeight, fontSize, maxWidth, directionMode, fontRegistry, shaper, out string? arcPathData))
             {
-                fontSize = Math.Max(4.0, fontSize * (maxWidth / shaped.TotalAdvanceMm));
-                shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
-            }
-
-            if (shaped.Glyphs.IsDefaultOrEmpty)
-            {
-                textEl.Remove();
-                modified = true;
-                continue;
-            }
-
-            bool baseIsRtl = HarfBuzzArabicShaper.ResolveBaseDirectionIsRtl(line, directionMode);
-            float originX = textAnchor switch
-            {
-                "middle" => (float)x - (shaped.TotalAdvanceMm * 0.5f),
-                "end" => baseIsRtl ? (float)x : (float)x - shaped.TotalAdvanceMm,
-                _ => baseIsRtl ? (float)x - shaped.TotalAdvanceMm : (float)x,
-            };
-            float baselineY = (float)y;
-
-            FontRegistry.FontEntry fontEntry = fontRegistry.ResolveFont(fontFamily, fontWeight);
-            using var skFont = new SKFont(fontEntry.Typeface, (float)fontSize)
-            {
-                LinearMetrics = true,
-                Subpixel = true,
-                Hinting = SKFontHinting.None,
-                Edging = SKFontEdging.Antialias,
-            };
-
-            using var combinedPath = new SKPath();
-            foreach (ShapedGlyph glyph in shaped.Glyphs)
-            {
-                using SKPath? glyphPath = skFont.GetGlyphPath(glyph.GlyphId);
-                if (glyphPath is null || glyphPath.IsEmpty)
+                if (string.IsNullOrWhiteSpace(arcPathData))
                 {
+                    textEl.Remove();
+                    modified = true;
                     continue;
                 }
 
-                // HarfBuzz +Y points upward; SVG/Skia +Y points downward.
-                SKMatrix offset = SKMatrix.CreateTranslation(originX + glyph.XMm, baselineY - glyph.YOffsetMm);
-                using var transformed = new SKPath();
-                glyphPath.Transform(offset, transformed);
-                combinedPath.AddPath(transformed);
+                pathData = arcPathData;
             }
-
-            if (combinedPath.IsEmpty)
+            else
             {
-                textEl.Remove();
-                modified = true;
-                continue;
-            }
+                ShapedLineResult shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
+                if (!shaped.Glyphs.IsDefaultOrEmpty &&
+                    maxWidth > 0.0 &&
+                    shaped.TotalAdvanceMm > maxWidth &&
+                    shaped.TotalAdvanceMm > 0.001f)
+                {
+                    fontSize = Math.Max(4.0, fontSize * (maxWidth / shaped.TotalAdvanceMm));
+                    shaped = shaper.ShapeLine(line, fontFamily, fontWeight, fontSize, directionMode);
+                }
 
-            string pathData = combinedPath.ToSvgPathData();
-            if (string.IsNullOrWhiteSpace(pathData))
-            {
-                continue;
+                if (shaped.Glyphs.IsDefaultOrEmpty)
+                {
+                    textEl.Remove();
+                    modified = true;
+                    continue;
+                }
+
+                bool baseIsRtl = HarfBuzzArabicShaper.ResolveBaseDirectionIsRtl(line, directionMode);
+                float originX = textAnchor switch
+                {
+                    "middle" => (float)x - (shaped.TotalAdvanceMm * 0.5f),
+                    "end" => baseIsRtl ? (float)x : (float)x - shaped.TotalAdvanceMm,
+                    _ => baseIsRtl ? (float)x - shaped.TotalAdvanceMm : (float)x,
+                };
+                float baselineY = (float)y;
+
+                FontRegistry.FontEntry fontEntry = fontRegistry.ResolveFont(fontFamily, fontWeight);
+                using var skFont = new SKFont(fontEntry.Typeface, (float)fontSize)
+                {
+                    LinearMetrics = true,
+                    Subpixel = true,
+                    Hinting = SKFontHinting.None,
+                    Edging = SKFontEdging.Antialias,
+                };
+
+                using var combinedPath = new SKPath();
+                foreach (ShapedGlyph glyph in shaped.Glyphs)
+                {
+                    using SKPath? glyphPath = skFont.GetGlyphPath(glyph.GlyphId);
+                    if (glyphPath is null || glyphPath.IsEmpty)
+                    {
+                        continue;
+                    }
+
+                    // HarfBuzz +Y points upward; SVG/Skia +Y points downward.
+                    SKMatrix offset = SKMatrix.CreateTranslation(originX + glyph.XMm, baselineY - glyph.YOffsetMm);
+                    using var transformed = new SKPath();
+                    glyphPath.Transform(offset, transformed);
+                    combinedPath.AddPath(transformed);
+                }
+
+                if (combinedPath.IsEmpty)
+                {
+                    textEl.Remove();
+                    modified = true;
+                    continue;
+                }
+
+                pathData = combinedPath.ToSvgPathData();
+                if (string.IsNullOrWhiteSpace(pathData))
+                {
+                    continue;
+                }
             }
 
             var pathEl = new XElement(textEl.Name.Namespace + "path", new XAttribute("d", pathData));

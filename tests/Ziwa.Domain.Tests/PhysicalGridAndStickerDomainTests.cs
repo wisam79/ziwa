@@ -344,7 +344,7 @@ public sealed class PhysicalGridAndStickerDomainTests
     public void ParametricStickerCatalog_ExtendedAllTemplatesEmitAutoFitAndCustomFont()
     {
         Assert.Equal(4, ParametricStickerCatalog.All.Length);
-        Assert.Equal(9, ParametricStickerCatalog.ExtendedAll.Length);
+        Assert.Equal(15, ParametricStickerCatalog.ExtendedAll.Length);
 
         foreach (StickerTemplateDefinition def in ParametricStickerCatalog.ExtendedAll)
         {
@@ -371,5 +371,17 @@ public sealed class PhysicalGridAndStickerDomainTests
                 Assert.False(string.IsNullOrWhiteSpace(el.Attribute("data-max-width")?.Value));
             });
         }
+    }
+
+    [Fact]
+    public void StickerCodeMath_ValidatesAndNormalizesEan13WithArabicIndicDigits()
+    {
+        string ascii = StickerCodeMath.NormalizeDigits("٦٢٨١٠٠٠١٢٣٤٥");
+        Assert.Equal("628100012345", ascii);
+        int check = StickerCodeMath.ComputeEan13CheckDigit(ascii);
+        string ean13 = ascii + check;
+        Assert.Equal(13, ean13.Length);
+        Assert.True(StickerCodeMath.IsValidEan13(ean13));
+        Assert.False(StickerCodeMath.IsValidEan13(ascii + ((check + 1) % 10)));
     }
 }
