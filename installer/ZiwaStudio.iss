@@ -2,7 +2,7 @@
 ; يحفظ مشاريع المستخدم وقاعدة بيانات المكتبة (%LocalAppData%\ZiwaStudio) بشكل كامل عند الترقية أو الإلغاء.
 
 #define MyAppName "Ziwa Studio"
-#define MyAppVersion "1.6.1"
+#define MyAppVersion "1.7.0"
 #define MyAppPublisher "Ziwa Studio"
 #define MyAppURL "https://grido.cloud-ip.cc"
 #define MyAppExeName "Ziwa.App.exe"
@@ -46,7 +46,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName},0
-VersionInfoVersion=1.4.0.0
+VersionInfoVersion={#MyAppVersion}.0
 VersionInfoProductName={#MyAppName}
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=مثبّت {#MyAppName}
