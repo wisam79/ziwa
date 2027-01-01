@@ -190,14 +190,24 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnInlineCanvasTextKeyDown(object? sender, KeyEventArgs e)
+    private async void OnInlineCanvasTextKeyDown(object? sender, KeyEventArgs e)
     {
         if (_activeDialog is not null || DataContext is not MainWindowViewModel { IsProjectEditable: true } vm)
         {
             return;
         }
 
-        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control)
+        if (e.Key == Key.S && KeyboardCommandRouter.GetGesture(e.Key, e.KeyModifiers) is { } gesture)
+        {
+            e.Handled = true;
+            await vm.CommandRegistry.TryExecuteShortcutAsync(gesture);
+            // The viewport is disabled while saving. Don't steal focus from a new editor or dialog.
+            if (_subscribedViewModel == vm && !vm.IsInlineTextEditOpen && FocusManager?.GetFocusedElement() is null)
+            {
+                OnViewportFocusRequested();
+            }
+        }
+        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control)
         {
             if (vm.CommitInlineTextEditCommand.CanExecute(null)) { vm.CommitInlineTextEditCommand.Execute(null); }
             e.Handled = true;

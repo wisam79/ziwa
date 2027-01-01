@@ -182,21 +182,22 @@ public sealed partial class MainWindowViewModel
     private void RefreshFilteredCommands()
     {
         FilteredCommands.Clear();
-        string q = CommandSearchQuery.Trim();
-        _commandRegistry.TryGetByShortcut(q, out CommandDefinition? exact);
+        string query = CommandSearchQuery.Trim();
+        _commandRegistry.TryGetByShortcut(query, out CommandDefinition? exact);
         if (exact is not null)
         {
             FilteredCommands.Add(exact);
         }
 
-        string shortcutQuery = exact?.ShortcutGesture ?? q;
+        string key = ArabicSearch.Key(query).Trim();
+        string shortcutQuery = exact?.ShortcutGesture ?? query;
         IEnumerable<CommandDefinition> matches = _commandRegistry.GetAll()
-            .Where(cmd => cmd != exact && (string.IsNullOrEmpty(q) ||
-                cmd.TitleAr.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                cmd.Category.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+            .Where(cmd => cmd != exact && (key.Length == 0 ||
+                ArabicSearch.Key(cmd.TitleAr).Contains(key, StringComparison.OrdinalIgnoreCase) ||
+                ArabicSearch.Key(cmd.Category).Contains(key, StringComparison.OrdinalIgnoreCase) ||
                 cmd.ShortcutGesture.Contains(shortcutQuery, StringComparison.OrdinalIgnoreCase)));
 
-        if (string.IsNullOrEmpty(q))
+        if (key.Length == 0)
         {
             matches = matches.OrderBy(GetContextualCommandPriority);
         }

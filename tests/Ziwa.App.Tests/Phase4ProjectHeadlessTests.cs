@@ -9,7 +9,9 @@ using Ziwa.App.Services;
 using Ziwa.App.ViewModels;
 using Ziwa.App.Views;
 using Ziwa.App.Views.Workspace;
+using Ziwa.Application.Abstractions;
 using Ziwa.Application.Persistence;
+using Ziwa.Domain.Models;
 
 namespace Ziwa.App.Tests;
 
@@ -82,6 +84,106 @@ public sealed class Phase4ProjectHeadlessTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData("close")]
+    [InlineData("open")]
+    [InlineData("quickstart")]
+    [InlineData("restore")]
+    public async Task Leave_WithOnlyAnInlineDraft_CancelKeepsOneUndoableEdit(string action)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "ziwa-p4-draft-cancel-" + Guid.NewGuid().ToString("N"));
+        var dialogs = new Dialogs(Path.Combine(root, "project.ziwa"));
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs, useShowcaseDocument: true);
+            var vm = sp.GetRequiredService<MainWindowViewModel>();
+            var original = vm.ActivePage.Nodes.OfType<TextNode>().First();
+            long generation = vm.Session.Generation;
+            vm.Session.EnterTextEditMode(original.Id);
+            vm.InlineTextEditDraft = "مسودة غير محفوظة";
+            Assert.False(vm.HasUnsavedChanges);
+
+            switch (action)
+            {
+                case "close": Assert.False(await vm.RequestCloseAsync()); break;
+                case "open": await vm.OpenProjectCommand.ExecuteAsync(null); break;
+                case "quickstart": await vm.StartBusinessCardCommand.ExecuteAsync(null); break;
+                case "restore": Assert.False(await vm.Projects.RestoreAsync(new RecoveryEntry("pending", "استعادة", DateTimeOffset.UtcNow, null))); break;
+            }
+
+            Assert.Equal(1, dialogs.Confirmations);
+            Assert.Equal(generation, vm.Session.Generation);
+            Assert.True(vm.HasUnsavedChanges);
+            Assert.False(vm.IsInlineTextEditOpen);
+            Assert.Equal(1, vm.Session.UndoCount);
+            Assert.Equal("مسودة غير محفوظة", vm.ActivePage.Nodes.OfType<TextNode>().Single(n => n.Id == original.Id).Text);
+            Assert.True(vm.Session.Undo());
+            Assert.False(vm.HasUnsavedChanges);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) { Directory.Delete(root, recursive: true); }
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("save")]
+    [InlineData("saveAs")]
+    [InlineData("saveOnClose")]
+    public async Task InlineDraft_RoundTripsOnlyOnExplicitSave(string action)
+    {
+        string root = Path.Combine(Path.GetTempPath(), "ziwa-p4-draft-save-" + Guid.NewGuid().ToString("N"));
+        var dialogs = new Dialogs(Path.Combine(root, "project.ziwa")) { Choice = UnsavedChangesChoice.Save };
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs, useShowcaseDocument: true);
+            var vm = sp.GetRequiredService<MainWindowViewModel>();
+            await vm.InitializeProjectsAsync();
+            var original = vm.ActivePage.Nodes.OfType<TextNode>().First();
+            vm.Session.EnterTextEditMode(original.Id);
+            vm.InlineTextEditDraft = "مسودة محفوظة";
+            Assert.True(await vm.Projects.CaptureRecoveryAsync());
+            Assert.True(vm.IsInlineTextEditOpen);
+            Assert.Equal(0, vm.Session.UndoCount);
+
+            switch (action)
+            {
+                case "save": await vm.SaveProjectCommand.ExecuteAsync(null); break;
+                case "saveAs": await vm.SaveProjectAsCommand.ExecuteAsync(null); break;
+                case "saveOnClose": Assert.True(await vm.RequestCloseAsync()); break;
+            }
+
+            Assert.False(vm.HasUnsavedChanges);
+            Assert.False(vm.IsInlineTextEditOpen);
+            Assert.Equal(1, vm.Session.UndoCount);
+            var saved = await sp.GetRequiredService<IProjectStore>().LoadAsync(dialogs.Path);
+            var text = Assert.IsType<TextNode>(saved.Document.ActivePage.Nodes.Single(n => n.Id == original.Id));
+            Assert.Equal("مسودة محفوظة", text.Text);
+        }
+        finally
+        {
+            if (Directory.Exists(root)) { Directory.Delete(root, recursive: true); }
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TransferToCollage_CapturesThePageAfterCommittingTheInlineDraft()
+    {
+        var dialogs = new Dialogs("unused.ziwa") { Choice = UnsavedChangesChoice.Discard };
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(dialogs: dialogs, useShowcaseDocument: true);
+        var transfer = new RecordingTransfer();
+        using var vm = ActivatorUtilities.CreateInstance<MainWindowViewModel>(sp, transfer);
+        var original = vm.ActivePage.Nodes.OfType<TextNode>().First();
+        vm.Session.EnterTextEditMode(original.Id);
+        vm.InlineTextEditDraft = "نص للكولاج";
+
+        await vm.TransferFreeformToCollageCommand.ExecuteAsync(null);
+
+        Assert.NotNull(transfer.Source);
+        Assert.Equal("نص للكولاج", transfer.Source.Nodes.OfType<TextNode>().Single(n => n.Id == original.Id).Text);
+        Assert.NotNull(vm.ActivePage.CollageLayout);
+    }
+
     [AvaloniaFact]
     public async Task AbandonedRecovery_RestoresAsUnsavedAndSaveAsLeavesOriginalUnmodified()
     {
@@ -139,6 +241,17 @@ public sealed class Phase4ProjectHeadlessTests
         Assert.Null(KeyboardCommandRouter.GetGesture(Key.S, KeyModifiers.Control | KeyModifiers.Alt));
     }
 
+    private sealed class RecordingTransfer : IFreeformToCollageService
+    {
+        public PageModel? Source { get; private set; }
+
+        public ZiwaDocument TransferFreeformPageToCollage(PageModel sourceFreeformPage, ZiwaDocument targetCollageDocument, double captureDpi = 300.0)
+        {
+            Source = sourceFreeformPage;
+            return targetCollageDocument;
+        }
+    }
+
     private sealed class Dialogs(string path) : IProjectDialogs
     {
         public string Path => path;
@@ -147,6 +260,11 @@ public sealed class Phase4ProjectHeadlessTests
         public Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default) => Task.FromResult<string?>(path);
         public Task<string?> PickOpenBackupAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
         public Task<string?> PickSaveBackupAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
-        public Task<UnsavedChangesChoice> ConfirmUnsavedChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(Choice);
+        public int Confirmations { get; private set; }
+        public Task<UnsavedChangesChoice> ConfirmUnsavedChangesAsync(CancellationToken cancellationToken = default)
+        {
+            Confirmations++;
+            return Task.FromResult(Choice);
+        }
     }
 }

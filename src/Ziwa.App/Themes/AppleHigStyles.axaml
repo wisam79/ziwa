@@ -36,12 +36,12 @@
 
   <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
   </Style>
 
   <Style Selector="TextBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
   </Style>
 
   <Style Selector="ComboBox">
@@ -63,12 +63,12 @@
 
   <Style Selector="ComboBox:focus /template/ Border#Background">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
   </Style>
 
   <Style Selector="ComboBox:focus">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
   </Style>
 
   <Style Selector="CheckBox">
@@ -164,8 +164,14 @@
     <Setter Property="Margin" Value="0,1" />
   </Style>
 
+  <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+  </Style>
   <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+  </Style>
+  <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleHoverBrush}" />
   </Style>
 
   <Style Selector="ProgressBar">
@@ -217,7 +223,7 @@
   </Style>
   <Style Selector="Border.searchWell:focus-within">
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
   </Style>
   <Style Selector="TextBox.chromeless /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
@@ -248,8 +254,7 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryPressedBrush}" />
   </Style>
   <Style Selector="Button.studioPrimary:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
   <Style Selector="Button.studioPrimary PathIcon, Button.studioPrimary ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
@@ -270,8 +275,7 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.studioSubtle:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
 
   <Style Selector="Button.studioTinted">
@@ -290,8 +294,7 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtlePressedBrush}" />
   </Style>
   <Style Selector="Button.studioTinted:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
   <Style Selector="Button.studioTinted PathIcon, Button.studioTinted ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
@@ -312,8 +315,7 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.studioDestructive:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
   <Style Selector="Button.studioDestructive PathIcon, Button.studioDestructive ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
@@ -343,9 +345,23 @@
   <Style Selector="Button.studioSegment.active ic|FluentIcon">
     <Setter Property="IconVariant" Value="Filled" />
   </Style>
-  <Style Selector="Button.studioSegment:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+  <Style Selector="Button.studioSegment:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.studioSegment:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
+  </Style>
+  <Style Selector="Button.studioSegment.active:pointerover /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.studioSegment:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleHoverBrush}" />
+  </Style>
+  <Style Selector="Button.studioSegment.active:pressed /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.studioSegment:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtlePressedBrush}" />
+  </Style>
+  <Style Selector="Button.studioSegment:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.studioSegment:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.studioMenuItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
 
   <Style Selector="ToggleButton.studioSegment">
@@ -397,12 +413,20 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
   </Style>
 
-  <Style Selector="Border.shortcutBadge">
-    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
-    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
-    <Setter Property="CornerRadius" Value="{StaticResource CheckBoxCornerRadius}" />
+  <Style Selector="Border.shortcutBadge, Border.keycap">
+    <Setter Property="Background" Value="{DynamicResource ZiwaCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     <Setter Property="Padding" Value="6,2" />
+  </Style>
+  <Style Selector="TextBlock.keycapText, Border.shortcutBadge > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+    <Setter Property="FontSize" Value="{StaticResource WorkspaceSmallLabelSize}" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="FontFeatures" Value="tnum" />
+    <Setter Property="FlowDirection" Value="LeftToRight" />
+    <Setter Property="TextAlignment" Value="Center" />
   </Style>
 
   <Style Selector="Border.statusPill">

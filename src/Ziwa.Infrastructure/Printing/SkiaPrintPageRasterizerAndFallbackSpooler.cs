@@ -26,7 +26,8 @@ public sealed class SkiaPrintPageRasterizer : IPrintPageRasterizer
         bool includeBleed,
         bool includeCropMarks,
         bool includeRegistrationMarks = false,
-        bool includeCutContour = false)
+        bool includeCutContour = false,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(page);
         SchemaValidator.AssertFinitePositive(page.WidthMm, nameof(page.WidthMm));
@@ -65,7 +66,8 @@ public sealed class SkiaPrintPageRasterizer : IPrintPageRasterizer
                 includeBleed,
                 includeCropMarks,
                 includeRegistrationMarks,
-                includeCutContour);
+                includeCutContour,
+                cutContourOffsetMm: cutContourOffsetMm);
         }
         finally
         {

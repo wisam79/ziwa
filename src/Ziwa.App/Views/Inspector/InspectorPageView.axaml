@@ -48,24 +48,33 @@
 
       <controls:StudioCard Header="الورقة">
         <StackPanel Spacing="8">
-          <ComboBox ItemsSource="{Binding AvailablePaperPresets}" SelectedItem="{Binding SelectedPaperPreset}" HorizontalAlignment="Stretch"
-                    ToolTip.Tip="اختيار مقاس ورق جاهز" AutomationProperties.Name="مقاسات الورق الجاهزة">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:PaperPresetOption">
-                <TextBlock Text="{Binding TitleAr}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <ComboBox Grid.Column="0" ItemsSource="{Binding AvailablePaperPresets}" SelectedItem="{Binding SelectedPaperPreset}" HorizontalAlignment="Stretch"
+                      ToolTip.Tip="اختيار مقاس ورق جاهز" AutomationProperties.Name="مقاسات الورق الجاهزة">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PaperPresetOption">
+                  <TextBlock Text="{Binding TitleAr}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button x:Name="SwapPageOrientationButton" Grid.Column="1"
+                    Classes="workspaceAction iconOnly"
+                    Command="{Binding SwapPageOrientationCommand}"
+                    ToolTip.Tip="تبديل عمودي ↔ أفقي"
+                    AutomationProperties.Name="تبديل اتجاه الورقة">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowSwap" />
+            </Button>
+          </Grid>
           <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="6">
-            <controls:StudioNumberField Grid.Column="0" Label="العرض" Unit="مم"
+            <controls:StudioNumberField x:Name="PageWidthInputField" Grid.Column="0" Label="العرض" Unit="مم"
                                         Minimum="10" Maximum="2000" Increment="1" FormatString="0.#"
                                         Value="{Binding PageWidthInputMm}"
                                         ToolTip.Tip="عرض الورقة بالمليمتر" AccessibleName="عرض الورقة" />
-            <controls:StudioNumberField Grid.Column="1" Label="الارتفاع" Unit="مم"
+            <controls:StudioNumberField x:Name="PageHeightInputField" Grid.Column="1" Label="الارتفاع" Unit="مم"
                                         Minimum="10" Maximum="2000" Increment="1" FormatString="0.#"
                                         Value="{Binding PageHeightInputMm}"
                                         ToolTip.Tip="ارتفاع الورقة بالمليمتر" AccessibleName="ارتفاع الورقة" />
-            <controls:StudioNumberField Grid.Row="1" Grid.Column="0" Label="النزيف" Unit="مم"
+            <controls:StudioNumberField x:Name="PageBleedInputField" Grid.Row="1" Grid.Column="0" Label="النزيف" Unit="مم"
                                         Minimum="0" Maximum="25" Increment="0.5" FormatString="0.#"
                                         Value="{Binding PageBleedInputMm}"
                                         ToolTip.Tip="مساحة النزيف بالمليمتر" AccessibleName="النزيف" />
@@ -78,21 +87,27 @@
               <ic:FluentIcon Classes="workspaceIcon" Icon="CheckmarkCircle" />
             </Button>
           </Grid>
-          <WrapPanel ItemSpacing="6" LineSpacing="4">
-            <Border Classes="statusPill">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+            <Border Grid.Column="0" Classes="statusPill" VerticalAlignment="Center">
               <TextBlock Text="{Binding PageSizeMmText}"
                          FlowDirection="LeftToRight"
                          FontSize="11"
                          Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </Border>
-            <Border Classes="statusPill">
-              <TextBlock Text="{Binding EffectiveDpiText}"
-                         FlowDirection="LeftToRight"
-                         FontSize="11"
-                         FontWeight="SemiBold"
-                         Foreground="{DynamicResource ZiwaInfoBrush}" />
-            </Border>
-          </WrapPanel>
+            <ComboBox x:Name="PageExportDpiComboBox"
+                      Grid.Column="1"
+                      ItemsSource="{Binding AvailableExportDpiOptions}"
+                      SelectedItem="{Binding SelectedExportDpiOption}"
+                      HorizontalAlignment="Stretch"
+                      ToolTip.Tip="دقة التصدير والطباعة"
+                      AutomationProperties.Name="دقة التصدير والطباعة">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ExportDpiOption">
+                  <TextBlock Text="{Binding TitleAr}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
         </StackPanel>
       </controls:StudioCard>
 

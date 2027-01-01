@@ -140,7 +140,8 @@ public sealed class GdiPrintSpooler : IPrintSpooler
             PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(page, capabilities, ticket);
             PrintRasterBuffer raster = _rasterizer.RasterizePageForGdi(
                 page, capabilities.DpiX, capabilities.DpiY,
-                ticket.IncludeBleed, ticket.IncludeCropMarks, ticket.IncludeRegistrationMarks, ticket.IncludeCutContour);
+                ticket.IncludeBleed, ticket.IncludeCropMarks, ticket.IncludeRegistrationMarks, ticket.IncludeCutContour,
+                cutContourOffsetMm: document.PrintSettings.CutContourOffsetMm);
             preparedPages.Add((raster, plan));
         }
 

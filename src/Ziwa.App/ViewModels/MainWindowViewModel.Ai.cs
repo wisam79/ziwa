@@ -178,6 +178,14 @@ public sealed partial class MainWindowViewModel
     partial void OnMaskBrushRadiusPxChanged(double value) => OnPropertyChanged(nameof(MaskBrushRadiusText));
     partial void OnMaskBrushSoftnessChanged(double value) => OnPropertyChanged(nameof(MaskBrushSoftnessText));
 
+    partial void OnSelectedFramingPresetOptionChanged(IdPhotoFramingPresetOption value)
+    {
+        if (!_isApplyingStickyPreferences && value is not null)
+        {
+            _preferences.Update(p => p with { LastFramingPreset = value.Preset });
+        }
+    }
+
     public void NotifyMaskEditorModified()
     {
         OnPropertyChanged(nameof(CanUndoMaskStroke));

@@ -186,6 +186,9 @@ public sealed partial class MainWindowHeadlessTests
             AssertContrastAtLeast(colors["ZiwaDestructiveActionColor"], colors["ZiwaSurfaceColor"], 4.5, $"{themeKey} Destructive/Surface");
             AssertContrastAtLeast(colors["ZiwaSuccessColor"], colors["ZiwaSurfaceColor"], 4.5, $"{themeKey} Success/Surface");
             AssertContrastAtLeast(colors["ZiwaWarningColor"], colors["ZiwaSurfaceColor"], 4.5, $"{themeKey} Warning/Surface");
+            AssertContrastAtLeast(colors["ZiwaDestructiveActionColor"], colors["ZiwaCardColor"], 4.5, $"{themeKey} InvalidInput/Card");
+            AssertContrastAtLeast(colors["ZiwaSuccessColor"], colors["ZiwaSuccessSubtleColor"], 4.5, $"{themeKey} Saved/SuccessSubtle");
+            AssertContrastAtLeast(colors["ZiwaWarningColor"], colors["ZiwaWarningSubtleColor"], 4.5, $"{themeKey} Unsaved/WarningSubtle");
             AssertContrastAtLeast(colors["ZiwaInfoColor"], colors["ZiwaSurfaceColor"], 4.5, $"{themeKey} Info/Surface");
         }
     }

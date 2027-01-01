@@ -127,7 +127,7 @@ public sealed partial class MainWindowViewModel
         CollageSlotItems.Clear();
         if (ActivePage.CollageLayout is { Slots.IsDefaultOrEmpty: false } layout)
         {
-            string query = SceneLayerItemViewModel.SearchKey(LayerSearchQuery ?? string.Empty).Trim();
+            string query = ArabicSearch.Key(LayerSearchQuery ?? string.Empty).Trim();
             SlotId? selectedId = _session.SelectedCollageSlotId;
             foreach (CollageSlot slot in layout.Slots)
             {
@@ -135,9 +135,9 @@ public sealed partial class MainWindowViewModel
                 string title = $"خانة #{slot.Index + 1}";
                 string status = hasImage ? "ممتلئة" : "فارغة";
                 if (query.Length != 0 &&
-                    !SceneLayerItemViewModel.SearchKey(title).Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                    !status.Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                    !(slot.Caption is { Length: > 0 } cap && SceneLayerItemViewModel.SearchKey(cap).Contains(query, StringComparison.OrdinalIgnoreCase)))
+                    !ArabicSearch.Key(title).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !ArabicSearch.Key(status).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !(slot.Caption is { Length: > 0 } cap && ArabicSearch.Key(cap).Contains(query, StringComparison.OrdinalIgnoreCase)))
                 {
                     continue;
                 }

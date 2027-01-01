@@ -18,6 +18,39 @@ public static partial class FreeformSceneOperations
     public static ZiwaDocument SendToBack(ZiwaDocument doc, ImmutableArray<NodeId> selectedIds) =>
         ReorderNodes(doc, selectedIds, ZOrderAction.Back);
 
+    public static ZiwaDocument RenameNode(ZiwaDocument doc, NodeId nodeId, string newName)
+    {
+        if (string.IsNullOrWhiteSpace(newName))
+        {
+            return doc;
+        }
+
+        string sanitized = newName.Trim();
+        if (sanitized.Length > 120)
+        {
+            sanitized = sanitized[..120];
+        }
+
+        PageModel page = doc.ActivePage;
+        int idx = -1;
+        for (int i = 0; i < page.Nodes.Length; i++)
+        {
+            if (page.Nodes[i].Id == nodeId)
+            {
+                idx = i;
+                break;
+            }
+        }
+
+        if (idx < 0 || string.Equals(page.Nodes[idx].Name, sanitized, StringComparison.Ordinal))
+        {
+            return doc;
+        }
+
+        SceneNode renamed = page.Nodes[idx] with { Name = sanitized };
+        return doc with { Pages = doc.Pages.SetItem(doc.ActivePageIndex, page with { Nodes = page.Nodes.SetItem(idx, renamed) }) };
+    }
+
     public static ZiwaDocument GroupNodes(
         ZiwaDocument doc,
         ImmutableArray<NodeId> selectedIds,
@@ -214,7 +247,7 @@ public static partial class FreeformSceneOperations
                 break;
         }
 
-        return ReplaceActivePageNodes(doc, [.. list]);
+        return list.SequenceEqual(page.Nodes) ? doc : ReplaceActivePageNodes(doc, [.. list]);
     }
 
     private enum ZOrderAction

@@ -51,6 +51,7 @@ public sealed partial class SkiaViewportHost
         }
 
         _dragMouseButton = MouseButton.Left;
+        _activeDistanceGuides = [];
 
         if (_isSpacePressed)
         {

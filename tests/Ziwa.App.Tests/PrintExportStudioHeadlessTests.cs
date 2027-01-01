@@ -15,13 +15,60 @@ using Ziwa.Application.Persistence;
 using Ziwa.Application.Printing;
 using Ziwa.Application.Session;
 using Ziwa.Application.Workspace;
+using Ziwa.Domain.Models;
 using Ziwa.Domain.PrePress;
+using Ziwa.Domain.Primitives;
 using Ziwa.Rendering;
 
 namespace Ziwa.App.Tests;
 
 public sealed class PrintExportStudioHeadlessTests
 {
+    [AvaloniaFact]
+    public void CutContourOffsetMm_LoadUndoAndRedoSyncFieldAndLivePreviewWithoutExtraCommands()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
+        MainWindowViewModel vm = sp.GetRequiredService<MainWindowViewModel>();
+        var shape = new ShapeNode(NodeId.New(), "Square", new RectMm(10, 5, 10, 10),
+            ShapeKind.Rectangle, new SolidShapeFill(ColorRgba.White));
+        var page = new PageModel(PageId.New(), "Sheet", 30, 20, 0, 0, new SolidBackground(ColorRgba.White), [shape]);
+        vm.Session.ReplaceDocument(vm.Document with
+        {
+            Pages = [page],
+            ActivePageIndex = 0,
+            PrintSettings = vm.Document.PrintSettings with { CutContourOffsetMm = 2.5 },
+        });
+        Assert.Equal(2.5, vm.PrintCutContourOffsetMm);
+        Assert.Equal(0, vm.Session.UndoCount);
+
+        vm.PrintIncludeCutContour = true;
+        vm.IsPrintDialogOpen = true;
+        try
+        {
+            byte[] expanded = Assert.IsType<SKBitmap>(vm.PrintSheetPreviewBitmap).Bytes;
+            vm.PrintCutContourOffsetMm = 0.0;
+            Assert.Equal(0.0, vm.Document.PrintSettings.CutContourOffsetMm);
+            Assert.Equal(1, vm.Session.UndoCount);
+            byte[] original = Assert.IsType<SKBitmap>(vm.PrintSheetPreviewBitmap).Bytes;
+            Assert.NotEqual(expanded, original);
+
+            Assert.True(vm.Session.Undo());
+            Assert.Equal(2.5, vm.PrintCutContourOffsetMm);
+            Assert.Equal(0, vm.Session.UndoCount);
+            Assert.Equal(expanded, Assert.IsType<SKBitmap>(vm.PrintSheetPreviewBitmap).Bytes);
+
+            Assert.True(vm.Session.Redo());
+            Assert.Equal(0.0, vm.PrintCutContourOffsetMm);
+            Assert.Equal(1, vm.Session.UndoCount);
+            Assert.Equal(original, Assert.IsType<SKBitmap>(vm.PrintSheetPreviewBitmap).Bytes);
+        }
+        finally
+        {
+            vm.ClosePrintDialogCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
     [AvaloniaFact]
     public void PrintDialog_LivePreviewUpdatesOnOptionsOffsetScaleAndMultiPageNavigation()
     {

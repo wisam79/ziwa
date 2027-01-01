@@ -73,6 +73,12 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private CmykProfileOption? _selectedCmykProfileOption;
     [ObservableProperty] private PrintScaleModeOption? _selectedPrintScaleModeOption;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasLastExportedFile))]
+    private string? _lastExportedFilePath;
+
+    public bool HasLastExportedFile => !string.IsNullOrWhiteSpace(LastExportedFilePath);
+
     public SKBitmap? PrintSheetPreviewBitmap => _printSheetPreviewBitmap;
     public string EffectiveDpiText => $"{Document.PrintSettings.ExportDpi:0} DPI";
     public string PrintPreviewPageIndicatorText => $"صفحة {Document.ActivePageIndex + 1} من {Document.Pages.Length}";
@@ -138,6 +144,18 @@ public sealed partial class MainWindowViewModel
             "ملف",
             () => true,
             ct => ExportRasterCoreAsync(asJpeg: true, ct)));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("file.openLastExportFolder"),
+            "فتح مجلد آخر تصدير",
+            string.Empty,
+            "ملف",
+            () => HasLastExportedFile,
+            _ =>
+            {
+                OpenLastExportFolder();
+                return Task.CompletedTask;
+            }));
     }
 
     private void SyncPrintExportOptions()
@@ -145,6 +163,7 @@ public sealed partial class MainWindowViewModel
         _isSyncingPrintOptions = true;
         try
         {
+            PrintCutContourOffsetMm = Document.PrintSettings.CutContourOffsetMm;
             double docDpi = Document.PrintSettings.ExportDpi;
             SelectedExportDpiOption = AvailableExportDpiOptions
                 .OrderBy(o => Math.Abs(o.Dpi - docDpi))

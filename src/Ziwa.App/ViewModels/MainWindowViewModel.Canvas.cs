@@ -71,12 +71,24 @@ public sealed partial class MainWindowViewModel
         ? $"إعادة: {desc} (Ctrl+Y)"
         : "إعادة (Ctrl+Y)";
 
+    public bool HasCanvasPointerCoords => CanvasPointerXMm.HasValue && CanvasPointerYMm.HasValue;
+
     public string CanvasPointerCoordsText => CanvasPointerXMm is { } x && CanvasPointerYMm is { } y
         ? $"X: {x:0.#}  Y: {y:0.#} مم"
         : "X: --  Y: -- مم";
 
-    partial void OnCanvasPointerXMmChanged(double? value) => OnPropertyChanged(nameof(CanvasPointerCoordsText));
-    partial void OnCanvasPointerYMmChanged(double? value) => OnPropertyChanged(nameof(CanvasPointerCoordsText));
+    partial void OnCanvasPointerXMmChanged(double? oldValue, double? newValue) =>
+        NotifyPointerCoordsChanged(oldValue, newValue, CanvasPointerYMm);
+
+    partial void OnCanvasPointerYMmChanged(double? oldValue, double? newValue) =>
+        NotifyPointerCoordsChanged(oldValue, newValue, CanvasPointerXMm);
+
+    private void NotifyPointerCoordsChanged(double? oldValue, double? newValue, double? otherAxis)
+    {
+        if (!otherAxis.HasValue) { return; }
+        if (oldValue.HasValue != newValue.HasValue) { OnPropertyChanged(nameof(HasCanvasPointerCoords)); }
+        OnPropertyChanged(nameof(CanvasPointerCoordsText));
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ActiveCropAspectLabel))]

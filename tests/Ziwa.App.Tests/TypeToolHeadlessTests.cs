@@ -60,6 +60,34 @@ public sealed class TypeToolHeadlessTests
     }
 
     [AvaloniaTheory]
+    [InlineData(RawInputModifiers.Control)]
+    [InlineData(RawInputModifiers.Control | RawInputModifiers.Shift)]
+    public void SaveShortcutWhileTyping_CommitsOnceEvenIfTheFilePickerIsCancelled(RawInputModifiers modifiers)
+    {
+        using var s = new Studio();
+        s.ArmFromKeyboard();
+        s.ClickAt(s.Paper(60, 30));
+        s.Window.KeyTextInput("  ");
+        s.Key(PhysicalKey.S, modifiers);
+        Assert.True(s.Editor.IsFocused);
+        Assert.Empty(s.Vm.ActivePage.Nodes);
+        Assert.Equal(0, s.Vm.Session.UndoCount);
+
+        s.Key(PhysicalKey.A, RawInputModifiers.Control);
+        s.Window.KeyTextInput("نص من لوحة المفاتيح");
+        s.Key(PhysicalKey.S, RawInputModifiers.Control | RawInputModifiers.Alt);
+        Assert.True(s.Editor.IsFocused);
+        // The headless picker has no owner and cancels; the text must remain in the document.
+        s.Key(PhysicalKey.S, modifiers);
+        Assert.False(s.Vm.IsInlineTextEditOpen);
+        Assert.True(s.Host.IsFocused);
+        Assert.Equal("نص من لوحة المفاتيح", Assert.IsType<TextNode>(Assert.Single(s.Vm.ActivePage.Nodes)).Text);
+        Assert.Equal(1, s.Vm.Session.UndoCount);
+        s.Key(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Empty(s.Vm.ActivePage.Nodes);
+    }
+
+    [AvaloniaTheory]
     [InlineData(false, 0.65)]
     [InlineData(true, 1.1)]
     public void DragCreatesWrappedParagraph_NormalizedAndClippedAtPageEdge(bool reverse, double zoom)

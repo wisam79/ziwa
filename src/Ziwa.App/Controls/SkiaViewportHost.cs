@@ -118,6 +118,7 @@ public sealed partial class SkiaViewportHost : Control
     private bool _cropDragFlipV;
     private double _cropDragRotDeg;
     private HashSet<NodeId>? _dragSelectedSet;
+    private ImmutableArray<DistanceGuideSegment> _activeDistanceGuides = [];
     private SlotId _sourceSlotId;
     private SlotId? _hoveredSlotId;
     private SlotId? _hoveredSwapTargetSlotId;
@@ -479,7 +480,8 @@ public sealed partial class SkiaViewportHost : Control
             _isSlotCopyDrag,
             AssetRegistrar,
             _hoveredSlotHandle != CollageSlotHandleKind.None ? _hoveredSlotHandle : _activeSlotHandle,
-            _hoveredDirectHandle != DirectNodeHandleKind.None ? _hoveredDirectHandle : _activeDirectHandle));
+            _hoveredDirectHandle != DirectNodeHandleKind.None ? _hoveredDirectHandle : _activeDirectHandle,
+            _activeDistanceGuides));
     }
 
     protected override void OnSizeChanged(SizeChangedEventArgs e)

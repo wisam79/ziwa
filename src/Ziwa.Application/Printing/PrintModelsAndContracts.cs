@@ -107,7 +107,8 @@ public interface IPrintPageRasterizer
         bool includeBleed,
         bool includeCropMarks,
         bool includeRegistrationMarks = false,
-        bool includeCutContour = false);
+        bool includeCutContour = false,
+        double cutContourOffsetMm = 0.0);
 }
 
 public interface IPrintSpooler

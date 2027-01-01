@@ -31,7 +31,8 @@ public sealed class PngJpegExporter
         bool includeRegistrationMarks = false,
         bool includeCutContour = false,
         int maxSingleSurfaceEdgePx = TiledRasterRenderer.DefaultMaxSingleSurfaceEdgePx,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(page);
         SchemaValidator.AssertFinitePositive(dpi, nameof(dpi));
@@ -89,7 +90,8 @@ public sealed class PngJpegExporter
             out int totalW,
             out int totalH,
             maxSingleSurfaceEdgePx: maxSingleSurfaceEdgePx,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            cutContourOffsetMm: cutContourOffsetMm);
 
         cancellationToken.ThrowIfCancellationRequested();
 

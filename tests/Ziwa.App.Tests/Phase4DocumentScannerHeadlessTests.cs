@@ -23,6 +23,44 @@ namespace Ziwa.App.Tests;
 public sealed class Phase4DocumentScannerHeadlessTests
 {
     [AvaloniaFact]
+    public async Task Detection_UsesLastExplicitFilter_NotTheLastRegionVisited()
+    {
+        string tempRoot = Directory.CreateTempSubdirectory("ziwa-scan-filter-").FullName;
+        try
+        {
+            var storage = new ProjectStorageOptions(tempRoot);
+            using (ServiceProvider sp = Bootstrapper.BuildServiceProvider(storage))
+            {
+                var vm = sp.GetRequiredService<MainWindowViewModel>();
+                AssetId asset = sp.GetRequiredService<AssetStore>().RegisterAsset(CreateTwoCardScanPng(520, 360));
+                await vm.OpenScannerWithAssetAsync(asset);
+                Assert.Equal(2, vm.ScannerRegions.Count);
+                vm.SelectedScanFilterOption = vm.AvailableScanFilterOptions.Single(o => o.Filter == DocumentScanFilterKind.OtsuBlackAndWhite);
+                vm.SelectedScannerRegionIndex = 1;
+                Assert.Equal(vm.ScannerRegions[1].Filter, vm.SelectedScanFilterOption.Filter);
+                Assert.NotEqual(vm.ScannerRegions[0].Filter, vm.ScannerRegions[1].Filter);
+                Assert.Equal(DocumentScanFilterKind.OtsuBlackAndWhite, sp.GetRequiredService<IUserPreferencesService>().Current.LastScanFilter);
+                vm.CloseDocumentScannerCommand.Execute(null);
+                await vm.OpenScannerWithAssetAsync(asset);
+                Assert.Equal(2, vm.ScannerRegions.Count);
+                Assert.All(vm.ScannerRegions, r => Assert.Equal(DocumentScanFilterKind.OtsuBlackAndWhite, r.Filter));
+                Assert.Equal(DocumentScanFilterKind.OtsuBlackAndWhite, vm.SelectedScanFilterOption.Filter);
+            }
+
+            using ServiceProvider reopened = Bootstrapper.BuildServiceProvider(storage);
+            var next = reopened.GetRequiredService<MainWindowViewModel>();
+            AssetId other = reopened.GetRequiredService<AssetStore>().RegisterAsset(CreateTwoCardScanPng(540, 380));
+            await next.OpenScannerWithAssetAsync(other);
+            Assert.NotEmpty(next.ScannerRegions);
+            Assert.All(next.ScannerRegions, r => Assert.Equal(DocumentScanFilterKind.OtsuBlackAndWhite, r.Filter));
+        }
+        finally
+        {
+            Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task DocumentScannerView_MagnifierCornerDragIdSplitAndSingleUndoInsert_WorkEndToEnd()
     {
         string tempRoot = Path.Combine(Path.GetTempPath(), "ziwa-p403-ui-" + Guid.NewGuid().ToString("N"));

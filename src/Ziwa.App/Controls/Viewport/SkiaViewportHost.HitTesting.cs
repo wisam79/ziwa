@@ -224,12 +224,32 @@ public sealed partial class SkiaViewportHost
             }
         }
 
+        ImmutableArray<DistanceGuideSegment> nextDistanceGuides = [];
+        if (altHeld &&
+            Session is { ActiveCropNodeId: null, ActiveCropSlotId: null, SelectedNodeIds.IsDefaultOrEmpty: false } &&
+            selInfo.HasSelection)
+        {
+            RectMm selAabb = HitTestEngine.ComputeRotatedAabb(selInfo.BoundsMm, selInfo.RotationDeg);
+            RectMm? targetAabb = null;
+            if (nextHoveredNode is { } hId &&
+                !Session.SelectedNodeIds.Contains(hId) &&
+                page.Nodes.FirstOrDefault(n => n.Id == hId) is { } targetNode)
+            {
+                targetAabb = HitTestEngine.ComputeRotatedAabb(targetNode.BoundsMm, targetNode.RotationDeg);
+            }
+
+            nextDistanceGuides = DistanceGuideCalculator.Compute(selAabb, page.WidthMm, page.HeightMm, targetAabb);
+        }
+
+        bool distanceGuidesChanged = !nextDistanceGuides.SequenceEqual(_activeDistanceGuides);
+
         if (nextHoveredHandle != _hoveredHandle ||
             nextHoveredNode != _hoveredNodeId ||
             nextHoveredSlot != _hoveredSlotId ||
             nextHoveredSlotHandle != _hoveredSlotHandle ||
             nextHoveredDirectHandle != _hoveredDirectHandle ||
-            !Equals(nextHoveredDivider, _hoveredDivider))
+            !Equals(nextHoveredDivider, _hoveredDivider) ||
+            distanceGuidesChanged)
         {
             _hoveredHandle = nextHoveredHandle;
             _hoveredNodeId = nextHoveredNode;
@@ -237,6 +257,7 @@ public sealed partial class SkiaViewportHost
             _hoveredSlotHandle = nextHoveredSlotHandle;
             _hoveredDirectHandle = nextHoveredDirectHandle;
             _hoveredDivider = nextHoveredDivider;
+            _activeDistanceGuides = nextDistanceGuides;
             InvalidateVisual();
         }
     }

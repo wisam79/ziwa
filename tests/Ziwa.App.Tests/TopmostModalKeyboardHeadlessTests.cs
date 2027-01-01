@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -8,6 +9,7 @@ using Ziwa.App.Controls;
 using Ziwa.App.ViewModels;
 using Ziwa.App.Views;
 using Ziwa.App.Views.Dialogs;
+using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 
 namespace Ziwa.App.Tests;
@@ -117,6 +119,114 @@ public sealed class TopmostModalKeyboardHeadlessTests
             Press(window, PhysicalKey.Escape);
             InspectorUi.Layout(window);
             Assert.True(opener.IsFocused);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void StudioNumberField_InvalidEnterPreservesDraftAndUndo_BlurRevertsAndCorrectionClearsError()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 1360, Height = 892 };
+        try
+        {
+            window.Show();
+            InspectorUi.Layout(window);
+            vm.Session.SetSelection([vm.ActivePage.Nodes.OfType<TextNode>().First().Id]);
+            InspectorUi.Layout(window);
+            var field = InspectorUi.Visible<StudioNumberField>(window, "TextFontSizeField");
+            var editor = InspectorUi.Visible<TextBox>(field);
+            var originalText = editor.Text;
+            var originalValue = field.Value;
+            var originalTip = ToolTip.GetTip(editor);
+            var originalHelp = AutomationProperties.GetHelpText(editor);
+            var document = vm.Document;
+            int undo = vm.Session.UndoCount;
+
+            Assert.True(editor.Focus());
+            editor.SelectAll();
+            window.KeyTextInput("١٤٥÷٠");
+            Press(window, PhysicalKey.Enter);
+            InspectorUi.Layout(window);
+            Assert.True(editor.IsFocused);
+            Assert.Equal("١٤٥÷٠", editor.Text);
+            Assert.Equal(originalValue, field.Value);
+            Assert.Same(document, vm.Document);
+            Assert.Equal(undo, vm.Session.UndoCount);
+            var indicator = InspectorUi.Visible<Control>(field, "PART_ErrorIndicator");
+            string error = Assert.IsType<string>(ToolTip.GetTip(editor));
+            Assert.Contains("غير صالح", error);
+            Assert.Equal(error, AutomationProperties.GetHelpText(editor));
+            Assert.Equal(field.AccessibleName, AutomationProperties.GetName(editor));
+
+            Assert.True(InspectorUi.Visible<Button>(window, "TextDecreaseSizeButton").Focus());
+            Assert.Equal(originalText, editor.Text);
+            Assert.False(indicator.IsVisible);
+            Assert.Equal(originalTip, ToolTip.GetTip(editor));
+            Assert.Equal(originalHelp, AutomationProperties.GetHelpText(editor));
+            Assert.Same(document, vm.Document);
+            Assert.Equal(undo, vm.Session.UndoCount);
+
+            Assert.True(editor.Focus());
+            editor.SelectAll();
+            window.KeyTextInput("١٤٥÷");
+            Press(window, PhysicalKey.Enter);
+            Assert.True(indicator.IsVisible);
+            window.KeyTextInput("٤");
+            Assert.False(indicator.IsVisible);
+            Assert.Equal(originalTip, ToolTip.GetTip(editor));
+            Assert.Equal(originalHelp, AutomationProperties.GetHelpText(editor));
+            Assert.Equal(originalValue, field.Value);
+            Assert.Equal(undo, vm.Session.UndoCount);
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(36.25, vm.SelectedTextFontSizePt);
+            Assert.Equal(undo + 1, vm.Session.UndoCount);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void StudioNumberField_EscapeRevertsOnlyPendingEdits_ThenDismissesDialog()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm };
+        try
+        {
+            window.Show();
+            vm.OpenPrintDialogCommand.Execute(null);
+            InspectorUi.Layout(window);
+            var field = InspectorUi.Visible<StudioNumberField>(window, "PrintCopiesNumeric");
+            var editor = InspectorUi.Visible<TextBox>(field);
+            var originalText = editor.Text;
+            int copies = vm.PrintCopies;
+            Assert.True(editor.Focus());
+            editor.SelectAll();
+            window.KeyTextInput("2+");
+            Press(window, PhysicalKey.Enter);
+            var indicator = InspectorUi.Visible<Control>(field, "PART_ErrorIndicator");
+            Press(window, PhysicalKey.Escape);
+            Assert.True(vm.IsPrintDialogOpen);
+            Assert.True(editor.IsFocused);
+            Assert.False(indicator.IsVisible);
+            Assert.Equal(originalText, editor.Text);
+
+            editor.SelectAll();
+            window.KeyTextInput("2+3");
+            Press(window, PhysicalKey.Escape);
+            Assert.True(vm.IsPrintDialogOpen);
+            Assert.Equal(originalText, editor.Text);
+            Assert.Equal(copies, vm.PrintCopies);
+            Press(window, PhysicalKey.Escape);
+            InspectorUi.Layout(window);
+            Assert.False(vm.IsPrintDialogOpen);
         }
         finally
         {

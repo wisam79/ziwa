@@ -110,7 +110,7 @@ public sealed class PhotoshopTextWorkflowsHeadlessTests
         InspectorUi.Layout(s.Window);
 
         Assert.True(s.Vm.SelectedTextHasOverflow);
-        InspectorUi.SelectPropertiesTab(s.Window, "TextContentTab");
+        InspectorUi.SelectPropertiesTab(s.Window, "TextFontTab");
         InspectorUi.Layout(s.Window);
         Assert.True(InspectorUi.Visible<Border>(s.Window, "TextOverflowWarningBanner").IsVisible);
 

@@ -24,6 +24,12 @@ public sealed partial class SkiaViewportHost
                 SetCursorIfChanged(IsTypeToolActive ? IbeamCursor : Cursor.Default);
             }
         }
+
+        if (!_activeDistanceGuides.IsDefaultOrEmpty)
+        {
+            _activeDistanceGuides = [];
+            InvalidateVisual();
+        }
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -37,6 +43,12 @@ public sealed partial class SkiaViewportHost
             {
                 Cursor = Cursor.Default;
             }
+        }
+
+        if (e.Key is Key.LeftAlt or Key.RightAlt && !_activeDistanceGuides.IsDefaultOrEmpty)
+        {
+            _activeDistanceGuides = [];
+            InvalidateVisual();
         }
     }
 

@@ -126,7 +126,8 @@ public static class TiledRasterRenderer
         out int totalHeightPx,
         int maxSingleSurfaceEdgePx = DefaultMaxSingleSurfaceEdgePx,
         int tileSizePx = DefaultTileSizePx,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(renderer);
         ArgumentNullException.ThrowIfNull(page);
@@ -154,6 +155,7 @@ public static class TiledRasterRenderer
             IncludeCropMarks: includeCropMarks,
             IncludeRegistrationMarks: includeRegistrationMarks,
             IncludeCutContour: includeCutContour,
+            CutContourOffsetMm: cutContourOffsetMm,
             ClearColor: clearColor,
             PxPerMm: (float)DomainMath.PixelsPerMm(dpi),
             TotalWidthPx: totalWidthPx,
@@ -179,6 +181,7 @@ public static class TiledRasterRenderer
         bool IncludeCropMarks,
         bool IncludeRegistrationMarks,
         bool IncludeCutContour,
+        double CutContourOffsetMm,
         SKColor ClearColor,
         float PxPerMm,
         int TotalWidthPx,
@@ -208,7 +211,8 @@ public static class TiledRasterRenderer
                 context.IncludeBleed,
                 context.IncludeCropMarks,
                 context.IncludeRegistrationMarks,
-                context.IncludeCutContour);
+                context.IncludeCutContour,
+                cutContourOffsetMm: context.CutContourOffsetMm);
             canvas.Flush();
         }
         finally
@@ -286,7 +290,8 @@ public static class TiledRasterRenderer
                 context.IncludeBleed,
                 context.IncludeCropMarks,
                 context.IncludeRegistrationMarks,
-                context.IncludeCutContour);
+                context.IncludeCutContour,
+                cutContourOffsetMm: context.CutContourOffsetMm);
             tileCanvas.Flush();
         }
         finally

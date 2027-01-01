@@ -22,7 +22,7 @@ public sealed class Joint8AiMaskAndScannerHeadlessTests
 {
     [AvaloniaFact]
     public Task MaskEditorInvertAndBrushActiveState_WorkCleanly() =>
-        RunWithWindowAsync(async (vm, _) =>
+        RunWithWindowAsync(async (vm, _, _) =>
         {
             await vm.ImportImageCommand.ExecuteAsync(null);
             await vm.OpenMaskEditorCommand.ExecuteAsync(null);
@@ -46,8 +46,51 @@ public sealed class Joint8AiMaskAndScannerHeadlessTests
         });
 
     [AvaloniaFact]
+    public Task MaskEditor_ShortcutsAndButtonsWaitForStrokeCompletion() =>
+        RunWithWindowAsync(async (vm, _, window) =>
+        {
+            await vm.ImportImageCommand.ExecuteAsync(null);
+            await vm.OpenMaskEditorCommand.ExecuteAsync(null);
+            vm.SelectedMaskPreviewMode = MaskPreviewMode.AfterCheckerboard;
+            vm.InvertMaskCommand.Execute(null);
+            vm.InvertMaskCommand.Execute(null);
+            vm.UndoMaskStrokeCommand.Execute(null);
+            InspectorUi.Layout(window);
+            var canvas = InspectorUi.Visible<MaskBrushCanvasControl>(window, "MaskBrushCanvas");
+            var undo = InspectorUi.Visible<Button>(window, "MaskStrokeUndoButton");
+            var redo = InspectorUi.Visible<Button>(window, "MaskStrokeRedoButton");
+            Assert.True(undo.IsEnabled && redo.IsEnabled);
+
+            var pointer = new Pointer(Pointer.GetNextFreeId(), PointerType.Mouse, isPrimary: true);
+            Point center = canvas.TranslatePoint(new Point(canvas.Bounds.Width / 2, canvas.Bounds.Height / 2), window)!.Value;
+            byte[] before = vm.ActiveMaskSession!.GetAlphaCopy();
+            vm.SetEraseMaskBrushCommand.Execute(null);
+            RaisePointerPressed(canvas, window, pointer, center);
+            Assert.False(undo.IsEnabled);
+            Assert.False(redo.IsEnabled);
+            foreach (Key key in new[] { Key.Z, Key.Y })
+            {
+                canvas.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = KeyModifiers.Control });
+                Assert.Equal(before, vm.ActiveMaskSession.GetAlphaCopy());
+            }
+
+            // A stroke over already transparent pixels must not clear redo.
+            RaisePointerReleased(canvas, window, pointer, center);
+            Assert.True(undo.IsEnabled && redo.IsEnabled);
+            vm.SetRestoreMaskBrushCommand.Execute(null);
+            RaisePointerPressed(canvas, window, pointer, center);
+            Assert.False(undo.IsEnabled);
+            RaisePointerCaptureLost(canvas, pointer);
+            Assert.True(undo.IsEnabled);
+            Assert.False(redo.IsEnabled);
+            vm.UndoMaskStrokeCommand.Execute(null);
+            Assert.Equal(before, vm.ActiveMaskSession.GetAlphaCopy());
+            vm.CloseMaskEditorCommand.Execute(null);
+        });
+
+    [AvaloniaFact]
     public Task DocumentScannerHeadless_FullQuadReset_WorksCleanly() =>
-        RunWithWindowAsync(async (vm, scanAssetId) =>
+        RunWithWindowAsync(async (vm, scanAssetId, _) =>
         {
             await vm.OpenScannerWithAssetAsync(scanAssetId);
             Assert.True(vm.IsDocumentScannerOpen);
@@ -252,7 +295,7 @@ public sealed class Joint8AiMaskAndScannerHeadlessTests
         }
     }
 
-    private static async Task RunWithWindowAsync(Func<MainWindowViewModel, AssetId, Task> action)
+    private static async Task RunWithWindowAsync(Func<MainWindowViewModel, AssetId, MainWindow, Task> action)
     {
         string tempRoot = Path.Combine(Path.GetTempPath(), "ziwa-joint8-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempRoot);
@@ -273,7 +316,7 @@ public sealed class Joint8AiMaskAndScannerHeadlessTests
             {
                 window.Show();
                 Dispatcher.UIThread.RunJobs();
-                await action(vm, scanAssetId);
+                await action(vm, scanAssetId, window);
             }
             finally
             {

@@ -2,11 +2,42 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
              xmlns:controls="using:Ziwa.App.Controls"
-             xmlns:persist="using:Ziwa.Application.Persistence"
+             xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="Ziwa.App.Views.WelcomeView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft"
-             xmlns:ic="using:FluentIcons.Avalonia">
+             FlowDirection="RightToLeft">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Ziwa.App/Views/LaunchTemplates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="Button.welcomeAction">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{StaticResource OverlayCornerRadius}" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="Button.welcomeTemplate">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
+      <Setter Property="Padding" Value="6,8" />
+    </Style>
+    <Style Selector="TextBlock.templateTitle">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="TextBlock.templateSize">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+    </Style>
+  </UserControl.Styles>
   <controls:StudioDialogShell x:Name="WelcomeDialog"
                               Title="Ziwa Studio"
                               CloseCommand="{Binding CloseWelcomeCommand}"
@@ -15,116 +46,78 @@
                               DialogWidth="780"
                               DialogMaxHeight="760">
     <StackPanel Spacing="12">
-      <UniformGrid Columns="3" ColumnSpacing="10">
-        <Button x:Name="WelcomeBlankButton"
-                Classes="studioPrimary"
-                CornerRadius="{StaticResource OverlayCornerRadius}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                Padding="14,12"
+      <Grid ColumnDefinitions="1.2*,*,*" ColumnSpacing="10">
+        <Button x:Name="WelcomeBlankButton" Classes="studioPrimary welcomeAction"
                 Command="{Binding StartBlankFromWelcomeCommand}"
                 ToolTip.Tip="صفحة A4 فارغة"
                 AutomationProperties.Name="بدء مستند فارغ A4">
-          <StackPanel Spacing="6">
-            <ic:FluentIcon Icon="Add" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left" IsHitTestVisible="False" />
-            <StackPanel Spacing="2">
-              <TextBlock Text="مستند جديد" FontSize="14.5" FontWeight="SemiBold" />
-              <TextBlock Text="A4" FontSize="11.5" Opacity="0.85" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <ic:FluentIcon Icon="Add" FontSize="26" Width="26" Height="26" VerticalAlignment="Center" IsHitTestVisible="False" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <TextBlock Text="مستند جديد" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="صفحة فارغة بحجم &#x200E;A4&#x200E;" FontSize="12" />
             </StackPanel>
-          </StackPanel>
+          </Grid>
         </Button>
-
-        <Button x:Name="WelcomeOpenProjectButton"
-                Classes="studioSubtle"
-                CornerRadius="{StaticResource OverlayCornerRadius}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                Padding="14,12"
+        <Button x:Name="WelcomeOpenProjectButton" Grid.Column="1" Classes="studioSubtle welcomeAction"
                 Command="{Binding OpenProjectFromWelcomeCommand}"
-                ToolTip.Tip="فتح مشروع .ziwa"
+                ToolTip.Tip="فتح مشروع &#x200E;.ziwa&#x200E;"
                 AutomationProperties.Name="فتح مشروع محفوظ">
-          <StackPanel Spacing="6">
-            <ic:FluentIcon Icon="FolderOpen" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left"
-                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-            <StackPanel Spacing="2">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <ic:FluentIcon Icon="FolderOpen" FontSize="21" Width="21" Height="21" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+            <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Text="فتح مشروع" FontSize="14.5" FontWeight="SemiBold" />
-              <TextBlock Text="&#x200E;.ziwa&#x200E;" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              <TextBlock Text="اختر ملف &#x200E;.ziwa&#x200E;" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </StackPanel>
-          </StackPanel>
+          </Grid>
         </Button>
-
-        <Button x:Name="WelcomeLibraryButton"
-                Classes="studioSubtle"
-                CornerRadius="{StaticResource OverlayCornerRadius}"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Stretch"
-                Padding="14,12"
+        <Button x:Name="WelcomeLibraryButton" Grid.Column="2" Classes="studioSubtle welcomeAction"
                 Command="{Binding OpenLibraryFromWelcomeCommand}"
                 ToolTip.Tip="مكتبة المشاريع"
                 AutomationProperties.Name="فتح مكتبة المشاريع">
-          <StackPanel Spacing="6">
-            <ic:FluentIcon Icon="Grid" FontSize="20" Width="20" Height="20" HorizontalAlignment="Left"
-                      Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-            <StackPanel Spacing="2">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <ic:FluentIcon Icon="Grid" FontSize="21" Width="21" Height="21" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
+            <StackPanel Grid.Column="1" Spacing="2">
               <TextBlock Text="مكتبة المشاريع" FontSize="14.5" FontWeight="SemiBold" />
-              <TextBlock Text="المحفوظة" FontSize="11.5" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              <TextBlock Text="تصفّح مشاريعك المحفوظة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
             </StackPanel>
-          </StackPanel>
+          </Grid>
         </Button>
-      </UniformGrid>
+      </Grid>
 
       <Grid ColumnDefinitions="3*,2*" ColumnSpacing="10">
         <controls:StudioCard Grid.Column="0" Header="تصميم حر">
           <UniformGrid Columns="3" ColumnSpacing="8">
-            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+            <Button Classes="studioSubtle welcomeTemplate"
                     Command="{Binding StartBlankFromWelcomeCommand}"
                     ToolTip.Tip="صفحة تصميم حر A4"
                     AutomationProperties.Name="قالب صفحة حرة A4">
-              <StackPanel Spacing="6">
-                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <ic:FluentIcon Icon="Shapes" FontSize="15" Width="15" Height="15"
-                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-                </Border>
-                <StackPanel Spacing="1">
-                  <TextBlock Text="صفحة حرة" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+              <StackPanel Spacing="1">
+                <ContentControl Theme="{StaticResource LaunchPreview}" Template="{StaticResource BlankPagePreview}" />
+                <TextBlock Classes="templateTitle" Text="صفحة حرة" />
+                <TextBlock Classes="templateSize" Text="A4" FlowDirection="LeftToRight" />
               </StackPanel>
             </Button>
-            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+            <Button Classes="studioSubtle welcomeTemplate"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.businessCard"
                     ToolTip.Tip="بطاقة عمل &#x200E;90×55&#x200E; مم"
                     AutomationProperties.Name="قالب بطاقة عمل">
-              <StackPanel Spacing="6">
-                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <ic:FluentIcon Icon="Diamond" FontSize="15" Width="15" Height="15"
-                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-                </Border>
-                <StackPanel Spacing="1">
-                  <TextBlock Text="بطاقة عمل" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="&#x200E;90×55&#x200E; مم" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+              <StackPanel Spacing="1">
+                <ContentControl Theme="{StaticResource LaunchPreview}" Template="{StaticResource BusinessCardPreview}" />
+                <TextBlock Classes="templateTitle" Text="بطاقة عمل" />
+                <TextBlock Classes="templateSize" Text="&#x200E;90×55&#x200E; مم" />
               </StackPanel>
             </Button>
-            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+            <Button Classes="studioSubtle welcomeTemplate"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.stickerSheet"
                     ToolTip.Tip="ورقة ملصقات A5"
                     AutomationProperties.Name="قالب ورقة ملصقات">
-              <StackPanel Spacing="6">
-                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <ic:FluentIcon Icon="Sticker" FontSize="15" Width="15" Height="15"
-                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-                </Border>
-                <StackPanel Spacing="1">
-                  <TextBlock Text="ورقة ملصقات" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="A5" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+              <StackPanel Spacing="1">
+                <ContentControl Theme="{StaticResource LaunchPreview}" Template="{StaticResource StickerSheetPreview}" />
+                <TextBlock Classes="templateTitle" Text="ورقة ملصقات" />
+                <TextBlock Classes="templateSize" Text="A5" FlowDirection="LeftToRight" />
               </StackPanel>
             </Button>
           </UniformGrid>
@@ -132,38 +125,24 @@
 
         <controls:StudioCard Grid.Column="1" Header="كولاج">
           <UniformGrid Columns="2" ColumnSpacing="8">
-            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+            <Button Classes="studioSubtle welcomeTemplate"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.idPhotoSheet"
                     ToolTip.Tip="شيت صور هوية &#x200E;4×6&#x200E;"
                     AutomationProperties.Name="قالب شيت صور هوية">
-              <StackPanel Spacing="6">
-                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <ic:FluentIcon Icon="Board" FontSize="15" Width="15" Height="15"
-                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-                </Border>
-                <StackPanel Spacing="1">
-                  <TextBlock Text="صور هوية" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="&#x200E;4×6&#x200E; بوصة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+              <StackPanel Spacing="1">
+                <ContentControl Theme="{StaticResource LaunchPreview}" Template="{StaticResource IdSheetPreview}" />
+                <TextBlock Classes="templateTitle" Text="صور هوية" />
+                <TextBlock Classes="templateSize" Text="&#x200E;4×6&#x200E; بوصة" />
               </StackPanel>
             </Button>
-            <Button Classes="studioSubtle" CornerRadius="{StaticResource GroupCornerRadius}"
-                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,8"
+            <Button Classes="studioSubtle welcomeTemplate"
                     Command="{Binding StartTemplateFromWelcomeCommand}" CommandParameter="quickstart.creativeCollage"
                     ToolTip.Tip="ألبوم كولاج A4"
                     AutomationProperties.Name="قالب ألبوم كولاج">
-              <StackPanel Spacing="6">
-                <Border Width="28" Height="28" CornerRadius="{StaticResource ControlCornerRadius}"
-                        Background="{DynamicResource ZiwaPrimarySubtleBrush}" HorizontalAlignment="Left">
-                  <ic:FluentIcon Icon="Grid" FontSize="15" Width="15" Height="15"
-                            Foreground="{DynamicResource ZiwaFocusStrokeBrush}" IsHitTestVisible="False" />
-                </Border>
-                <StackPanel Spacing="1">
-                  <TextBlock Text="ألبوم كولاج" FontSize="12.5" FontWeight="SemiBold" />
-                  <TextBlock Text="A4" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+              <StackPanel Spacing="1">
+                <ContentControl Theme="{StaticResource LaunchPreview}" Template="{StaticResource CollagePreview}" />
+                <TextBlock Classes="templateTitle" Text="ألبوم كولاج" />
+                <TextBlock Classes="templateSize" Text="A4" FlowDirection="LeftToRight" />
               </StackPanel>
             </Button>
           </UniformGrid>
@@ -176,40 +155,34 @@
                    ItemsSource="{Binding RecentProjects}"
                    SelectedItem="{Binding SelectedRecentProject}"
                    DoubleTapped="OnRecentProjectsDoubleTapped"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemTemplate="{StaticResource LaunchProjectRow}"
                    MaxHeight="150">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="persist:ProjectLibraryEntry">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                  <TextBlock Grid.Column="0" Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1"
-                             Text="{Binding SavedAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
-                             FlowDirection="LeftToRight"
-                             FontSize="11"
-                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              </Style>
+            </ListBox.Styles>
           </ListBox>
           <Button x:Name="WelcomeOpenSelectedButton"
                   Classes="studioSubtle"
                   HorizontalAlignment="Left"
-                  Content="فتح"
+                  Content="فتح المحدد"
                   Command="{Binding OpenSelectedRecentFromWelcomeCommand}"
                   IsEnabled="{Binding HasSelectedRecentProject}"
                   ToolTip.Tip="فتح المحدد"
                   AutomationProperties.Name="فتح المشروع المحدد" />
         </StackPanel>
       </controls:StudioCard>
-
-      <CheckBox x:Name="WelcomeRestoreLastProjectCheckBox"
-                Content="استعادة الأخير"
-                IsChecked="{Binding RestoreLastProject}"
-                ToolTip.Tip="فتح آخر مشروع تلقائياً"
-                AutomationProperties.Name="استعادة آخر مشروع عند البدء" />
     </StackPanel>
 
     <controls:StudioDialogShell.FooterContent>
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+        <CheckBox x:Name="WelcomeRestoreLastProjectCheckBox"
+                  Content="استعادة آخر مشروع عند البدء"
+                  IsChecked="{Binding RestoreLastProject}"
+                  ToolTip.Tip="فتح آخر مشروع تلقائياً"
+                  AutomationProperties.Name="استعادة آخر مشروع عند البدء" />
         <Button x:Name="WelcomeContinueButton"
                 Grid.Column="1"
                 Classes="studioSubtle"

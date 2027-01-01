@@ -17,6 +17,8 @@ namespace Ziwa.App;
 
 public static class Bootstrapper
 {
+    public static bool UseInMemoryPreferencesWhenDefaultStorage { get; set; }
+
     public static ServiceProvider BuildServiceProvider(
         ProjectStorageOptions? storageOptions = null,
         IProjectDialogs? dialogs = null,
@@ -41,7 +43,17 @@ public static class Bootstrapper
             updaterOptions,
             useShowcaseDocument);
         services.AddSingleton<IProjectDialogs>(dialogs ?? new AvaloniaProjectDialogs());
-        services.AddSingleton<IUserPreferencesService, JsonUserPreferencesService>();
+        if (storageOptions is null && UseInMemoryPreferencesWhenDefaultStorage)
+        {
+            services.AddSingleton<IUserPreferencesService, InMemoryUserPreferencesService>();
+            services.AddSingleton<IFileExplorerService, NoOpFileExplorerService>();
+        }
+        else
+        {
+            services.AddSingleton<IUserPreferencesService, JsonUserPreferencesService>();
+            services.AddSingleton<IFileExplorerService, SystemFileExplorerService>();
+        }
+
         services.AddSingleton<ProjectWorkspace>();
 
 #if WINDOWS

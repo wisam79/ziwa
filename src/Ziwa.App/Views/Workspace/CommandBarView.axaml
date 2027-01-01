@@ -58,19 +58,23 @@
           </Button.Flyout>
         </Button>
         <Button x:Name="QuickSaveButton" Classes="workspaceAction iconOnly" Command="{Binding SaveProjectCommand}"
-                ToolTip.Tip="حفظ المشروع (Ctrl+S)" AutomationProperties.Name="حفظ سريع">
+                IsEnabled="{Binding IsProjectEditable}" ToolTip.ShowOnDisabled="True"
+                ToolTip.Tip="{Binding ProjectSaveToolTipText}" AutomationProperties.Name="حفظ سريع"
+                AutomationProperties.HelpText="{Binding ProjectSaveToolTipText}">
           <ic:FluentIcon Classes="workspaceIcon" Icon="Save" />
         </Button>
-        <Border Classes="workspaceDivider" Margin="4,0" />
-        <Button x:Name="UndoButton" Classes="workspaceAction iconOnly" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
-                ToolTip.Tip="{Binding UndoToolTipText}" AutomationProperties.Name="تراجع">
-          <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" />
-        </Button>
-        <Button x:Name="RedoButton" Classes="workspaceAction iconOnly" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"
-                ToolTip.Tip="{Binding RedoToolTipText}" AutomationProperties.Name="إعادة">
-          <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" />
-        </Button>
-        <Border Classes="workspaceDivider" Margin="4,0" />
+        <Border Classes="toolGroup" Margin="11,0">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button x:Name="UndoButton" Classes="workspaceAction iconOnly" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
+                    ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding UndoToolTipText}" AutomationProperties.Name="{Binding UndoToolTipText}">
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" />
+            </Button>
+            <Button x:Name="RedoButton" Classes="workspaceAction iconOnly" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"
+                    ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding RedoToolTipText}" AutomationProperties.Name="{Binding RedoToolTipText}">
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" />
+            </Button>
+          </StackPanel>
+        </Border>
         <Button x:Name="TemplatesMenuButton" Classes="workspaceAction iconOnly"
                 ToolTip.Tip="قوالب البدء السريع" AutomationProperties.Name="قوالب البدء السريع">
           <ic:FluentIcon Classes="workspaceIcon" Icon="Grid" />

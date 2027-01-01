@@ -10,6 +10,8 @@ public sealed partial class MainWindowViewModel : IDisposable
 {
     private readonly ProjectWorkspace _projects;
     private RecoveryEntry? _recoveryToDiscard;
+    private IReadOnlyList<ProjectLibraryEntry>? _displayedProjects;
+    private IReadOnlyList<RecoveryEntry>? _displayedRecoveries;
 
     [ObservableProperty]
     private bool _isProjectLibraryOpen;
@@ -33,11 +35,16 @@ public sealed partial class MainWindowViewModel : IDisposable
     public bool IsProjectBusy => _projects.IsBusy;
     public bool IsProjectEditable => !_projects.IsBusy;
     public bool HasUnsavedChanges => _projects.IsDirty;
-    public bool HasSelectedProject => SelectedProject is not null;
+    public bool IsNewProject => _projects.CurrentPath is null && !HasUnsavedChanges;
+    public bool HasSelectedProject => SelectedProject is { } entry && FilteredProjectEntries.Contains(entry);
     public bool HasNoFilteredProjects => FilteredProjectEntries.Count == 0;
+    public string ProjectLibraryEmptyText => ProjectEntries.Count == 0 ? "لا توجد مشاريع" : "لا توجد نتائج";
     public string ProjectLibraryCountText => $"المشاريع الحديثة ({FilteredProjectEntries.Count})";
     public string ProjectWindowTitle => $"{DocumentTitle}{(HasUnsavedChanges ? " • غير محفوظ" : string.Empty)} — Ziwa Studio";
-    public string ProjectSaveStateText => HasUnsavedChanges ? "● غير محفوظ" : "محفوظ";
+    public string ProjectSaveStateText => HasUnsavedChanges ? "● غير محفوظ" : IsNewProject ? "جديد" : "محفوظ";
+    public string ProjectSaveToolTipText => _projects.CurrentPath is { } path
+        ? $"حفظ المشروع (Ctrl+S)\n\u2066{path}\u2069"
+        : "اختيار مكان لحفظ المشروع (Ctrl+S)";
     public ObservableCollection<ProjectLibraryEntry> ProjectEntries { get; } = [];
     public ObservableCollection<ProjectLibraryEntry> FilteredProjectEntries { get; } = [];
     public ObservableCollection<RecoveryEntry> RecoveryEntries { get; } = [];
@@ -67,7 +74,10 @@ public sealed partial class MainWindowViewModel : IDisposable
 
     private void RegisterProjectCommands()
     {
-        RegisterProjectCommand("file.openProject", "فتح مشروع .ziwa", "Ctrl+O", ct => _projects.OpenAsync(ct: ct));
+        RegisterProjectCommand("file.openProject", "فتح مشروع .ziwa", "Ctrl+O", async ct =>
+        {
+            if (await _projects.OpenAsync(ct: ct)) { CloseProjectLibrary(); }
+        });
         RegisterProjectCommand("file.saveProject", "حفظ المشروع", "Ctrl+S", ct => _projects.SaveAsync(ct: ct));
         RegisterProjectCommand("file.saveProjectAs", "حفظ المشروع باسم", "Ctrl+Shift+S", ct => _projects.SaveAsync(saveAs: true, ct));
         RegisterProjectCommand("file.projectLibrary", "مكتبة المشاريع والتعافي", string.Empty, async ct =>
@@ -89,25 +99,27 @@ public sealed partial class MainWindowViewModel : IDisposable
             StatusMessage = _projects.StatusMessage;
         }
 
-        string? selectedPath = SelectedProject?.Path;
-        ProjectEntries.Clear();
-        foreach (ProjectLibraryEntry entry in _projects.Projects) { ProjectEntries.Add(entry); }
-        RefreshFilteredProjects();
-        SelectedProject = selectedPath is not null
-            ? FilteredProjectEntries.FirstOrDefault(p => string.Equals(p.Path, selectedPath, StringComparison.OrdinalIgnoreCase))
-            : null;
-
-        string? selectedRecentPath = SelectedRecentProject?.Path;
-        RecentProjects.Clear();
-        foreach (ProjectLibraryEntry entry in ProjectEntries.OrderByDescending(entry => entry.SavedAtUtc).Take(4))
+        // Workspace notifications also fire for edits, autosaves and busy transitions.
+        if (!ReferenceEquals(_displayedProjects, _projects.Projects))
         {
-            RecentProjects.Add(entry);
-        }
+            _displayedProjects = _projects.Projects;
+            if (!ProjectEntries.SequenceEqual(_displayedProjects))
+            {
+                ProjectEntries.Clear();
+                foreach (ProjectLibraryEntry entry in _displayedProjects) { ProjectEntries.Add(entry); }
+                RefreshFilteredProjects();
 
-        SelectedRecentProject = selectedRecentPath is not null
-            ? RecentProjects.FirstOrDefault(p => string.Equals(p.Path, selectedRecentPath, StringComparison.OrdinalIgnoreCase))
-            : null;
-        OnPropertyChanged(nameof(HasRecentProjects));
+                string? recentPath = SelectedRecentProject?.Path;
+                RecentProjects.Clear();
+                foreach (ProjectLibraryEntry entry in ProjectEntries.OrderByDescending(entry => entry.SavedAtUtc).Take(4))
+                {
+                    RecentProjects.Add(entry);
+                }
+
+                SelectedRecentProject = RecentProjects.FirstOrDefault(p => string.Equals(p.Path, recentPath, StringComparison.OrdinalIgnoreCase));
+                OnPropertyChanged(nameof(HasRecentProjects));
+            }
+        }
 
         if (_startupExperienceInitialized)
         {
@@ -118,40 +130,50 @@ public sealed partial class MainWindowViewModel : IDisposable
             }
         }
 
-        string? selectedRecoveryId = SelectedRecovery?.Id;
-        RecoveryEntries.Clear();
-        foreach (RecoveryEntry entry in _projects.Recoveries) { RecoveryEntries.Add(entry); }
-        SelectedRecovery = RecoveryEntries.FirstOrDefault(r => r.Id == selectedRecoveryId) ?? RecoveryEntries.FirstOrDefault();
+        if (!ReferenceEquals(_displayedRecoveries, _projects.Recoveries))
+        {
+            _displayedRecoveries = _projects.Recoveries;
+            string? selectedRecoveryId = SelectedRecovery?.Id;
+            RecoveryEntries.Clear();
+            foreach (RecoveryEntry entry in _displayedRecoveries) { RecoveryEntries.Add(entry); }
+            SelectedRecovery = RecoveryEntries.FirstOrDefault(r => r.Id == selectedRecoveryId) ?? RecoveryEntries.FirstOrDefault();
+            OnPropertyChanged(nameof(HasRecoveries));
+        }
+
         OnPropertyChanged(nameof(IsProjectBusy));
         OnPropertyChanged(nameof(IsProjectEditable));
         OnPropertyChanged(nameof(HasUnsavedChanges));
-        OnPropertyChanged(nameof(HasSelectedProject));
+        OnPropertyChanged(nameof(IsNewProject));
         OnPropertyChanged(nameof(ProjectWindowTitle));
         OnPropertyChanged(nameof(ProjectSaveStateText));
-        OnPropertyChanged(nameof(HasRecoveries));
+        OnPropertyChanged(nameof(ProjectSaveToolTipText));
     }
 
     partial void OnSelectedProjectChanged(ProjectLibraryEntry? value) =>
         OnPropertyChanged(nameof(HasSelectedProject));
 
     partial void OnProjectLibrarySearchQueryChanged(string value) =>
-        RefreshFilteredProjects();
+        RefreshFilteredProjects(selectFirstMatch: true);
 
-    private void RefreshFilteredProjects()
+    private void RefreshFilteredProjects(bool selectFirstMatch = false)
     {
-        string q = ProjectLibrarySearchQuery.Trim();
+        string? selectedPath = SelectedProject?.Path;
+        string query = ArabicSearch.Key(ProjectLibrarySearchQuery ?? string.Empty).Trim();
         FilteredProjectEntries.Clear();
         foreach (ProjectLibraryEntry entry in ProjectEntries)
         {
-            if (string.IsNullOrEmpty(q) ||
-                entry.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                entry.Path.Contains(q, StringComparison.OrdinalIgnoreCase))
+            if (query.Length == 0 ||
+                ArabicSearch.Key(entry.Title).Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                ArabicSearch.Key(entry.Path).Contains(query, StringComparison.OrdinalIgnoreCase))
             {
                 FilteredProjectEntries.Add(entry);
             }
         }
 
+        SelectedProject = FilteredProjectEntries.FirstOrDefault(p => string.Equals(p.Path, selectedPath, StringComparison.OrdinalIgnoreCase))
+            ?? (selectFirstMatch && query.Length > 0 ? FilteredProjectEntries.FirstOrDefault() : null);
         OnPropertyChanged(nameof(HasNoFilteredProjects));
+        OnPropertyChanged(nameof(ProjectLibraryEmptyText));
         OnPropertyChanged(nameof(ProjectLibraryCountText));
     }
 
@@ -202,13 +224,13 @@ public sealed partial class MainWindowViewModel : IDisposable
     [RelayCommand]
     private async Task OpenSelectedProjectAsync(CancellationToken ct)
     {
-        if (SelectedProject is { } entry && await _projects.OpenAsync(entry.Path, ct)) { IsProjectLibraryOpen = false; }
+        if (SelectedProject is { } entry && HasSelectedProject && await _projects.OpenAsync(entry.Path, ct)) { CloseProjectLibrary(); }
     }
 
     [RelayCommand]
     private async Task RemoveSelectedProjectFromLibraryAsync(CancellationToken ct)
     {
-        if (SelectedProject is { } entry)
+        if (SelectedProject is { } entry && HasSelectedProject)
         {
             await _projects.RemoveFromLibraryAsync(entry.Path, ct);
         }
@@ -271,6 +293,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         _session.SessionChanged -= OnSessionChanged;
         _session.TransientPreviewChanged -= OnTransientPreviewChanged;
         _projects.Changed -= OnProjectsChanged;
+        _projects.CommitPendingEditsRequested -= CommitPendingInlineTextEdit;
         _stickerPreviewBitmap?.Dispose();
         _stickerPreviewBitmap = null;
         DisposeAiResources();

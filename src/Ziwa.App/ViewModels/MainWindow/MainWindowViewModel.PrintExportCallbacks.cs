@@ -19,7 +19,29 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    partial void OnSelectedPrinterChanged(PrinterDeviceInfo? value) => RefreshPrintCalibrationAndPreview();
+    partial void OnSelectedPrinterChanged(PrinterDeviceInfo? value)
+    {
+        if (!_isApplyingStickyPreferences)
+        {
+            bool previousGuard = _isApplyingStickyPreferences;
+            _isApplyingStickyPreferences = true;
+            try
+            {
+                ApplySavedOffsetsForPrinter(value?.PrinterName);
+            }
+            finally
+            {
+                _isApplyingStickyPreferences = previousGuard;
+            }
+
+            if (value is not null && !string.IsNullOrWhiteSpace(value.PrinterName))
+            {
+                _preferences.Update(p => p with { LastPrinterName = value.PrinterName });
+            }
+        }
+
+        RefreshPrintCalibrationAndPreview();
+    }
 
     partial void OnSelectedPrintOrientationChanged(PrintOrientationKind value)
     {
@@ -33,7 +55,15 @@ public sealed partial class MainWindowViewModel
         RefreshPrintCalibrationAndPreview();
     }
 
-    partial void OnPrintBorderlessChanged(bool value) => RefreshPrintCalibrationAndPreview();
+    partial void OnPrintBorderlessChanged(bool value)
+    {
+        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        {
+            _preferences.Update(p => p with { LastPrintBorderless = value });
+        }
+
+        RefreshPrintCalibrationAndPreview();
+    }
     partial void OnPrintIncludeBleedChanged(bool value) => RefreshPrintCalibrationAndPreview();
     partial void OnPrintIncludeCropMarksChanged(bool value) => RefreshPrintCalibrationAndPreview();
     partial void OnPrintIncludeRegistrationMarksChanged(bool value) => RefreshPrintCalibrationAndPreview();
@@ -41,6 +71,11 @@ public sealed partial class MainWindowViewModel
 
     partial void OnPrintCutContourOffsetMmChanged(double value)
     {
+        if (_isSyncingPrintOptions)
+        {
+            return;
+        }
+
         if (!double.IsFinite(value))
         {
             PrintCutContourOffsetMm = 0.0;
@@ -72,6 +107,11 @@ public sealed partial class MainWindowViewModel
                 o => o.Mode == value);
         }
 
+        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        {
+            _preferences.Update(p => p with { LastPrintScaleMode = value });
+        }
+
         RefreshPrintCalibrationAndPreview();
     }
 
@@ -84,11 +124,21 @@ public sealed partial class MainWindowViewModel
                 o => o.Kind == value);
         }
 
+        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        {
+            _preferences.Update(p => p with { LastCmykProfile = value });
+        }
+
         OnPropertyChanged(nameof(IsCustomCmykProfileSelected));
     }
 
     partial void OnCustomIccFilePathChanged(string? value)
     {
+        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        {
+            _preferences.Update(p => p with { LastCustomIccFilePath = string.IsNullOrWhiteSpace(value) ? null : value });
+        }
+
         OnPropertyChanged(nameof(HasCustomIccFile));
         OnPropertyChanged(nameof(CustomIccFileDisplayName));
     }
@@ -124,6 +174,13 @@ public sealed partial class MainWindowViewModel
 
     private void NotifyPrintOffsetChanged()
     {
+        if (!_isApplyingStickyPreferences && SelectedPrinter is { PrinterName.Length: > 0 } printer)
+        {
+            double ox = PrintOffsetXMm;
+            double oy = PrintOffsetYMm;
+            _preferences.Update(p => p.WithPrinterOffset(printer.PrinterName, ox, oy));
+        }
+
         OnPropertyChanged(nameof(HasNonZeroPrintOffset));
         RefreshPrintCalibrationAndPreview();
     }
@@ -146,6 +203,11 @@ public sealed partial class MainWindowViewModel
         if (_isSyncingPrintOptions || value is null)
         {
             return;
+        }
+
+        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        {
+            _preferences.Update(p => p with { LastExportDpi = value.Dpi });
         }
 
         if (Math.Abs(Document.PrintSettings.ExportDpi - value.Dpi) > 0.5)
@@ -211,6 +273,30 @@ public sealed partial class MainWindowViewModel
     {
         PrintOffsetXMm = 0.0;
         PrintOffsetYMm = 0.0;
+    }
+
+    [RelayCommand]
+    private void FitPrintToPrintableArea()
+    {
+        SelectedPrintScaleMode = PrintScaleMode.FitToPrintableArea;
+        RefreshPrintCalibrationAndPreview();
+        StatusMessage = HasHardwareMarginClipWarning
+            ? "تعذرت الملاءمة — قلّل إزاحة المعايرة أو أعد ضبطها"
+            : "فُعّلت ملاءمة المنطقة القابلة للطباعة";
+    }
+
+    [RelayCommand]
+    private void OpenLastExportFolder()
+    {
+        if (string.IsNullOrWhiteSpace(LastExportedFilePath))
+        {
+            return;
+        }
+
+        if (_fileExplorer?.RevealFile(LastExportedFilePath) == true)
+        {
+            StatusMessage = "فُتح مجلد الملف المصدّر";
+        }
     }
 
     [RelayCommand]
@@ -300,7 +386,21 @@ public sealed partial class MainWindowViewModel
             AvailablePrinters.Add(printer);
         }
 
-        SelectedPrinter = AvailablePrinters.FirstOrDefault(p => p.IsDefault)
-            ?? AvailablePrinters.FirstOrDefault();
+        string? savedPrinterName = _preferences.Current.LastPrinterName;
+        bool previousGuard = _isApplyingStickyPreferences;
+        _isApplyingStickyPreferences = true;
+        try
+        {
+            SelectedPrinter = (!string.IsNullOrWhiteSpace(savedPrinterName)
+                    ? AvailablePrinters.FirstOrDefault(p => string.Equals(p.PrinterName, savedPrinterName, StringComparison.OrdinalIgnoreCase))
+                    : null)
+                ?? AvailablePrinters.FirstOrDefault(p => p.IsDefault)
+                ?? AvailablePrinters.FirstOrDefault();
+            ApplySavedOffsetsForPrinter(SelectedPrinter?.PrinterName);
+        }
+        finally
+        {
+            _isApplyingStickyPreferences = previousGuard;
+        }
     }
 }

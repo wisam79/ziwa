@@ -11,17 +11,18 @@
                               CloseCommand="{Binding CloseStickerStudioCommand}"
                               CloseToolTip="إغلاق استوديو الملصقات (Esc)"
                               CloseAccessibleName="إغلاق استوديو الملصقات"
-                              DialogWidth="820"
-                              DialogMaxHeight="680"
+                              DialogWidth="1060"
+                              DialogMaxHeight="780"
+                              DialogVerticalAlignment="Stretch"
                               ScrollableBody="False">
-    <Grid ColumnDefinitions="390,*" ColumnSpacing="14">
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="12">
       <!-- عمود التحكم -->
-      <ScrollViewer Grid.Column="0"
+      <ScrollViewer x:Name="StickerSettingsScroll" Grid.Column="0"
                     HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto"
                     Padding="0,0,6,0">
-        <StackPanel Spacing="10">
-          <controls:StudioCard Header="القالب">
+        <StackPanel Spacing="8">
+          <controls:StudioCard Header="قالب الملصق">
             <StackPanel Spacing="8">
               <ItemsControl x:Name="StickerCategoryChips" ItemsSource="{Binding StickerCategoryItems}">
                 <ItemsControl.ItemsPanel>
@@ -66,11 +67,11 @@
             </StackPanel>
           </controls:StudioCard>
 
-          <controls:StudioCard Header="النصوص">
+          <controls:StudioCard Header="نصوص الملصق">
             <controls:StudioCard.HeaderBadge>
               <Button x:Name="ApplyBrandKitToStickerButton"
                       Classes="studioTinted"
-                      MinHeight="26"
+                      MinHeight="{StaticResource CompactButtonSize}"
                       Padding="8,2"
                       Command="{Binding ApplyBrandKitToStickerStudioCommand}"
                       ToolTip.Tip="تطبيق هويتي على الملصق"
@@ -88,7 +89,7 @@
                     <TextBlock Text="{Binding LabelAr}"
                                FontSize="11.5"
                                Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                    <TextBox Text="{Binding Value}" />
+                    <TextBox Text="{Binding Value}" AutomationProperties.Name="{Binding LabelAr}" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -105,7 +106,7 @@
                         AutomationProperties.Name="خط الملصق">
                 <ComboBox.ItemTemplate>
                   <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}"
+                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
                                FontFamily="{Binding Converter={StaticResource FontFamilyNameConverter}}" />
                   </DataTemplate>
                 </ComboBox.ItemTemplate>
@@ -165,7 +166,7 @@
                           AutomationProperties.Name="نمط تناغم الألوان">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:StickerHarmonyOption">
-                      <TextBlock Text="{Binding TitleAr}" />
+                      <TextBlock Text="{Binding TitleAr}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TitleAr}" />
                     </DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
@@ -186,28 +187,34 @@
                 </Button>
               </Grid>
 
-              <ItemsControl ItemsSource="{Binding CuratedStickerPalettePresets}">
+              <ItemsControl x:Name="StickerPalettePresets" ItemsSource="{Binding CuratedStickerPalettePresets}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" ItemSpacing="5" LineSpacing="4" />
+                    <UniformGrid Columns="2" ColumnSpacing="6" RowSpacing="6" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:StickerPresetSwatchViewModel">
-                    <Button Classes="workspaceAction iconOnly"
-                            Width="28"
-                            Height="28"
-                            Padding="2"
+                    <Button Classes="studioSubtle" Padding="6,4"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                             Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).ApplyStickerPalettePresetCommand}"
                             CommandParameter="{Binding}"
                             ToolTip.Tip="{Binding TitleAr}"
                             AutomationProperties.Name="{Binding TitleAr}">
-                      <Border Width="22"
-                              Height="22"
-                              CornerRadius="4"
-                              Background="{Binding PrimaryBrush}"
-                              BorderBrush="{Binding AccentBrush}"
-                              BorderThickness="2" />
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsHitTestVisible="False">
+                        <Border Width="36" Height="20" ClipToBounds="True"
+                                BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
+                                BorderThickness="{StaticResource HairlineBorderThickness}"
+                                CornerRadius="{StaticResource CheckBoxCornerRadius}">
+                          <Grid ColumnDefinitions="2*,*,*">
+                            <Border Background="{Binding PrimaryBrush}" />
+                            <Border Grid.Column="1" Background="{Binding AccentBrush}" />
+                            <Border Grid.Column="2" Background="{Binding SurfaceBrush}" />
+                          </Grid>
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding TitleAr}" FontSize="12"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" />
+                      </Grid>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -218,9 +225,8 @@
       </ScrollViewer>
 
       <!-- منصة المعاينة الحية الثابتة -->
-      <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="10">
+      <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="6">
         <Border Grid.Row="0"
-                MinHeight="300"
                 Background="{DynamicResource ZiwaCanvasBackgroundBrush}"
                 BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
@@ -237,84 +243,79 @@
                 BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
                 BorderThickness="{StaticResource HairlineBorderThickness}"
                 CornerRadius="{StaticResource OverlayCornerRadius}"
-                Padding="12,10">
-          <StackPanel Spacing="8">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-              <Border Grid.Column="0"
-                      Classes="statusPill"
-                      HorizontalAlignment="Right"
-                      VerticalAlignment="Center">
+                Padding="10,6">
+          <StackPanel Spacing="6">
+            <WrapPanel ItemSpacing="6" LineSpacing="4">
+              <Border Classes="statusPill" VerticalAlignment="Center">
                 <TextBlock x:Name="StickerPreviewMetaText"
-                           Text="{Binding StickerPreviewMetaText}"
-                           FontSize="11"
+                           Text="{Binding StickerPreviewMetaText}" TextWrapping="Wrap"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </Border>
               <Border x:Name="StickerCodeBadge"
-                      Grid.Column="1"
                       Classes="statusPill"
                       IsVisible="{Binding HasSelectedStickerCode}"
                       FlowDirection="LeftToRight"
                       VerticalAlignment="Center"
                       ToolTip.Tip="رمز متجهي حقيقي قابل للمسح">
                 <TextBlock Text="{Binding StickerCodeBadgeText}"
-                           FontSize="10.5"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource ZiwaPrimaryActionBrush}" />
               </Border>
-              <Border Grid.Column="2"
-                      Classes="statusPill saved"
+              <Border Classes="statusPill saved"
                       FlowDirection="LeftToRight"
                       VerticalAlignment="Center"
                       ToolTip.Tip="تباين WCAG 2.1">
                 <TextBlock x:Name="StickerContrastBadge"
                            Text="{Binding StickerContrastBadgeText}"
-                           FontSize="10.5"
+                           FontSize="12"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource ZiwaSuccessBrush}" />
               </Border>
-            </Grid>
+            </WrapPanel>
 
             <UniformGrid Columns="4" ColumnSpacing="8">
-              <StackPanel Spacing="3">
-                <Border Height="22"
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <Border Width="28" Height="20"
                         CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{Binding StudioPrimaryBrush}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
                         BorderThickness="{StaticResource HairlineBorderThickness}"
                         ToolTip.Tip="أساسي" />
-                <TextBlock Text="أساسي" FontSize="10.5" HorizontalAlignment="Center"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Text="أساسي" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </StackPanel>
-              <StackPanel Spacing="3">
-                <Border Height="22"
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <Border Width="28" Height="20"
                         CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{Binding StudioSecondaryBrush}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
                         BorderThickness="{StaticResource HairlineBorderThickness}"
                         ToolTip.Tip="ثانوي" />
-                <TextBlock Text="ثانوي" FontSize="10.5" HorizontalAlignment="Center"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Text="ثانوي" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </StackPanel>
-              <StackPanel Spacing="3">
-                <Border Height="22"
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <Border Width="28" Height="20"
                         CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{Binding StudioAccentBrush}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
                         BorderThickness="{StaticResource HairlineBorderThickness}"
                         ToolTip.Tip="تمييز" />
-                <TextBlock Text="تمييز" FontSize="10.5" HorizontalAlignment="Center"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Text="تمييز" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </StackPanel>
-              <StackPanel Spacing="3">
-                <Border Height="22"
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <Border Width="28" Height="20"
                         CornerRadius="{StaticResource ControlCornerRadius}"
                         Background="{Binding StudioSurfaceBrush}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+                        BorderBrush="{DynamicResource ZiwaControlBorderBrush}"
                         BorderThickness="{StaticResource HairlineBorderThickness}"
                         ToolTip.Tip="سطح" />
-                <TextBlock Text="سطح" FontSize="10.5" HorizontalAlignment="Center"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Text="سطح" FontSize="12" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               </StackPanel>
             </UniformGrid>
           </StackPanel>
@@ -323,7 +324,7 @@
     </Grid>
 
     <controls:StudioDialogShell.FooterContent>
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
         <Button x:Name="StudioRandomPaletteButton"
                 Grid.Column="0"
                 Classes="studioSubtle"
@@ -332,36 +333,35 @@
                 AutomationProperties.Name="توليفة عشوائية">
           <StackPanel Classes="workspaceActionLabel">
             <ic:FluentIcon Icon="Sparkle" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
-            <TextBlock Text="عشوائي" />
+            <TextBlock Text="ألوان عشوائية" />
           </StackPanel>
         </Button>
-        <Button x:Name="StudioSerialNumberingButton"
-                Grid.Column="2"
-                Classes="studioSegment"
-                Classes.active="{Binding IsStickerSerialNumberingEnabled}"
-                IsVisible="{Binding SelectedStickerHasSerialField}"
-                Command="{Binding ToggleStickerSerialNumberingCommand}"
-                ToolTip.Tip="توليد أرقام وباركود متسلسلة تلقائياً لكل نسخة على الورقة"
-                AutomationProperties.Name="تفعيل الترقيم التسلسلي للملصقات"
-                Content="تسلسلي" />
-        <Button x:Name="StudioFillSheetButton"
-                Grid.Column="3"
-                Classes="studioSubtle"
-                Command="{Binding FillPageWithStudioStickerCommand}"
-                ToolTip.Tip="{Binding StickerSheetFillToolTip}"
-                AutomationProperties.Name="تعبئة الورقة بالملصق">
-          <StackPanel Classes="workspaceActionLabel">
-            <ic:FluentIcon Icon="Grid" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
-            <TextBlock Text="تعبئة" />
-          </StackPanel>
-        </Button>
-        <Button x:Name="StudioApplyStickerButton"
-                Grid.Column="4"
-                Classes="studioPrimary"
-                Command="{Binding ApplyStickerStudioCommand}"
-                ToolTip.Tip="اعتماد وإدراج الملصق"
-                AutomationProperties.Name="اعتماد الملصق"
-                Content="{Binding StickerStudioApplyButtonText}" />
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
+          <Button x:Name="StudioSerialNumberingButton"
+                  Classes="studioSegment"
+                  Classes.active="{Binding IsStickerSerialNumberingEnabled}"
+                  IsVisible="{Binding SelectedStickerHasSerialField}"
+                  Command="{Binding ToggleStickerSerialNumberingCommand}"
+                  ToolTip.Tip="توليد أرقام وباركود متسلسلة تلقائياً لكل نسخة على الورقة"
+                  AutomationProperties.Name="تفعيل الترقيم التسلسلي للملصقات"
+                  Content="تسلسلي" />
+          <Button x:Name="StudioFillSheetButton"
+                  Classes="studioSubtle"
+                  Command="{Binding FillPageWithStudioStickerCommand}"
+                  ToolTip.Tip="{Binding StickerSheetFillToolTip}"
+                  AutomationProperties.Name="تعبئة الورقة بالملصق">
+            <StackPanel Classes="workspaceActionLabel">
+              <ic:FluentIcon Icon="Grid" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
+              <TextBlock Text="تعبئة الورقة" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="StudioApplyStickerButton"
+                  Classes="studioPrimary"
+                  Command="{Binding ApplyStickerStudioCommand}"
+                  ToolTip.Tip="اعتماد وإدراج الملصق"
+                  AutomationProperties.Name="اعتماد الملصق"
+                  Content="{Binding StickerStudioApplyButtonText}" />
+        </WrapPanel>
       </Grid>
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>

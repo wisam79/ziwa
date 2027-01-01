@@ -153,56 +153,25 @@
                      AutomationProperties.Name="تعليق الخانة" />
           </StackPanel>
         </Expander>
-        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-            <Button x:Name="SlotBgWhitePresetButton" Classes="workspaceAction iconOnly"
-                    Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
-                    Command="{Binding SetSlotPresetWhiteBgCommand}"
-                    ToolTip.Tip="خلفية بيضاء للهوية" AutomationProperties.Name="خلفية بيضاء للهوية">
-              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchWhiteBrush}"
-                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
+        <Border Classes="toolGroup" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="CopySlotStyleButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding CopySelectedSlotStyleCommand}"
+                    ToolTip.Tip="نسخ النمط" AutomationProperties.Name="نسخ النمط">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" />
             </Button>
-            <Button x:Name="SlotBgBluePresetButton" Classes="workspaceAction iconOnly"
-                    Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
-                    Command="{Binding SetSlotPresetBlueBgCommand}"
-                    ToolTip.Tip="خلفية زرقاء رسمية" AutomationProperties.Name="خلفية زرقاء رسمية">
-              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchBlueBrush}"
-                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
+            <Button x:Name="PasteSlotStyleButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding PasteSelectedSlotStyleCommand}" IsEnabled="{Binding CanPasteSlotStyle}"
+                    ToolTip.Tip="لصق مظهر الخانة المنسوخ" AutomationProperties.Name="لصق النمط">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ClipboardPaste" />
             </Button>
-            <Button x:Name="SlotBgSkyPresetButton" Classes="workspaceAction iconOnly"
-                    Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
-                    Command="{Binding SetSlotPresetSkyBgCommand}"
-                    ToolTip.Tip="خلفية سماوية ناعمة" AutomationProperties.Name="خلفية سماوية">
-              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchSkyBrush}"
-                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
-            </Button>
-            <Button x:Name="SlotBgClearPresetButton" Classes="workspaceAction iconOnly"
-                    Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="3"
-                    Command="{Binding SetSlotPresetClearBgCommand}"
-                    ToolTip.Tip="إزالة لون الخلفية" AutomationProperties.Name="إزالة الخلفية">
-              <ic:FluentIcon Width="13" Height="13" Icon="Dismiss" FontSize="13" />
+            <Button x:Name="ApplySlotStyleAllButton" Classes="workspaceAction iconOnly"
+                    Command="{Binding ApplySlotStyleToAllCommand}"
+                    ToolTip.Tip="تعميم الإطار والزوايا على كل الخانات" AutomationProperties.Name="تعميم الإطار على كل الخانات">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
             </Button>
           </StackPanel>
-          <Border Grid.Column="1" Classes="toolGroup" HorizontalAlignment="Right">
-            <StackPanel Orientation="Horizontal">
-              <Button x:Name="CopySlotStyleButton" Classes="workspaceAction iconOnly"
-                      Command="{Binding CopySelectedSlotStyleCommand}"
-                      ToolTip.Tip="نسخ النمط" AutomationProperties.Name="نسخ النمط">
-                <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" />
-              </Button>
-              <Button x:Name="PasteSlotStyleButton" Classes="workspaceAction iconOnly"
-                      Command="{Binding PasteSelectedSlotStyleCommand}" IsEnabled="{Binding CanPasteSlotStyle}"
-                      ToolTip.Tip="لصق مظهر الخانة المنسوخ" AutomationProperties.Name="لصق النمط">
-                <ic:FluentIcon Classes="workspaceIcon" Icon="ClipboardPaste" />
-              </Button>
-              <Button x:Name="ApplySlotStyleAllButton" Classes="workspaceAction iconOnly"
-                      Command="{Binding ApplySlotStyleToAllCommand}"
-                      ToolTip.Tip="تعميم الإطار والزوايا على كل الخانات" AutomationProperties.Name="تعميم الإطار على كل الخانات">
-                <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
-              </Button>
-            </StackPanel>
-          </Border>
-        </Grid>
+        </Border>
       </StackPanel>
     </controls:StudioCard>
   </StackPanel>

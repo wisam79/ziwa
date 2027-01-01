@@ -163,6 +163,7 @@ public sealed partial class MaskBrushCanvasControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (_dragAction != DragAction.None) { return; }
         Focus();
         PointerPoint point = e.GetCurrentPoint(this);
         _cursorDip = point.Position;
@@ -198,6 +199,7 @@ public sealed partial class MaskBrushCanvasControl : Control
         {
             _dragAction = DragAction.Brush;
             MaskSession.BeginStroke();
+            MaskModified?.Invoke(); // History availability changes even if the first dab leaves pixels unchanged.
             _lastBrushImgPt = imgPt;
             ApplyBrushDab(imgPt, imgPt);
             e.Pointer.Capture(this);
@@ -268,8 +270,9 @@ public sealed partial class MaskBrushCanvasControl : Control
 
     private void EndPointerGesture()
     {
-        if (_dragAction == DragAction.Brush && MaskSession is not null && MaskSession.EndStroke())
+        if (_dragAction == DragAction.Brush && MaskSession is not null)
         {
+            MaskSession.EndStroke();
             MaskModified?.Invoke();
         }
 

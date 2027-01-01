@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ziwa.App.Services;
 using Ziwa.Application.Persistence;
+using Ziwa.Application.Printing;
+using Ziwa.Domain.PrePress;
 
 namespace Ziwa.App.ViewModels;
 
@@ -19,6 +21,7 @@ public sealed partial class MainWindowViewModel
     private bool _isApplyingTheme;
     private bool _isSyncingThemeOption;
     private bool _startupExperienceInitialized;
+    private bool _isApplyingStickyPreferences;
 
     [ObservableProperty]
     private bool _isWelcomeOpen;
@@ -259,11 +262,71 @@ public sealed partial class MainWindowViewModel
     {
         _preferences.Reset();
         ApplyThemePreferenceWithoutSaving(_preferences.Current.Theme);
+        ApplyStickyStudioPreferences();
         OnPropertyChanged(nameof(RestoreLastProject));
         OnPropertyChanged(nameof(ShowWelcomeOnStartup));
         IsSettingsDialogOpen = false;
         IsWelcomeOpen = true;
         StatusMessage = "أُعيدت التفضيلات الافتراضية";
+    }
+
+    private void ApplyStickyStudioPreferences()
+    {
+        UserPreferences prefs = _preferences.Current;
+        _isApplyingStickyPreferences = true;
+        try
+        {
+            _autoOpenedInspector = false;
+            IsInspectorOpen = prefs.InspectorOpen ?? true;
+
+            if (!string.IsNullOrWhiteSpace(prefs.LastCollagePresetCategory) &&
+                Enum.TryParse<CollagePresetCategory>(prefs.LastCollagePresetCategory, ignoreCase: true, out CollagePresetCategory category))
+            {
+                SelectedCollagePresetCategory = category;
+            }
+            else
+            {
+                SelectedCollagePresetCategory = CollagePresetCategory.Creative;
+            }
+
+            SelectedFramingPresetOption = AvailableFramingPresets.FirstOrDefault(o => o.Preset == prefs.LastFramingPreset)
+                ?? AvailableFramingPresets[0];
+
+            SelectedScanFilterOption = DefaultScanFilter;
+
+            SelectedScanDetectionModeOption = AvailableScanDetectionModeOptions.FirstOrDefault(o => o.Mode == prefs.LastScanDetectionMode)
+                ?? AvailableScanDetectionModeOptions[0];
+
+            SelectedPrintScaleMode = prefs.LastPrintScaleMode ?? PrintScaleMode.ActualSize1To1;
+            PrintBorderless = prefs.LastPrintBorderless ?? false;
+            SelectedCmykProfile = prefs.LastCmykProfile ?? CmykProfileKind.CoatedFogra39;
+            CustomIccFilePath = !string.IsNullOrWhiteSpace(prefs.LastCustomIccFilePath) && File.Exists(prefs.LastCustomIccFilePath)
+                ? prefs.LastCustomIccFilePath
+                : null;
+
+            ApplySavedOffsetsForPrinter(SelectedPrinter?.PrinterName);
+        }
+        finally
+        {
+            _isApplyingStickyPreferences = false;
+        }
+    }
+
+    private void ApplySavedOffsetsForPrinter(string? printerName)
+    {
+        PrinterCalibrationPreference saved = _preferences.Current.GetPrinterOffset(printerName);
+        PrintOffsetXMm = saved.OffsetXMm;
+        PrintOffsetYMm = saved.OffsetYMm;
+    }
+
+    private void PersistInspectorOpenPreference()
+    {
+        if (_isApplyingStickyPreferences)
+        {
+            return;
+        }
+
+        _preferences.Update(preferences => preferences with { InspectorOpen = IsInspectorOpen });
     }
 
     private void MarkWelcomeCompleted()

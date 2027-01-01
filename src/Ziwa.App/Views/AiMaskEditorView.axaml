@@ -11,29 +11,35 @@
                               CloseCommand="{Binding CloseMaskEditorCommand}"
                               CloseToolTip="إغلاق محرر القناع دون اعتماد التغييرات (Esc)"
                               CloseAccessibleName="إغلاق محرر القناع"
-                              DialogWidth="860"
-                              DialogMaxHeight="680"
+                              DialogWidth="1060"
+                              DialogMaxHeight="780"
                               DialogVerticalAlignment="Stretch"
                               ScrollableBody="False">
-    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
       <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6">
         <Border Classes="toolGroup">
           <StackPanel Orientation="Horizontal">
             <Button x:Name="EraseBrushModeButton"
-                    Classes="workspaceAction iconOnly"
+                    Classes="workspaceAction"
                     Classes.active="{Binding IsEraseBrushActive}"
                     Command="{Binding SetEraseMaskBrushCommand}"
-                    ToolTip.Tip="فرشاة المسح (إزالة الخلفية)"
+                    ToolTip.Tip="فرشاة المسح — إزالة الخلفية (E)"
                     AutomationProperties.Name="فرشاة المسح">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="Eraser" />
+              <StackPanel Classes="workspaceActionLabel">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="Eraser" IsHitTestVisible="False" />
+                <TextBlock Text="مسح" />
+              </StackPanel>
             </Button>
             <Button x:Name="RestoreBrushModeButton"
-                    Classes="workspaceAction iconOnly"
+                    Classes="workspaceAction"
                     Classes.active="{Binding IsRestoreBrushActive}"
                     Command="{Binding SetRestoreMaskBrushCommand}"
-                    ToolTip.Tip="فرشاة الاستعادة (إظهار الأصل)"
+                    ToolTip.Tip="فرشاة الاستعادة — إظهار الأصل (B)"
                     AutomationProperties.Name="فرشاة الاستعادة">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" />
+              <StackPanel Classes="workspaceActionLabel">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" IsHitTestVisible="False" />
+                <TextBlock Text="استعادة" />
+              </StackPanel>
             </Button>
           </StackPanel>
         </Border>
@@ -41,15 +47,15 @@
           <StackPanel Orientation="Horizontal">
             <Button x:Name="MaskStrokeUndoButton" Classes="workspaceAction iconOnly"
                     Command="{Binding UndoMaskStrokeCommand}" IsEnabled="{Binding CanUndoMaskStroke}"
-                    ToolTip.Tip="تراجع عن آخر ضربة فرشاة"
+                    ToolTip.Tip="تراجع عن آخر ضربة فرشاة (Ctrl+Z)"
                     AutomationProperties.Name="تراجع عن ضربة الفرشاة">
-              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" />
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="MaskStrokeRedoButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RedoMaskStrokeCommand}" IsEnabled="{Binding CanRedoMaskStroke}"
-                    ToolTip.Tip="إعادة ضربة الفرشاة"
+                    ToolTip.Tip="إعادة ضربة الفرشاة (Ctrl+Y)"
                     AutomationProperties.Name="إعادة ضربة الفرشاة">
-              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" />
+              <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" IsHitTestVisible="False" />
             </Button>
           </StackPanel>
         </Border>
@@ -59,24 +65,26 @@
                     Command="{Binding InvertMaskCommand}"
                     ToolTip.Tip="عكس مناطق الإظهار والإخفاء في القناع"
                     AutomationProperties.Name="عكس القناع">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="DarkTheme" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="DarkTheme" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="ResetAutoMaskButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ResetMaskToAutoCommand}"
                     ToolTip.Tip="استعادة القناع التلقائي"
                     AutomationProperties.Name="إعادة القناع التلقائي">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowReset" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowReset" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="ResetMaskViewButton" Classes="workspaceAction iconOnly"
                     Click="OnResetMaskViewClick"
                     ToolTip.Tip="ملاءمة العرض الكامل (R)"
                     AutomationProperties.Name="إعادة ضبط عرض القناع">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" IsHitTestVisible="False" />
             </Button>
           </StackPanel>
         </Border>
+        <TextBlock Text="المعاينة" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                   Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
         <ComboBox x:Name="MaskPreviewModeComboBox"
-                  Width="206"
+                  Width="240" VerticalAlignment="Center"
                   ItemsSource="{Binding AvailableMaskPreviewModes}"
                   SelectedItem="{Binding SelectedMaskPreviewModeOption}"
                   ToolTip.Tip="وضع معاينة قبل وبعد"
@@ -110,34 +118,35 @@
                                          MaskModified="OnMaskCanvasModified" />
       </Border>
 
-      <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="14">
-        <controls:StudioSliderRow Grid.Column="0"
+      <UniformGrid Grid.Row="2" Rows="1" ColumnSpacing="12">
+        <controls:StudioSliderRow
                                   Label="الحجم"
                                   Minimum="4" Maximum="160" TickFrequency="2" DefaultValue="28"
                                   DisplayFormat="0" Unit="px"
                                   Value="{Binding MaskBrushRadiusPx}" />
-        <controls:StudioSliderRow Grid.Column="1"
+        <controls:StudioSliderRow
                                   Label="النعومة"
                                   Minimum="0.05" Maximum="1.0" TickFrequency="0.05" DefaultValue="0.5"
                                   DisplayScale="100" DisplayFormat="0" Unit="%"
                                   Value="{Binding MaskBrushSoftness}" />
-        <controls:StudioSliderRow Grid.Column="2"
+        <controls:StudioSliderRow
                                   IsVisible="{Binding IsSplitMaskPreview}"
                                   Label="الفاصل"
                                   Minimum="0.05" Maximum="0.95" TickFrequency="0.02" DefaultValue="0.5"
                                   DisplayScale="100" DisplayFormat="0" Unit="%"
                                   Value="{Binding MaskSplitRatio}" />
-      </Grid>
+      </UniformGrid>
     </Grid>
 
     <controls:StudioDialogShell.FooterContent>
-      <Grid ColumnDefinitions="*,Auto">
+      <Grid ColumnDefinitions="*,0.6*" ColumnSpacing="10">
         <TextBlock x:Name="MaskBrushInstruction" Grid.Column="0"
-                   Text="{Binding MaskEditorBrushSummary}" TextWrapping="Wrap"
+                   Text="{Binding MaskEditorBrushSummary}" ToolTip.Tip="{Binding MaskEditorBrushSummary}"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="12"
                    AutomationProperties.LiveSetting="Polite"
                    VerticalAlignment="Center"
                    Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <WrapPanel Grid.Column="1" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6">
           <Button x:Name="CancelMaskEditorButton"
                   Classes="studioSubtle"
                   Command="{Binding CloseMaskEditorCommand}"
@@ -150,7 +159,7 @@
                   Content="تطبيق"
                   ToolTip.Tip="اعتماد القناع"
                   AutomationProperties.Name="اعتماد القناع المعدل" />
-        </StackPanel>
+        </WrapPanel>
       </Grid>
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>

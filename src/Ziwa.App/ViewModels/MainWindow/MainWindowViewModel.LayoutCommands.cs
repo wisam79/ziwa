@@ -251,9 +251,8 @@ public sealed partial class MainWindowViewModel
             () => ActivePage.CollageLayout is null,
             async ct =>
             {
-                ZiwaDocument targetCollage = QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6);
-                ZiwaDocument populated = _transferService.TransferFreeformPageToCollage(ActivePage, targetCollage);
-                if (await _projects.ReplaceAsync(populated, ct))
+                if (await _projects.ReplaceAsync(source => _transferService.TransferFreeformPageToCollage(
+                    source.ActivePage, QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6)), ct))
                 {
                     StatusMessage = "نُقل للكولاج (300 DPI)";
                 }
@@ -442,6 +441,14 @@ public sealed partial class MainWindowViewModel
             "كولاج",
             () => IsCollageMode,
             _ => { SmartFitCollageLayout(); return Task.CompletedTask; }));
+
+        _commandRegistry.Register(new CommandDefinition(
+            new CommandId("page.swapOrientation"),
+            "تبديل اتجاه الورقة (عمودي ↔ أفقي)",
+            string.Empty,
+            "صفحة",
+            () => Math.Abs(PageWidthInputMm - PageHeightInputMm) >= 0.1,
+            _ => { SwapPageOrientation(); return Task.CompletedTask; }));
 
         RegisterCollageProCommands();
         RegisterWorkspaceModeCommands();

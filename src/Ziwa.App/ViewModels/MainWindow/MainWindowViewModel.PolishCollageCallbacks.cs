@@ -358,6 +358,20 @@ public sealed partial class MainWindowViewModel
     }
 
     [RelayCommand]
+    private void SwapPageOrientation()
+    {
+        if (Math.Abs(PageWidthInputMm - PageHeightInputMm) < 0.1)
+        {
+            return;
+        }
+
+        double prevWidth = PageWidthInputMm;
+        PageWidthInputMm = PageHeightInputMm;
+        PageHeightInputMm = prevWidth;
+        ApplyPageGeometry();
+    }
+
+    [RelayCommand]
     private void ApplyPageGeometry()
     {
         double w = Math.Clamp(PageWidthInputMm, 10.0, 2000.0);

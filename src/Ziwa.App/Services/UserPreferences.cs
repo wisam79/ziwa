@@ -1,6 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Ziwa.Application.Persistence;
+using Ziwa.Application.Printing;
+using Ziwa.Domain.Ai;
+using Ziwa.Domain.PrePress;
+using Ziwa.Domain.Primitives;
+using Ziwa.Domain.Scanner;
 
 namespace Ziwa.App.Services;
 
@@ -18,6 +23,8 @@ public sealed record WindowPlacementPreferences(
     double Height,
     bool IsMaximized);
 
+public sealed record PrinterCalibrationPreference(double OffsetXMm, double OffsetYMm);
+
 /// <summary>
 /// تفضيلات المستخدم المحلية. تُحفظ في ملف JSON صغير داخل مجلد بيانات التطبيق
 /// ولا تدخل أبداً في ملف المشروع أو النسخ الاحتياطية.
@@ -32,6 +39,72 @@ public sealed record UserPreferences
     public bool RestoreLastProject { get; init; }
     public string? LastProjectPath { get; init; }
     public WindowPlacementPreferences? Window { get; init; }
+    public bool? InspectorOpen { get; init; }
+    public string? LastPrinterName { get; init; }
+    public Dictionary<string, PrinterCalibrationPreference>? PrinterOffsets { get; init; }
+    public PrintScaleMode? LastPrintScaleMode { get; init; }
+    public bool? LastPrintBorderless { get; init; }
+    public double? LastExportDpi { get; init; }
+    public CmykProfileKind? LastCmykProfile { get; init; }
+    public string? LastCustomIccFilePath { get; init; }
+    public string? LastCollagePresetCategory { get; init; }
+    public IdPhotoFramingPreset? LastFramingPreset { get; init; }
+    public DocumentScanFilterKind? LastScanFilter { get; init; }
+    public ScanDetectionMode? LastScanDetectionMode { get; init; }
+
+    public UserPreferences WithPrinterOffset(string printerName, double offsetXMm, double offsetYMm)
+    {
+        if (string.IsNullOrWhiteSpace(printerName))
+        {
+            return this;
+        }
+
+        double x = double.IsFinite(offsetXMm)
+            ? Math.Clamp(offsetXMm, PrintCalibrationPlanner.MinOffsetMm, PrintCalibrationPlanner.MaxOffsetMm)
+            : 0.0;
+        double y = double.IsFinite(offsetYMm)
+            ? Math.Clamp(offsetYMm, PrintCalibrationPlanner.MinOffsetMm, PrintCalibrationPlanner.MaxOffsetMm)
+            : 0.0;
+
+        var copy = PrinterOffsets is null
+            ? new Dictionary<string, PrinterCalibrationPreference>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, PrinterCalibrationPreference>(PrinterOffsets, StringComparer.OrdinalIgnoreCase);
+
+        if (Math.Abs(x) < 0.001 && Math.Abs(y) < 0.001)
+        {
+            copy.Remove(printerName);
+        }
+        else
+        {
+            copy[printerName] = new PrinterCalibrationPreference(x, y);
+        }
+
+        return this with { PrinterOffsets = copy.Count == 0 ? null : copy };
+    }
+
+    public PrinterCalibrationPreference GetPrinterOffset(string? printerName)
+    {
+        if (string.IsNullOrWhiteSpace(printerName) || PrinterOffsets is null)
+        {
+            return new PrinterCalibrationPreference(0.0, 0.0);
+        }
+
+        foreach ((string key, PrinterCalibrationPreference value) in PrinterOffsets)
+        {
+            if (string.Equals(key, printerName, StringComparison.OrdinalIgnoreCase))
+            {
+                double x = double.IsFinite(value.OffsetXMm)
+                    ? Math.Clamp(value.OffsetXMm, PrintCalibrationPlanner.MinOffsetMm, PrintCalibrationPlanner.MaxOffsetMm)
+                    : 0.0;
+                double y = double.IsFinite(value.OffsetYMm)
+                    ? Math.Clamp(value.OffsetYMm, PrintCalibrationPlanner.MinOffsetMm, PrintCalibrationPlanner.MaxOffsetMm)
+                    : 0.0;
+                return new PrinterCalibrationPreference(x, y);
+            }
+        }
+
+        return new PrinterCalibrationPreference(0.0, 0.0);
+    }
 }
 
 public interface IUserPreferencesService

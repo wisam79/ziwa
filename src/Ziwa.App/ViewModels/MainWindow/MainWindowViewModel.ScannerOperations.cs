@@ -203,10 +203,12 @@ public sealed partial class MainWindowViewModel
         _scannerSourceFullHeightPx = detection.ImageHeightPx;
         OnPropertyChanged(nameof(ScannerSourceFullWidthPx));
         OnPropertyChanged(nameof(ScannerSourceFullHeightPx));
+        DocumentScanFilterKind filter = DefaultScanFilter.Filter;
+        SelectedScannerRegionIndex = -1;
         ScannerRegions.Clear();
         foreach (DetectedDocumentRegion region in detection.Regions)
         {
-            ScannerRegions.Add(region);
+            ScannerRegions.Add(region with { Filter = filter });
         }
 
         SelectedScannerRegionIndex = ScannerRegions.Count > 0 ? 0 : -1;

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -115,6 +116,64 @@ public sealed class CommandPaletteHeadlessTests
     }
 
     [AvaloniaFact]
+    public void PageKeys_KeepSelectionVisibleAndFocusInOriginalArabicQuery()
+    {
+        using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
+        try
+        {
+            var (search, results) = OpenPalette(window);
+            var scroller = InspectorUi.Visible<ScrollViewer>(results);
+            void Navigate(PhysicalKey key)
+            {
+                Press(window, key);
+                InspectorUi.Layout(window);
+                Assert.True(search.IsFocused);
+                var row = Assert.IsType<ListBoxItem>(results.ContainerFromIndex(results.SelectedIndex));
+                var bounds = InspectorUi.BoundsIn(row, scroller);
+                Assert.InRange(bounds.Top, -1, scroller.Bounds.Height);
+                Assert.InRange(bounds.Bottom, 0, scroller.Bounds.Height + 1);
+            }
+
+            Navigate(PhysicalKey.PageDown);
+            int firstPage = results.SelectedIndex;
+            Assert.True(firstPage > 1);
+            Navigate(PhysicalKey.PageDown);
+            Assert.True(results.SelectedIndex > firstPage);
+            Assert.True(scroller.Offset.Y > 0);
+            Navigate(PhysicalKey.PageUp);
+            Assert.InRange(results.SelectedIndex, 0, firstPage + 1);
+
+            const string category = "ٱُصُـولِي";
+            window.KeyTextInput(category);
+            InspectorUi.Layout(window);
+            Assert.Equal(new[] { "brand.insertLogo", "brand.insertPhrase" }, vm.FilteredCommands.Select(c => c.Id.Value));
+            Navigate(PhysicalKey.PageDown);
+            Assert.Equal(1, results.SelectedIndex);
+            Navigate(PhysicalKey.PageUp);
+            Assert.Equal(0, results.SelectedIndex);
+            Assert.Equal(category, search.Text);
+
+            search.SelectAll();
+            const string title = "ادْرَاج عـبارة الاستوديو";
+            window.KeyTextInput(title);
+            InspectorUi.Layout(window);
+            Assert.Equal(title, vm.CommandSearchQuery);
+            var result = Assert.Single(vm.FilteredCommands);
+            Assert.Equal("إدراج عبارة الاستوديو (هويتي)", result.TitleAr);
+            string description = Assert.IsType<string>(AutomationProperties.GetHelpText(search));
+            Assert.Contains(result.TitleAr, description);
+            Assert.Contains("أصولي", description);
+            Assert.EndsWith("، متاح", description);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void NavigationScrollsIntoView_ThenEmptyAndUnavailableResultsKeepSearchFocus()
     {
         using ServiceProvider services = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
@@ -142,6 +201,8 @@ public sealed class CommandPaletteHeadlessTests
             window.KeyTextInput("no-such-command");
             Press(window, PhysicalKey.ArrowUp);
             Press(window, PhysicalKey.ArrowDown);
+            Press(window, PhysicalKey.PageUp);
+            Press(window, PhysicalKey.PageDown);
             Press(window, PhysicalKey.Enter);
             Assert.Null(results.SelectedItem);
             Assert.True(vm.IsCommandPaletteOpen);
@@ -153,11 +214,29 @@ public sealed class CommandPaletteHeadlessTests
             InspectorUi.Layout(window);
             var unavailable = Assert.IsType<ListBoxItem>(results.ContainerFromIndex(0));
             Assert.True(unavailable.IsSelected);
-            Assert.Contains(unavailable.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "غير متاح");
+            string description = Assert.IsType<string>(AutomationProperties.GetHelpText(unavailable));
+            Assert.Contains("تحرير", description);
+            Assert.Contains("Delete", description);
+            Assert.Contains("غير متاح", description);
+            Assert.Equal(description, AutomationProperties.GetHelpText(search));
+            Assert.Equal(description, ToolTip.GetTip(unavailable));
+            var label = Assert.Single(unavailable.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "غير متاح");
             Press(window, PhysicalKey.Enter);
-            InspectorUi.Click(window, unavailable);
+            InspectorUi.Layout(window);
+            Assert.Equal("غير متاح الآن", label.Text);
+            Assert.True(search.IsFocused);
             Assert.True(vm.IsCommandPaletteOpen);
             Assert.Equal("Delete", search.Text);
+
+            search.SelectAll();
+            window.KeyTextInput("حذف التحديد");
+            InspectorUi.Layout(window);
+            unavailable = Assert.IsType<ListBoxItem>(results.ContainerFromIndex(0));
+            Assert.Contains(unavailable.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "غير متاح");
+            InspectorUi.Click(window, unavailable);
+            Assert.Contains(unavailable.GetVisualDescendants().OfType<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "غير متاح الآن");
+            Assert.True(vm.IsCommandPaletteOpen);
+            Assert.Equal("حذف التحديد", search.Text);
             Assert.True(search.IsFocused);
             Assert.Same(document, vm.Document);
         }

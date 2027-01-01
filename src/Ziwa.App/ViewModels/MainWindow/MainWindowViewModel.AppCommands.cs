@@ -75,6 +75,7 @@ public sealed partial class MainWindowViewModel
             {
                 _autoOpenedInspector = false;
                 IsInspectorOpen = !IsInspectorOpen;
+                PersistInspectorOpenPreference();
                 StatusMessage = IsInspectorOpen ? "تم فتح لوح المفتش" : "تم طي لوح المفتش";
                 return Task.CompletedTask;
             }));
@@ -229,9 +230,10 @@ public sealed partial class MainWindowViewModel
             "إحضار للأمام",
             "Ctrl+]",
             "ترتيب",
-            () => HasSelection,
+            () => HasSelection && CanEditLayers,
             _ =>
             {
+                if (!TryPrepareLayerEdit()) { return Task.CompletedTask; }
                 ImmutableArray<NodeId> ids = _session.SelectedNodeIds;
                 if (_session.ApplyCommand("إحضار للأمام", doc => FreeformSceneOperations.BringForward(doc, ids)))
                 {
@@ -246,9 +248,10 @@ public sealed partial class MainWindowViewModel
             "إرسال للخلف",
             "Ctrl+[",
             "ترتيب",
-            () => HasSelection,
+            () => HasSelection && CanEditLayers,
             _ =>
             {
+                if (!TryPrepareLayerEdit()) { return Task.CompletedTask; }
                 ImmutableArray<NodeId> ids = _session.SelectedNodeIds;
                 if (_session.ApplyCommand("إرسال للخلف", doc => FreeformSceneOperations.SendBackward(doc, ids)))
                 {
@@ -307,6 +310,7 @@ public sealed partial class MainWindowViewModel
                                 token),
                             token);
 
+                        LastExportedFilePath = string.IsNullOrWhiteSpace(result.FilePath) ? outputPath : result.FilePath;
                         StatusMessage = $"تم التصدير: {result.PixelWidth}×{result.PixelHeight} px @ {result.Dpi:0} DPI";
                         ShowToast("التصدير السريع", StatusMessage, global::Avalonia.Controls.Notifications.NotificationType.Success);
                     },

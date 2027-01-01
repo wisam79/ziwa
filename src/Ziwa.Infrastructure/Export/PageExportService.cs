@@ -97,7 +97,8 @@ public sealed class PageExportService : IPageExportService
                 includeCropMarks: includeCropMarks,
                 includeRegistrationMarks: includeRegistrationMarks,
                 includeCutContour: includeCutContour,
-                cancellationToken: cancellationToken);
+                cancellationToken: cancellationToken,
+                cutContourOffsetMm: doc.PrintSettings.CutContourOffsetMm);
 
             cancellationToken.ThrowIfCancellationRequested();
             await _atomicWriter.WriteBytesAtomicallyAsync(targetPath, bytes, cancellationToken).ConfigureAwait(false);
@@ -188,13 +189,14 @@ public sealed class PageExportService : IPageExportService
             throw new InvalidOperationException("CmykTiffExporter is not configured.");
         }
 
+        ZiwaDocument doc = _workspace.CurrentDocument;
         byte[]? customIccBytes = null;
         if (profileKind == CmykProfileKind.CustomIcc && !string.IsNullOrWhiteSpace(customIccFilePath))
         {
             customIccBytes = await File.ReadAllBytesAsync(customIccFilePath, cancellationToken).ConfigureAwait(false);
         }
 
-        PageModel page = _workspace.CurrentDocument.ActivePage;
+        PageModel page = doc.ActivePage;
         byte[] tiffBytes = _cmykTiffExporter.ExportPageToCmykTiffBytes(
             page,
             dpi,
@@ -204,7 +206,8 @@ public sealed class PageExportService : IPageExportService
             includeCropMarks,
             includeRegistrationMarks,
             includeCutContour,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            cutContourOffsetMm: doc.PrintSettings.CutContourOffsetMm);
 
         cancellationToken.ThrowIfCancellationRequested();
         await _atomicWriter.WriteBytesAtomicallyAsync(destinationPath, tiffBytes, cancellationToken).ConfigureAwait(false);

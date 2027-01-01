@@ -123,7 +123,15 @@ public sealed partial class MainWindowViewModel
     [RelayCommand(CanExecute = nameof(CanCommitInlineTextEdit))]
     private void CommitInlineTextEdit()
     {
-        if (!CanCommitInlineTextEdit() || _textDraft is not { } draft || !IsProjectEditable) { return; }
+        if (IsProjectEditable) { CommitInlineTextEditCore(requestFocus: true); }
+    }
+
+    // ProjectWorkspace already owns the operation gate and has disabled interactive editing.
+    private void CommitPendingInlineTextEdit() => CommitInlineTextEditCore(requestFocus: false);
+
+    private void CommitInlineTextEditCore(bool requestFocus)
+    {
+        if (!CanCommitInlineTextEdit() || _textDraft is not { } draft) { return; }
         bool current = IsCurrentDraft(draft);
         string content = InlineTextEditDraft;
         CloseDraft();
@@ -141,8 +149,11 @@ public sealed partial class MainWindowViewModel
             _session.ApplyCommand("إدراج نص", doc => FreeformSceneOperations.AddNode(doc, node));
             _session.SetSelection([node.Id]);
         }
-        StatusMessage = "تم حفظ النص";
-        ViewportFocusRequested?.Invoke();
+        if (requestFocus)
+        {
+            StatusMessage = "تم حفظ النص";
+            ViewportFocusRequested?.Invoke();
+        }
     }
 
     [RelayCommand]

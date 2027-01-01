@@ -4,6 +4,7 @@ using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
 using Ziwa.Domain.Stickers;
 using Ziwa.Rendering.Assets;
+using Ziwa.Rendering.Export;
 using Ziwa.Rendering.PrePress;
 using Ziwa.Rendering.Typography;
 
@@ -11,6 +12,47 @@ namespace Ziwa.Rendering.Tests;
 
 public sealed class PrintSheetPreviewRendererTests
 {
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(2.5, true)]
+    [InlineData(2.5, false)]
+    public void CutContourOffsetMm_MatchesSingleSurfaceTilesAndScaledPreview(double offsetMm, bool enabled)
+    {
+        using var assets = new AssetStore();
+        using var fonts = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(fonts);
+        using var renderer = new SceneRenderer(assets, shaper, new TextOnCurveRenderer(fonts, shaper));
+        var shape = new ShapeNode(NodeId.New(), "Square", new RectMm(10, 5, 10, 10),
+            ShapeKind.Rectangle, new SolidShapeFill(ColorRgba.White));
+        var page = new PageModel(PageId.New(), "Sheet", 30, 20, 0, 0, new SolidBackground(ColorRgba.White), [shape]);
+
+        // At 10 px/mm, sample the left edge of the square on a non-origin tile.
+        foreach (int limit in new[] { 6000, 64 })
+        {
+            byte[] rgba = TiledRasterRenderer.RenderPageToRgbaBytes(
+                renderer, page, dpi: 254, includeBleed: false, includeCropMarks: false,
+                includeRegistrationMarks: false, includeCutContour: enabled, clearColor: SKColors.White,
+                out int width, out int height, maxSingleSurfaceEdgePx: limit, tileSizePx: 64, cutContourOffsetMm: offsetMm);
+            Assert.Equal(300, width);
+            Assert.Equal(200, height);
+            bool HasContour(int x) => Enumerable.Range(x - 2, 5).Any(column => rgba[((100 * width + column) * 4) + 1] < 205);
+            Assert.Equal(enabled && offsetMm == 0.0, HasContour(100));
+            Assert.Equal(enabled && offsetMm == 2.5, HasContour(75));
+        }
+
+        // Half-size content, centered on the sheet: the 2.5 mm offset must scale with the artwork.
+        var spec = new PrintSheetPreviewSpec(
+            SheetWidthMm: 30, SheetHeightMm: 20, PrintableLeftMm: 0, PrintableTopMm: 0,
+            PrintableWidthMm: 30, PrintableHeightMm: 20, ContentPhysicalLeftMm: 7.5, ContentPhysicalTopMm: 5,
+            ContentWidthMm: 15, ContentHeightMm: 10, Borderless: true, IncludeBleed: false,
+            IncludeCropMarks: false, IncludeRegistrationMarks: false, IncludeCutContour: enabled,
+            ClipsAtHardwareMargins: false, CutContourOffsetMm: offsetMm);
+        using SKBitmap preview = PrintSheetPreviewRenderer.RenderSheetPreviewBitmap(renderer, page, spec, maxEdgePx: 600);
+        bool PreviewHasContour(int x) => Enumerable.Range(x - 2, 5).Any(column => preview.GetPixel(column, 200).Green < 205);
+        Assert.Equal(enabled && offsetMm == 0.0, PreviewHasContour(250));
+        Assert.Equal(enabled && offsetMm == 2.5, PreviewHasContour(225));
+    }
+
     [Fact]
     public void RenderSheetPreviewBitmap_DrawsSheetContentMarksCutContourMarginsAndClipWarningCleanly()
     {

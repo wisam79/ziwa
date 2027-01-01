@@ -23,7 +23,8 @@ public sealed record PrintSheetPreviewSpec(
     bool IncludeRegistrationMarks,
     bool IncludeCutContour,
     bool ClipsAtHardwareMargins,
-    double PreviewDpi = 150.0);
+    double PreviewDpi = 150.0,
+    double CutContourOffsetMm = 0.0);
 
 public static class PrintSheetPreviewRenderer
 {
@@ -118,7 +119,8 @@ public static class PrintSheetPreviewRenderer
                 spec.IncludeCropMarks,
                 spec.IncludeRegistrationMarks,
                 spec.IncludeCutContour,
-                qualityMode: RenderQualityMode.InteractivePreview);
+                qualityMode: RenderQualityMode.InteractivePreview,
+                cutContourOffsetMm: spec.CutContourOffsetMm);
 
             float effectiveScale = pxPerMm * Math.Max(0.1f, Math.Min(scaleX, scaleY));
             float trimInset = (float)(natural.MarksMarginMm + natural.BleedMm);

@@ -12,8 +12,8 @@
                               IsCloseEnabled="{Binding IsScannerToolsEnabled}"
                               CloseToolTip="إغلاق نافذة الماسح الضوئي (Esc)"
                               CloseAccessibleName="إغلاق الماسح الضوئي"
-                              DialogWidth="900"
-                              DialogMaxHeight="700"
+                              DialogWidth="1060"
+                              DialogMaxHeight="780"
                               DialogVerticalAlignment="Stretch"
                               ScrollableBody="False">
     <controls:StudioDialogShell.HeaderExtraContent>
@@ -26,10 +26,12 @@
               AutomationProperties.Name="فتح صورة أخرى في الماسح" />
     </controls:StudioDialogShell.HeaderExtraContent>
 
-    <Grid RowDefinitions="Auto,*" RowSpacing="12">
-      <WrapPanel Grid.Row="0" Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding IsScannerToolsEnabled}">
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="1.35*,*" ColumnSpacing="12" RowSpacing="6">
+      <WrapPanel ItemSpacing="6" LineSpacing="4" IsEnabled="{Binding IsScannerToolsEnabled}">
+        <TextBlock Text="الكشف" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                   Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
         <ComboBox x:Name="ScanDetectionModeComboBox"
-                  Width="122"
+                  Width="142" VerticalAlignment="Center"
                   ItemsSource="{Binding AvailableScanDetectionModeOptions}"
                   SelectedItem="{Binding SelectedScanDetectionModeOption}"
                   ToolTip.Tip="وضع الكشف"
@@ -46,25 +48,25 @@
                     Command="{Binding RedetectScanRegionsCommand}"
                     ToolTip.Tip="كشف الحواف"
                     AutomationProperties.Name="كشف الحواف تلقائياً">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="RotateScanRegionButton" Classes="workspaceAction iconOnly"
                     Command="{Binding RotateSelectedScanRegionCommand}"
                     ToolTip.Tip="تدوير الإطار المحدد 90°"
                     AutomationProperties.Name="تدوير المستند 90 درجة">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRotateClockwise" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="SplitCardHorizontalButton" Classes="workspaceAction iconOnly"
                     Command="{Binding SplitScanCardHorizontalCommand}"
                     ToolTip.Tip="تقسيم أفقي إلى بطاقتي وجه وظهر"
                     AutomationProperties.Name="تقسيم بطاقة أفقياً">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitHorizontal" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitHorizontal" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="SplitCardVerticalButton" Classes="workspaceAction iconOnly"
                     Command="{Binding SplitScanCardVerticalCommand}"
                     ToolTip.Tip="تقسيم عمودي إلى بطاقتين متجاورتين"
                     AutomationProperties.Name="تقسيم بطاقة عمودياً">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitVertical" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SplitVertical" IsHitTestVisible="False" />
             </Button>
           </StackPanel>
         </Border>
@@ -74,25 +76,29 @@
                     Command="{Binding AddManualScanRegionCommand}"
                     ToolTip.Tip="إضافة إطار قص مستند جديد يدوياً"
                     AutomationProperties.Name="إضافة إطار مسح">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Add" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="ResetFullQuadButton" Classes="workspaceAction iconOnly"
                     Command="{Binding ResetSelectedScanRegionToFullImageCommand}"
                     ToolTip.Tip="ضبط الزوايا لكامل الصورة"
                     AutomationProperties.Name="ضبط الإطار لكامل الصورة">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="ZoomFit" IsHitTestVisible="False" />
             </Button>
             <Button x:Name="RemoveScanRegionButton" Classes="workspaceAction iconOnly destructive"
                     Command="{Binding RemoveSelectedScanRegionCommand}"
                     IsEnabled="{Binding CanRemoveScanRegion}"
                     ToolTip.Tip="حذف الإطار المحدد"
                     AutomationProperties.Name="حذف إطار المسح">
-              <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" />
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" IsHitTestVisible="False" />
             </Button>
           </StackPanel>
         </Border>
+      </WrapPanel>
+      <WrapPanel Grid.Column="1" ItemSpacing="6" LineSpacing="4" IsEnabled="{Binding IsScannerToolsEnabled}">
+        <TextBlock Text="المعاينة" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"
+                   Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
         <ComboBox x:Name="ScanFilterComboBox"
-                  Width="180"
+                  Width="190" VerticalAlignment="Center"
                   ItemsSource="{Binding AvailableScanFilterOptions}"
                   SelectedItem="{Binding SelectedScanFilterOption}"
                   ToolTip.Tip="اختيار فلتر المستند للإطار المحدد"
@@ -103,115 +109,107 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
-        <Button x:Name="ApplyScanFilterAllButton" Classes="workspaceAction iconOnly"
+        <Button x:Name="ApplyScanFilterAllButton" Classes="workspaceAction iconOnly" VerticalAlignment="Center"
                 Command="{Binding ApplyScanFilterToAllRegionsCommand}"
                 ToolTip.Tip="تطبيق على الكل"
                 AutomationProperties.Name="تعميم فلتر المستند">
-          <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" />
+          <ic:FluentIcon Classes="workspaceIcon" Icon="SelectAllOn" IsHitTestVisible="False" />
         </Button>
       </WrapPanel>
 
-      <Grid Grid.Row="1" ColumnDefinitions="1.25*,*" ColumnSpacing="12">
-        <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="8">
-          <Border Grid.Row="0"
-                  CornerRadius="{StaticResource OverlayCornerRadius}"
-                  BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                  BorderThickness="{StaticResource HairlineBorderThickness}"
-                  ClipToBounds="True">
-            <controls:ScannerQuadCanvasControl x:Name="ScannerQuadCanvas"
-                                               FlowDirection="LeftToRight"
-                                               IsEnabled="{Binding IsScannerToolsEnabled}"
-                                               SourceBitmap="{Binding ScannerSourceBitmap}"
-                                               FullImageWidthPx="{Binding ScannerSourceFullWidthPx}"
-                                               FullImageHeightPx="{Binding ScannerSourceFullHeightPx}"
-                                               Regions="{Binding ScannerRegions}"
-                                               SelectedRegionIndex="{Binding SelectedScannerRegionIndex, Mode=TwoWay}"
-                                               PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}"
-                                               AccentBrush="{DynamicResource ZiwaPrimaryActionBrush}"
-                                               SecondaryQuadBrush="{DynamicResource ZiwaSecondaryTextBrush}"
-                                               CornerMoved="OnScannerCornerMoved"
-                                               CornerDragCompleted="OnScannerCornerDragCompleted" />
-          </Border>
+      <Border Grid.Row="1"
+              CornerRadius="{StaticResource OverlayCornerRadius}"
+              BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+              BorderThickness="{StaticResource HairlineBorderThickness}"
+              ClipToBounds="True">
+        <controls:ScannerQuadCanvasControl x:Name="ScannerQuadCanvas"
+                                           FlowDirection="LeftToRight"
+                                           IsEnabled="{Binding IsScannerToolsEnabled}"
+                                           SourceBitmap="{Binding ScannerSourceBitmap}"
+                                           FullImageWidthPx="{Binding ScannerSourceFullWidthPx}"
+                                           FullImageHeightPx="{Binding ScannerSourceFullHeightPx}"
+                                           Regions="{Binding ScannerRegions}"
+                                           SelectedRegionIndex="{Binding SelectedScannerRegionIndex, Mode=TwoWay}"
+                                           PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}"
+                                           AccentBrush="{DynamicResource ZiwaPrimaryActionBrush}"
+                                           SecondaryQuadBrush="{DynamicResource ZiwaSecondaryTextBrush}"
+                                           CornerMoved="OnScannerCornerMoved"
+                                           CornerDragCompleted="OnScannerCornerDragCompleted" />
+      </Border>
 
-          <ListBox x:Name="ScannerRegionsList"
-                   Grid.Row="1"
-                   MaxHeight="82"
-                   IsEnabled="{Binding IsScannerToolsEnabled}"
-                   ItemsSource="{Binding ScannerRegions}"
-                   SelectedIndex="{Binding SelectedScannerRegionIndex, Mode=TwoWay}">
-            <ListBox.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel Orientation="Horizontal" />
-              </ItemsPanelTemplate>
-            </ListBox.ItemsPanel>
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="scn:DetectedDocumentRegion">
-                <TextBlock Text="{Binding LabelAr}" Padding="6,2" FontSize="12" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-        </Grid>
+      <Border Grid.Row="1" Grid.Column="1"
+              CornerRadius="{StaticResource OverlayCornerRadius}"
+              BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
+              BorderThickness="{StaticResource HairlineBorderThickness}"
+              ClipToBounds="True">
+        <controls:SkiaBitmapPreviewControl x:Name="ScannerRectifiedPreview"
+                                           FlowDirection="LeftToRight"
+                                           PreviewBitmap="{Binding ScannerRectifiedPreviewBitmap}"
+                                           PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}" />
+      </Border>
 
-        <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="6">
-          <TextBlock Grid.Row="0"
-                     Text="المعاينة"
-                     FontSize="13"
-                     FontWeight="SemiBold"
-                     Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
-          <Border Grid.Row="1"
-                  CornerRadius="{StaticResource OverlayCornerRadius}"
-                  BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                  BorderThickness="{StaticResource HairlineBorderThickness}"
-                  ClipToBounds="True">
-            <controls:SkiaBitmapPreviewControl x:Name="ScannerRectifiedPreview"
-                                               FlowDirection="LeftToRight"
-                                               PreviewBitmap="{Binding ScannerRectifiedPreviewBitmap}"
-                                               PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}" />
-          </Border>
-          <TextBlock x:Name="ScannerPreviewSummary" Grid.Row="2"
-                     Text="{Binding ScannerPreviewSummaryText}" TextWrapping="Wrap"
-                     FontSize="12"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-        </Grid>
-      </Grid>
+      <ListBox x:Name="ScannerRegionsList"
+               Grid.Row="2"
+               MaxHeight="72"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               ScrollViewer.VerticalScrollBarVisibility="Auto"
+               IsEnabled="{Binding IsScannerToolsEnabled}"
+               ItemsSource="{Binding ScannerRegions}"
+               SelectedIndex="{Binding SelectedScannerRegionIndex, Mode=TwoWay}">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="scn:DetectedDocumentRegion">
+            <TextBlock Text="{Binding LabelAr}" Padding="6,2" FontSize="12" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="ScannerPreviewSummary" Grid.Row="2" Grid.Column="1"
+                 Text="{Binding ScannerPreviewSummaryText}" ToolTip.Tip="{Binding ScannerPreviewSummaryText}"
+                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                 VerticalAlignment="Center" FontSize="12"
+                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
     </Grid>
 
     <controls:StudioDialogShell.FooterContent>
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <Grid Grid.Column="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
-          <TextBlock Text="{Binding ScannerStatusText}" TextWrapping="Wrap"
-                     AutomationProperties.LiveSetting="Polite"
-                     VerticalAlignment="Center"
-                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsScannerProcessing}">
-            <ProgressBar Width="120" IsIndeterminate="True" Minimum="0" Maximum="100" VerticalAlignment="Center" />
-            <Button x:Name="CancelScannerOperationButton"
-                    Classes="studioDestructive"
-                    Command="{Binding CancelScannerOperationCommand}"
-                    Content="إلغاء"
-                    ToolTip.Tip="إلغاء معالجة الماسح الضوئي فوراً"
-                    AutomationProperties.Name="إلغاء معالجة الماسح" />
-          </StackPanel>
-        </Grid>
-
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsScannerToolsEnabled}">
+      <Grid ColumnDefinitions="*,Auto,0.9*" ColumnSpacing="8">
+        <TextBlock x:Name="ScannerStatus" Text="{Binding ScannerStatusText}"
+                   ToolTip.Tip="{Binding ScannerStatusText}" FontSize="12"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                   AutomationProperties.LiveSetting="Polite"
+                   VerticalAlignment="Center"
+                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsScannerProcessing}">
+          <ProgressBar Width="88" IsIndeterminate="True" Minimum="0" Maximum="100" VerticalAlignment="Center" />
+          <Button x:Name="CancelScannerOperationButton"
+                  Classes="studioDestructive"
+                  Command="{Binding CancelScannerOperationCommand}"
+                  Content="إلغاء"
+                  ToolTip.Tip="إلغاء معالجة الماسح الضوئي فوراً"
+                  AutomationProperties.Name="إلغاء معالجة الماسح" />
+        </StackPanel>
+        <WrapPanel Grid.Column="2" HorizontalAlignment="Right" ItemSpacing="8" LineSpacing="6"
+                   IsEnabled="{Binding IsScannerToolsEnabled}">
           <CheckBox x:Name="InsertAllRegionsCheckBox"
                     IsChecked="{Binding InsertAllScannedRegions}"
-                    Content="الكل"
+                    Content="كل الإطارات" AutomationProperties.Name="إدراج كل الإطارات"
                     VerticalAlignment="Center" />
           <Button x:Name="InsertScannedToCollageButton"
                   Classes="studioSubtle"
                   Command="{Binding InsertScannedToCollageCommand}"
-                  Content="للكولاج"
+                  Content="إدراج في الكولاج"
                   ToolTip.Tip="إدراج في الكولاج"
                   AutomationProperties.Name="إدراج المستندات في الكولاج" />
           <Button x:Name="InsertScannedToFreeformButton"
                   Classes="studioPrimary"
                   Command="{Binding InsertScannedToFreeformCommand}"
-                  Content="للورقة"
+                  Content="إدراج في الورقة"
                   ToolTip.Tip="إدراج في الورقة"
                   AutomationProperties.Name="إدراج المستندات في الورقة الحرة" />
-        </StackPanel>
+        </WrapPanel>
       </Grid>
     </controls:StudioDialogShell.FooterContent>
   </controls:StudioDialogShell>

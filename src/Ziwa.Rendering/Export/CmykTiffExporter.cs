@@ -38,7 +38,8 @@ public sealed class CmykTiffExporter
         bool includeRegistrationMarks = false,
         bool includeCutContour = false,
         int maxSingleSurfaceEdgePx = TiledRasterRenderer.DefaultMaxSingleSurfaceEdgePx,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        double cutContourOffsetMm = 0.0)
     {
         ArgumentNullException.ThrowIfNull(page);
         SchemaValidator.AssertFinitePositive(dpi, nameof(dpi));
@@ -58,7 +59,8 @@ public sealed class CmykTiffExporter
             out int widthPx,
             out int heightPx,
             maxSingleSurfaceEdgePx: maxSingleSurfaceEdgePx,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            cutContourOffsetMm: cutContourOffsetMm);
 
         cancellationToken.ThrowIfCancellationRequested();
 

@@ -19,7 +19,7 @@ related_files:
   - src/Ziwa.App/Views/Inspector/InspectorPanelView.axaml:1
   - src/Ziwa.App/Views/Inspector/InspectorPageView.axaml:1
   - src/Ziwa.App/Views/Inspector/InspectorPropertiesView.axaml:1
-  - src/Ziwa.App/Views/Inspector/Sections/InspectorTextContentSectionView.axaml:1
+  - src/Ziwa.App/Views/Inspector/Sections/InspectorTextFontSectionView.axaml:1
   - src/Ziwa.App/Views/Dialogs/PrintExportDialogView.axaml:1
   - src/Ziwa.App/Views/Workspace/WorkspaceStatusBarView.axaml:1
   - src/Ziwa.App/Views/SettingsView.axaml:1

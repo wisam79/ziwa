@@ -148,6 +148,133 @@ public sealed class Joint6ProjectLibraryHeadlessTests
     }
 
     [AvaloniaFact]
+    public async Task LibrarySearch_ArabicAndKeyboardOnlyOpenVisibleMatches()
+    {
+        string root = Directory.CreateTempSubdirectory("ziwa-library-search-").FullName;
+        var dialogs = new TestDialogs(Path.Combine(root, "one.ziwa"));
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs);
+            var vm = sp.GetRequiredService<MainWindowViewModel>();
+            var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
+            try
+            {
+                void Press(PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+                {
+                    window.KeyPressQwerty(key, modifiers);
+                    window.KeyReleaseQwerty(key, modifiers);
+                    InspectorUi.Layout(window);
+                }
+
+                window.Show();
+                await vm.InitializeProjectsAsync();
+                Assert.Equal("لا توجد مشاريع", vm.ProjectLibraryEmptyText);
+                vm.EditableDocumentTitle = "أُسْـرَة خالد";
+                vm.RenameDocumentCommand.Execute(null);
+                await vm.SaveProjectCommand.ExecuteAsync(null);
+                dialogs.SavePath = Path.Combine(root, "two.ziwa");
+                vm.EditableDocumentTitle = "أسرة نور";
+                vm.RenameDocumentCommand.Execute(null);
+                await vm.SaveProjectAsCommand.ExecuteAsync(null);
+                await vm.OpenProjectLibraryCommand.ExecuteAsync(null);
+                InspectorUi.Layout(window);
+                var search = InspectorUi.Visible<TextBox>(window, "ProjectLibrarySearchBox");
+                Assert.True(search.IsFocused);
+                window.KeyTextInput("اسرة");
+                Assert.Equal(2, vm.FilteredProjectEntries.Count);
+                Assert.Equal(vm.FilteredProjectEntries[0], vm.SelectedProject);
+                Press(PhysicalKey.ArrowDown);
+                Assert.Equal(vm.FilteredProjectEntries[1], vm.SelectedProject);
+                Assert.True(search.IsFocused);
+                Press(PhysicalKey.ArrowUp);
+                Assert.Equal(vm.FilteredProjectEntries[0], vm.SelectedProject);
+                window.KeyTextInput(" مفقودة");
+                Assert.Equal("لا توجد نتائج", vm.ProjectLibraryEmptyText);
+                Assert.Null(vm.SelectedProject);
+                Press(PhysicalKey.Enter);
+                Assert.Null(vm.OpenSelectedProjectCommand.ExecutionTask);
+                Press(PhysicalKey.Escape);
+                Assert.True(vm.IsProjectLibraryOpen);
+                Assert.Empty(vm.ProjectLibrarySearchQuery);
+                window.KeyTextInput("نور");
+                InspectorUi.Layout(window);
+                InspectorUi.Click(window, InspectorUi.Visible<Button>(window, "ClearProjectSearchButton"));
+                Assert.True(search.IsFocused);
+                Assert.Empty(vm.ProjectLibrarySearchQuery);
+                window.KeyTextInput("خالد");
+                Assert.Equal("أُسْـرَة خالد", vm.SelectedProject?.Title);
+                Press(PhysicalKey.Enter);
+                await vm.OpenSelectedProjectCommand.ExecutionTask!;
+                Assert.False(vm.IsProjectLibraryOpen);
+                Assert.Equal("أُسْـرَة خالد", vm.DocumentTitle);
+                Assert.True(await vm.RequestCloseAsync());
+            }
+            finally { window.Close(); }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [AvaloniaFact]
+    public async Task SaveDestinationAndLibrary_StayInSyncWithoutResettingListsOnEdit()
+    {
+        string root = Directory.CreateTempSubdirectory("ziwa-library-save-").FullName;
+        var dialogs = new TestDialogs(Path.Combine(root, "first.ziwa"));
+        try
+        {
+            using ServiceProvider sp = Bootstrapper.BuildServiceProvider(new ProjectStorageOptions(root), dialogs);
+            var vm = sp.GetRequiredService<MainWindowViewModel>();
+            var window = new MainWindow { DataContext = vm, Width = 1360, Height = 860 };
+            try
+            {
+                window.Show();
+                await vm.InitializeProjectsAsync();
+                InspectorUi.Layout(window);
+                var quick = InspectorUi.Visible<Button>(window, "QuickSaveButton");
+                var status = InspectorUi.Visible<Button>(window, "StatusSaveStateButton");
+                void AssertSaveTip(string expected)
+                {
+                    Assert.Contains(expected, Assert.IsType<string>(ToolTip.GetTip(quick)));
+                    Assert.Equal(ToolTip.GetTip(quick), ToolTip.GetTip(status));
+                }
+
+                Assert.True(vm.IsNewProject);
+                Assert.Equal("جديد", vm.ProjectSaveStateText);
+                AssertSaveTip("Ctrl+S");
+                await vm.SaveProjectCommand.ExecuteAsync(null);
+                Assert.False(vm.IsNewProject);
+                Assert.Equal("محفوظ", vm.ProjectSaveStateText);
+                AssertSaveTip(dialogs.SavePath);
+                vm.SelectedProject = Assert.Single(vm.FilteredProjectEntries);
+                int changes = 0;
+                vm.FilteredProjectEntries.CollectionChanged += (_, _) => changes++;
+                vm.ProjectEntries.CollectionChanged += (_, _) => changes++;
+                vm.RecentProjects.CollectionChanged += (_, _) => changes++;
+                vm.EditableDocumentTitle = "تعديل";
+                vm.RenameDocumentCommand.Execute(null);
+                Assert.True(vm.HasUnsavedChanges);
+                Assert.Equal(0, changes);
+                Assert.True(vm.HasSelectedProject);
+                dialogs.SavePath = Path.Combine(root, "second.ziwa");
+                await vm.SaveProjectAsCommand.ExecuteAsync(null);
+                AssertSaveTip(dialogs.SavePath);
+                Assert.Equal(dialogs.OpenPath, vm.SelectedProject?.Path);
+                await vm.OpenProjectLibraryCommand.ExecuteAsync(null);
+                string? first = dialogs.OpenPath;
+                dialogs.OpenPath = null;
+                await vm.OpenProjectCommand.ExecuteAsync(null);
+                Assert.True(vm.IsProjectLibraryOpen);
+                dialogs.OpenPath = first;
+                await vm.OpenProjectCommand.ExecuteAsync(null);
+                Assert.False(vm.IsProjectLibraryOpen);
+                AssertSaveTip(first!);
+                Assert.True(await vm.RequestCloseAsync());
+            }
+            finally { window.Close(); }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [AvaloniaFact]
     public async Task DocumentRename_SupportsSingleUndoAndRejectsBlankName()
     {
         using ServiceProvider sp = Bootstrapper.BuildServiceProvider();
@@ -178,8 +305,10 @@ public sealed class Joint6ProjectLibraryHeadlessTests
 
     private sealed class TestDialogs(string savePath) : IProjectDialogs
     {
-        public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(savePath);
-        public Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default) => Task.FromResult<string?>(savePath);
+        public string? OpenPath { get; set; } = savePath;
+        public string SavePath { get; set; } = savePath;
+        public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) => Task.FromResult(OpenPath);
+        public Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default) => Task.FromResult<string?>(SavePath);
         public Task<string?> PickOpenBackupAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
         public Task<string?> PickSaveBackupAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
         public Task<UnsavedChangesChoice> ConfirmUnsavedChangesAsync(CancellationToken cancellationToken = default) => Task.FromResult(UnsavedChangesChoice.Discard);

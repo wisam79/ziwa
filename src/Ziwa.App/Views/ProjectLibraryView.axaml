@@ -7,6 +7,31 @@
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft"
              xmlns:ic="using:FluentIcons.Avalonia">
+  <UserControl.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Ziwa.App/Views/LaunchTemplates.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </UserControl.Resources>
+  <UserControl.Styles>
+    <Style Selector="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBlock.presetTitle">
+      <!-- Match the keycap's inset so both labels start on the same line. -->
+      <Setter Property="Margin" Value="0,3,0,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.presetSpec">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
   <controls:StudioDialogShell Title="مكتبة المشاريع"
                               CloseCommand="{Binding CloseProjectLibraryCommand}"
                               CloseToolTip="إغلاق المكتبة دون حذف لقطات التعافي (Esc)"
@@ -33,51 +58,63 @@
             </Style>
           </UniformGrid.Styles>
           <Button x:Name="LibraryQuickIdSheetButton"
-                  Classes="studioPrimary"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" Padding="8,6"
                   Command="{Binding StartQuickStartFromLibraryCommand}" CommandParameter="quickstart.idPhotoSheet"
                   ToolTip.Tip="إنشاء ورقة صور هوية للطباعة (Alt+1)"
                   AutomationProperties.Name="قالب صور هوية" AutomationProperties.AcceleratorKey="Alt+1">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
-              <TextBlock Text="صور هوية" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="Alt+1" FontSize="12" FlowDirection="LeftToRight" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;4×6&#x200E; بوصة · صور &#x200E;40×60&#x200E; مم" FontSize="12" />
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="3">
+              <ContentControl Grid.ColumnSpan="2" Theme="{StaticResource LaunchPreview}" Template="{StaticResource IdSheetPreview}" />
+              <TextBlock Grid.Row="1" Classes="presetTitle" Text="صور هوية" />
+              <Border Grid.Row="1" Grid.Column="1" Classes="keycap" VerticalAlignment="Top">
+                <TextBlock Classes="keycapText" Text="Alt+1" />
+              </Border>
+              <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="presetSpec" Text="&#x200E;4×6&#x200E; بوصة · صور &#x200E;40×60&#x200E; مم" />
             </Grid>
           </Button>
           <Button x:Name="LibraryQuickBusinessCardButton"
                   Classes="studioSubtle"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" Padding="8,6"
                   Command="{Binding StartQuickStartFromLibraryCommand}" CommandParameter="quickstart.businessCard"
                   ToolTip.Tip="إنشاء بطاقة عمل (Alt+2)"
                   AutomationProperties.Name="قالب بطاقة عمل" AutomationProperties.AcceleratorKey="Alt+2">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
-              <TextBlock Text="بطاقة عمل" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="Alt+2" FontSize="12" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;90×55&#x200E; مم · وجه أمامي" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="3">
+              <ContentControl Grid.ColumnSpan="2" Theme="{StaticResource LaunchPreview}" Template="{StaticResource BusinessCardPreview}" />
+              <TextBlock Grid.Row="1" Classes="presetTitle" Text="بطاقة عمل" />
+              <Border Grid.Row="1" Grid.Column="1" Classes="keycap" VerticalAlignment="Top">
+                <TextBlock Classes="keycapText" Text="Alt+2" />
+              </Border>
+              <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="presetSpec" Text="&#x200E;90×55&#x200E; مم · وجه أمامي" />
             </Grid>
           </Button>
           <Button x:Name="LibraryQuickStickerSheetButton"
                   Classes="studioSubtle"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" Padding="8,6"
                   Command="{Binding StartQuickStartFromLibraryCommand}" CommandParameter="quickstart.stickerSheet"
                   ToolTip.Tip="إنشاء ورقة ملصقات A5 (Alt+3)"
                   AutomationProperties.Name="قالب ورقة ملصقات" AutomationProperties.AcceleratorKey="Alt+3">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
-              <TextBlock Text="ورقة ملصقات" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="Alt+3" FontSize="12" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="A5 · أختام وشارات" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="3">
+              <ContentControl Grid.ColumnSpan="2" Theme="{StaticResource LaunchPreview}" Template="{StaticResource StickerSheetPreview}" />
+              <TextBlock Grid.Row="1" Classes="presetTitle" Text="ورقة ملصقات" />
+              <Border Grid.Row="1" Grid.Column="1" Classes="keycap" VerticalAlignment="Top">
+                <TextBlock Classes="keycapText" Text="Alt+3" />
+              </Border>
+              <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="presetSpec" Text="&#x200E;A5&#x200E; · أختام وشارات" />
             </Grid>
           </Button>
           <Button x:Name="LibraryQuickBlankA4Button"
                   Classes="studioSubtle"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="8,6"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top" Padding="8,6"
                   Command="{Binding StartQuickStartFromLibraryCommand}" CommandParameter="quickstart.blankA4"
                   ToolTip.Tip="إنشاء صفحة حرة A4 (Alt+4)"
                   AutomationProperties.Name="قالب صفحة حرة A4" AutomationProperties.AcceleratorKey="Alt+4">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="2">
-              <TextBlock Text="صفحة حرة A4" FontSize="13" FontWeight="SemiBold" />
-              <TextBlock Grid.Column="1" Text="Alt+4" FontSize="12" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="&#x200E;210×297&#x200E; مم" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" ColumnSpacing="6" RowSpacing="3">
+              <ContentControl Grid.ColumnSpan="2" Theme="{StaticResource LaunchPreview}" Template="{StaticResource BlankPagePreview}" />
+              <TextBlock Grid.Row="1" Classes="presetTitle" Text="صفحة حرة &#x200E;A4&#x200E;" />
+              <Border Grid.Row="1" Grid.Column="1" Classes="keycap" VerticalAlignment="Top">
+                <TextBlock Classes="keycapText" Text="Alt+4" />
+              </Border>
+              <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="presetSpec" Text="&#x200E;210×297&#x200E; مم" />
             </Grid>
           </Button>
         </UniformGrid>
@@ -87,29 +124,50 @@
                            IsVisible="{Binding HasRecoveries}"
                            AccentKind="Subtle">
         <StackPanel Spacing="8">
-          <ListBox x:Name="RecoveryList" ItemsSource="{Binding RecoveryEntries}" SelectedItem="{Binding SelectedRecovery}" MaxHeight="100">
+          <ListBox x:Name="RecoveryList" ItemsSource="{Binding RecoveryEntries}" SelectedItem="{Binding SelectedRecovery}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" MaxHeight="100">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="persist:RecoveryEntry">
-                <StackPanel Orientation="Horizontal" Spacing="12">
-                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                  <TextBlock Text="{Binding CapturedAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}" FlowDirection="LeftToRight" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding CapturedAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                             ToolTip.Tip="وقت التقاط النسخة بالتوقيت العالمي" FlowDirection="LeftToRight" FontFeatures="tnum"
+                             VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                </Grid>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
+          <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}"
+                      IsVisible="{Binding !IsRecoveryDiscardConfirmationOpen}">
             <Button Classes="studioPrimary" Content="استعادة" Command="{Binding RestoreSelectedRecoveryCommand}"
                     ToolTip.Tip="استعادة اللقطة" AutomationProperties.Name="استعادة العمل" />
             <Button Classes="studioDestructive" Content="تجاهل…" Command="{Binding AskDiscardRecoveryCommand}"
                     ToolTip.Tip="حذف لقطة التعافي" AutomationProperties.Name="طلب تجاهل لقطة التعافي" />
           </StackPanel>
+          <Border x:Name="RecoveryDiscardConfirmation" IsVisible="{Binding IsRecoveryDiscardConfirmationOpen}"
+                  Background="{DynamicResource ZiwaDestructiveSubtleBrush}" CornerRadius="{StaticResource GroupCornerRadius}" Padding="10,8">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="2" AutomationProperties.LiveSetting="Polite">
+                <TextBlock Text="{Binding RecoveryDiscardTitle}" ToolTip.Tip="{Binding RecoveryDiscardTitle}"
+                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="هل تريد حذف نسخة التعافي فقط؟ لن يُحذف ملف المشروع." TextWrapping="Wrap" FontSize="12" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
+                <Button Classes="studioDestructive" Content="حذف نهائي" Command="{Binding ConfirmDiscardRecoveryCommand}"
+                        ToolTip.Tip="تأكيد حذف لقطة التعافي المختارة" AutomationProperties.Name="تأكيد حذف لقطة التعافي نهائياً" />
+                <Button Classes="studioSubtle" Content="إلغاء" Command="{Binding CancelDiscardRecoveryCommand}"
+                        ToolTip.Tip="الاحتفاظ بلقطة التعافي" AutomationProperties.Name="إلغاء حذف لقطة التعافي" />
+              </StackPanel>
+            </Grid>
+          </Border>
         </StackPanel>
       </controls:StudioCard>
 
       <Grid ColumnDefinitions="*,300" ColumnSpacing="10">
-        <TextBlock Grid.Column="0" Text="{Binding ProjectLibraryCountText}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+        <TextBlock Grid.Column="0" Text="{Binding ProjectLibraryCountText}" AutomationProperties.LiveSetting="Polite"
+                   TextTrimming="CharacterEllipsis" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         <Border Grid.Column="1" Classes="searchWell">
-          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
             <ic:FluentIcon Grid.Column="0"
                       Icon="Search" FontSize="14"
                       Width="14"
@@ -121,10 +179,17 @@
                      Grid.Column="1"
                      Classes="chromeless"
                      Padding="2,5"
-                     Text="{Binding ProjectLibrarySearchQuery}"
+                     Text="{Binding ProjectLibrarySearchQuery, Mode=TwoWay}"
                      Watermark="بحث…"
-                     ToolTip.Tip="تصفية قائمة المشاريع المحفوظة"
+                     ToolTip.Tip="البحث بالاسم أو المسار (Ctrl+F) — الأسهم للتنقل وEnter للفتح"
+                     AutomationProperties.AcceleratorKey="Ctrl+F"
                      AutomationProperties.Name="بحث في مكتبة المشاريع" />
+            <Button x:Name="ClearProjectSearchButton" Grid.Column="2" Classes="workspaceAction iconOnly statusAction"
+                    Width="28" Height="28" MinWidth="28" MinHeight="28" VerticalAlignment="Center"
+                    IsVisible="{Binding ProjectLibrarySearchQuery, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Click="OnClearProjectSearch" ToolTip.Tip="مسح البحث (Esc)" AutomationProperties.Name="مسح بحث المشاريع">
+              <ic:FluentIcon Icon="Dismiss" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+            </Button>
           </Grid>
         </Border>
       </Grid>
@@ -134,28 +199,10 @@
                  ItemsSource="{Binding FilteredProjectEntries}"
                  SelectedItem="{Binding SelectedProject}"
                  DoubleTapped="OnProjectListDoubleTapped"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ItemTemplate="{StaticResource LaunchProjectRow}"
                  MinHeight="110"
-                 MaxHeight="220">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="persist:ProjectLibraryEntry">
-              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="2">
-                <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Row="0" Grid.Column="1"
-                           Text="{Binding SavedAtUtc, StringFormat='حُفظ: {0:yyyy-MM-dd HH:mm}'}"
-                           FlowDirection="LeftToRight"
-                           FontSize="11"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
-                           Text="{Binding Path}" ToolTip.Tip="{Binding Path}"
-                           FlowDirection="LeftToRight"
-                           HorizontalAlignment="Right"
-                           TextTrimming="CharacterEllipsis"
-                           FontSize="11"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+                 MaxHeight="220" />
         <StackPanel IsVisible="{Binding HasNoFilteredProjects}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
@@ -175,26 +222,13 @@
                       VerticalAlignment="Center"
                       IsHitTestVisible="False" />
           </Border>
-          <TextBlock Text="لا توجد مشاريع"
+          <TextBlock Text="{Binding ProjectLibraryEmptyText}"
                      FontSize="12"
                      TextWrapping="Wrap"
                      TextAlignment="Center"
                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
         </StackPanel>
       </Grid>
-
-      <controls:StudioCard IsVisible="{Binding IsRecoveryDiscardConfirmationOpen}" AccentKind="Destructive">
-        <StackPanel Spacing="8">
-          <TextBlock Text="{Binding RecoveryDiscardTitle}" FontWeight="SemiBold" />
-          <TextBlock Text="حذف نسخة التعافي فقط" TextWrapping="Wrap" />
-          <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding IsProjectEditable}">
-            <Button Classes="studioDestructive" Content="حذف نهائي" Command="{Binding ConfirmDiscardRecoveryCommand}"
-                    ToolTip.Tip="تأكيد حذف لقطة التعافي المختارة" AutomationProperties.Name="تأكيد حذف لقطة التعافي نهائياً" />
-            <Button Classes="studioSubtle" Content="إلغاء" Command="{Binding CancelDiscardRecoveryCommand}"
-                    ToolTip.Tip="الاحتفاظ بلقطة التعافي" AutomationProperties.Name="إلغاء حذف لقطة التعافي" />
-          </StackPanel>
-        </StackPanel>
-      </controls:StudioCard>
     </StackPanel>
 
     <controls:StudioDialogShell.FooterContent>

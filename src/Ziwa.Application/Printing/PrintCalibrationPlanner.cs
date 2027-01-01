@@ -80,11 +80,23 @@ public static class PrintCalibrationPlanner
         double baseLeftMm;
         double baseTopMm;
 
+        bool cannotFit = false;
         if (ticket.ScaleMode == PrintScaleMode.FitToPrintableArea)
         {
+            // The closer edge limits both halves of the page around the calibrated centre.
+            double availableWidthMm = printableWidthMm - 2.0 * Math.Abs(offsetXMm);
+            double availableHeightMm = printableHeightMm - 2.0 * Math.Abs(offsetYMm);
+            cannotFit = availableWidthMm <= 0.0 || availableHeightMm <= 0.0;
+            if (cannotFit)
+            {
+                // Preserve a valid preview and warn if the centre itself is outside the sheet.
+                availableWidthMm = printableWidthMm;
+                availableHeightMm = printableHeightMm;
+            }
+
             scaleFactor = Math.Min(
-                printableWidthMm / natural.TotalWidthMm,
-                printableHeightMm / natural.TotalHeightMm);
+                availableWidthMm / natural.TotalWidthMm,
+                availableHeightMm / natural.TotalHeightMm);
             contentWidthMm = natural.TotalWidthMm * scaleFactor;
             contentHeightMm = natural.TotalHeightMm * scaleFactor;
             baseLeftMm = printableLeftMm + ((printableWidthMm - contentWidthMm) * 0.5);
@@ -110,11 +122,11 @@ public static class PrintCalibrationPlanner
         int destDcWidthPx = DomainMath.MmToPixelsRounded(contentWidthMm, capabilities.DpiX);
         int destDcHeightPx = DomainMath.MmToPixelsRounded(contentHeightMm, capabilities.DpiY);
 
-        bool clips = !ticket.Borderless &&
+        bool clips = cannotFit || (!ticket.Borderless &&
             (leftMm < printableLeftMm - 0.05 ||
              topMm < printableTopMm - 0.05 ||
              (leftMm + contentWidthMm) > (printableLeftMm + printableWidthMm + 0.05) ||
-             (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05));
+             (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05)));
 
         return new PhysicalPrintCalibrationPlan(
             SheetWidthMm: capabilities.PhysicalWidthMm,
@@ -248,7 +260,8 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
                 ticket.IncludeBleed,
                 ticket.IncludeCropMarks,
                 ticket.IncludeRegistrationMarks,
-                ticket.IncludeCutContour);
+                ticket.IncludeCutContour,
+                cutContourOffsetMm: document.PrintSettings.CutContourOffsetMm);
         }
 
         cancellationToken.ThrowIfCancellationRequested();

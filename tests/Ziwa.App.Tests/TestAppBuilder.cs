@@ -9,6 +9,7 @@ public static class TestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp()
     {
+        Bootstrapper.UseInMemoryPreferencesWhenDefaultStorage = true;
         return AppBuilder.Configure<App>()
             .UseSkia()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions

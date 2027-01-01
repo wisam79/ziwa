@@ -39,14 +39,16 @@
       <controls:StudioCard x:Name="AuthenticatedAccountCard"
                            IsVisible="{Binding IsUserAuthenticated}">
         <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel Grid.Column="0" Spacing="2">
               <TextBlock x:Name="AccountDisplayNameText"
                          Text="{Binding AccountDisplayName}"
+                         TextWrapping="Wrap"
                          FontSize="14"
                          FontWeight="Bold"
                          Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
               <TextBlock Text="{Binding AccountEmailDisplay}"
+                         TextWrapping="Wrap"
                          FlowDirection="LeftToRight"
                          HorizontalAlignment="Right"
                          FontSize="12"
@@ -64,22 +66,25 @@
             </Border>
           </Grid>
 
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Grid.Column="0"
-                       Text="{Binding AccountStatusDisplayText}"
+          <WrapPanel ItemSpacing="16" LineSpacing="4">
+            <TextBlock Text="{Binding AccountStatusDisplayText}"
+                       TextWrapping="Wrap"
                        FontSize="12"
                        Foreground="{DynamicResource ZiwaSuccessBrush}" />
-            <TextBlock Grid.Column="1"
-                       Text="{Binding AccountExpiryDisplayText}"
+            <TextBlock Text="{Binding AccountExpiryDisplayText}"
+                       TextWrapping="Wrap"
                        FontSize="12"
                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          </Grid>
+          </WrapPanel>
 
           <TextBlock x:Name="AccountQuotaSummaryTextBlock"
                      Text="{Binding CloudQuotaBadgeText}"
+                     TextWrapping="Wrap"
                      FontSize="12"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource ZiwaInfoBrush}" />
+
+          <Border Height="1" Background="{DynamicResource ZiwaHairlineBorderBrush}" />
 
           <!-- تفعيل مفتاح ترخيص -->
           <StackPanel Spacing="6">
@@ -87,14 +92,17 @@
                        FontSize="12"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
-            <Grid ColumnDefinitions="*,8,Auto">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
               <TextBox x:Name="LicenseKeyTextBox"
                        Grid.Column="0"
                        FlowDirection="LeftToRight"
+                       AutomationProperties.Name="مفتاح الترخيص"
+                       ToolTip.Tip="أدخل مفتاح الترخيص"
                        Watermark="ZIWA-XXXX-XXXX-XXXX"
                        Text="{Binding LicenseKeyInput}" />
               <Button x:Name="ActivateLicenseButton"
-                      Grid.Column="2"
+                      Grid.Column="1"
+                      VerticalAlignment="Stretch"
                       Classes="studioPrimary"
                       Command="{Binding ActivateLicenseKeyCommand}"
                       IsEnabled="{Binding IsAccountIdle}"
@@ -104,7 +112,7 @@
             </Grid>
           </StackPanel>
 
-          <StackPanel Orientation="Horizontal" Spacing="8">
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button x:Name="RefreshAccountStatusButton"
                     Classes="studioSubtle"
                     Command="{Binding RefreshAccountStatusCommand}"
@@ -119,14 +127,14 @@
                     ToolTip.Tip="تسجيل الخروج"
                     AutomationProperties.Name="تسجيل الخروج"
                     Content="خروج" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
       </controls:StudioCard>
 
       <!-- بوابة المصادقة عند عدم تسجيل الدخول -->
       <controls:StudioCard x:Name="AnonymousAuthCard" IsVisible="{Binding IsUserAnonymous}">
         <StackPanel Spacing="10">
-          <UniformGrid Columns="4" ColumnSpacing="4">
+          <UniformGrid Columns="4" ColumnSpacing="6" Margin="0,0,0,2">
             <Button x:Name="SelectLoginFlowButton"
                     Classes="studioSegment"
                     Classes.active="{Binding IsLoginFlowMode}"
@@ -167,18 +175,32 @@
 
           <StackPanel Spacing="6" IsVisible="{Binding IsRegisterFlowMode}">
             <TextBlock Text="الاسم الكامل" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="AccountNameTextBox" Text="{Binding AccountNameInput}" Watermark="اسم الاستوديو أو المصمم" />
+            <TextBox x:Name="AccountNameTextBox"
+                     AutomationProperties.Name="الاسم الكامل"
+                     ToolTip.Tip="الاسم الكامل"
+                     Text="{Binding AccountNameInput}"
+                     Watermark="اسم الاستوديو أو المصمم" />
           </StackPanel>
 
           <StackPanel Spacing="6">
             <TextBlock Text="البريد الإلكتروني" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="AccountEmailTextBox" FlowDirection="LeftToRight" Text="{Binding AccountEmailInput}" Watermark="studio@example.com" />
+            <TextBox x:Name="AccountEmailTextBox"
+                     AutomationProperties.Name="البريد الإلكتروني"
+                     ToolTip.Tip="البريد الإلكتروني"
+                     FlowDirection="LeftToRight"
+                     Text="{Binding AccountEmailInput}"
+                     Watermark="studio@example.com" />
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding IsLoginFlowMode}">
             <TextBlock Text="كلمة المرور" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="LoginPasswordTextBox" PasswordChar="●" Text="{Binding AccountPasswordInput}" Watermark="كلمة المرور" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox x:Name="LoginPasswordTextBox"
+                     AutomationProperties.Name="كلمة مرور تسجيل الدخول"
+                     ToolTip.Tip="كلمة مرور تسجيل الدخول"
+                     PasswordChar="●"
+                     Text="{Binding AccountPasswordInput}"
+                     Watermark="كلمة المرور" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button x:Name="SubmitLoginButton"
                       Classes="studioPrimary"
                       Command="{Binding SubmitLoginCommand}"
@@ -193,12 +215,17 @@
                       ToolTip.Tip="الدخول عبر Google"
                       AutomationProperties.Name="الدخول عبر Google"
                       Content="Google" />
-            </StackPanel>
+            </WrapPanel>
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding IsRegisterFlowMode}">
             <TextBlock Text="كلمة المرور (8+ أحرف وأرقام)" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="RegisterPasswordTextBox" PasswordChar="●" Text="{Binding AccountPasswordInput}" Watermark="كلمة مرور قوية" />
+            <TextBox x:Name="RegisterPasswordTextBox"
+                     AutomationProperties.Name="كلمة مرور الحساب الجديد"
+                     ToolTip.Tip="كلمة مرور الحساب الجديد"
+                     PasswordChar="●"
+                     Text="{Binding AccountPasswordInput}"
+                     Watermark="كلمة مرور قوية" />
             <Button x:Name="SubmitRegisterButton"
                     Classes="studioPrimary"
                     Command="{Binding SubmitRegisterCommand}"
@@ -210,8 +237,13 @@
 
           <StackPanel Spacing="8" IsVisible="{Binding IsVerifyOtpFlowMode}">
             <TextBlock Text="رمز التحقق (OTP)" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="VerifyOtpTextBox" FlowDirection="LeftToRight" Text="{Binding AccountOtpInput}" Watermark="123456" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBox x:Name="VerifyOtpTextBox"
+                     AutomationProperties.Name="رمز التحقق من البريد الإلكتروني"
+                     ToolTip.Tip="رمز التحقق من البريد الإلكتروني"
+                     FlowDirection="LeftToRight"
+                     Text="{Binding AccountOtpInput}"
+                     Watermark="123456" />
+            <WrapPanel ItemSpacing="8" LineSpacing="8">
               <Button x:Name="SubmitVerifyOtpButton"
                       Classes="studioPrimary"
                       Command="{Binding SubmitVerifyOtpCommand}"
@@ -226,21 +258,35 @@
                       ToolTip.Tip="إعادة إرسال رمز التحقق للبريد"
                       AutomationProperties.Name="إعادة إرسال OTP"
                       Content="إعادة إرسال" />
-            </StackPanel>
+            </WrapPanel>
           </StackPanel>
 
           <StackPanel Spacing="8" IsVisible="{Binding IsRecoverPasswordFlowMode}">
-            <Button x:Name="RequestRecoveryButton"
-                    Classes="studioSubtle"
-                    Command="{Binding RequestPasswordRecoveryCommand}"
-                    IsEnabled="{Binding IsAccountIdle}"
-                    ToolTip.Tip="إرسال رمز الاستعادة"
-                    AutomationProperties.Name="طلب رمز استعادة كلمة المرور"
-                    Content="إرسال الرمز" />
-            <TextBlock Text="رمز الاستعادة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="RecoveryOtpTextBox" FlowDirection="LeftToRight" Text="{Binding AccountOtpInput}" Watermark="رمز الاستعادة" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBlock Text="رمز الاستعادة" FontSize="12" VerticalAlignment="Center"
+                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+              <Button x:Name="RequestRecoveryButton"
+                      Grid.Column="1"
+                      Classes="studioSubtle"
+                      Command="{Binding RequestPasswordRecoveryCommand}"
+                      IsEnabled="{Binding IsAccountIdle}"
+                      ToolTip.Tip="إرسال رمز الاستعادة"
+                      AutomationProperties.Name="طلب رمز استعادة كلمة المرور"
+                      Content="إرسال الرمز" />
+            </Grid>
+            <TextBox x:Name="RecoveryOtpTextBox"
+                     AutomationProperties.Name="رمز استعادة كلمة المرور"
+                     ToolTip.Tip="رمز استعادة كلمة المرور"
+                     FlowDirection="LeftToRight"
+                     Text="{Binding AccountOtpInput}"
+                     Watermark="رمز الاستعادة" />
             <TextBlock Text="كلمة المرور الجديدة" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-            <TextBox x:Name="RecoveryNewPasswordTextBox" PasswordChar="●" Text="{Binding AccountPasswordInput}" Watermark="كلمة المرور الجديدة" />
+            <TextBox x:Name="RecoveryNewPasswordTextBox"
+                     AutomationProperties.Name="كلمة المرور الجديدة"
+                     ToolTip.Tip="كلمة المرور الجديدة"
+                     PasswordChar="●"
+                     Text="{Binding AccountPasswordInput}"
+                     Watermark="كلمة المرور الجديدة" />
             <Button x:Name="SubmitPasswordRecoveryButton"
                     Classes="studioPrimary"
                     Command="{Binding SubmitPasswordRecoveryCommand}"
@@ -254,8 +300,10 @@
 
       <!-- مؤشر الانتظار والإلغاء -->
       <StackPanel x:Name="AccountBusyPanel" Spacing="6" IsVisible="{Binding IsAccountBusy}">
-        <ProgressBar IsIndeterminate="True" Minimum="0" Maximum="100" />
+        <ProgressBar IsIndeterminate="True" Minimum="0" Maximum="100"
+                     AutomationProperties.Name="تقدّم عملية الحساب" />
         <TextBlock Text="{Binding AccountBusyStatusText}"
+                   TextWrapping="Wrap"
                    FontSize="12"
                    Foreground="{DynamicResource ZiwaInfoBrush}" />
         <Button x:Name="CancelAccountOperationButton"

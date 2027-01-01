@@ -21,7 +21,19 @@
       <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
     </Style>
     <Style Selector="TextBlock.unavailableLabel">
+      <Setter Property="Text" Value="غير متاح" />
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <Setter Property="IsVisible" Value="False" />
       <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="Grid.paletteRow.unavailable TextBlock.unavailableLabel">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ListBox.unavailableAttempt ListBoxItem:selected TextBlock.unavailableLabel">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Text" Value="غير متاح الآن" />
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaWarningBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="ListBoxItem:selected Grid.paletteRow.unavailable">
       <Setter Property="Opacity" Value="1" />
@@ -60,7 +72,8 @@
                    Padding="2,7"
                    Text="{Binding CommandSearchQuery}"
                    Watermark="ابحث..."
-                   AutomationProperties.Name="حقل البحث في لوحة الأوامر" />
+                   AutomationProperties.Name="حقل البحث في لوحة الأوامر"
+                   AutomationProperties.HelpText="{Binding #CommandResults.SelectedItem, Converter={x:Static dialogs:CommandPaletteView.Description}}" />
         </Grid>
       </Border>
       <Grid Grid.Row="1">
@@ -78,7 +91,8 @@
               <Setter Property="Focusable" Value="False" />
               <Setter Property="HorizontalContentAlignment" Value="Stretch" />
               <Setter Property="AutomationProperties.Name" Value="{Binding TitleAr}" />
-              <Setter Property="ToolTip.Tip" Value="{Binding TitleAr}" />
+              <Setter Property="AutomationProperties.HelpText" Value="{Binding ., Converter={x:Static dialogs:CommandPaletteView.Description}}" />
+              <Setter Property="ToolTip.Tip" Value="{Binding ., Converter={x:Static dialogs:CommandPaletteView.Description}}" />
             </Style>
           </ListBox.Styles>
           <ListBox.ItemTemplate>
@@ -96,17 +110,12 @@
                            Text="{Binding TitleAr}"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="2" Classes="unavailableLabel" Text="غير متاح"
-                           IsVisible="{Binding ., Converter={x:Static dialogs:CommandPaletteView.IsUnavailable}}"
+                <TextBlock Grid.Column="2" Classes="unavailableLabel"
                            VerticalAlignment="Center" FontSize="11"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                <Border Grid.Column="3"
-                        Classes="shortcutBadge"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Border Grid.Column="3" Classes="keycap" VerticalAlignment="Center"
                         IsVisible="{Binding ShortcutGesture, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                  <TextBlock Text="{Binding ShortcutGesture}"
-                             FontSize="11"
-                             FlowDirection="LeftToRight"
-                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <TextBlock Classes="keycapText" Text="{Binding ShortcutGesture}" />
                 </Border>
               </Grid>
             </DataTemplate>

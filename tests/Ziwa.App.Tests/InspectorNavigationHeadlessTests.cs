@@ -232,8 +232,7 @@ public sealed class InspectorNavigationHeadlessTests
             Assert.Equal(text.Text, vm.InlineTextEditDraft);
             vm.CancelInlineTextEditCommand.Execute(null);
 
-            SelectPropertiesTab(props, "TextParagraphTab");
-            Layout(window);
+            // Paragraph controls live directly inside the unified TextFontTab ("النص").
             var directions = Visible<ComboBox>(props, "TextDirectionComboBox");
             Assert.Equal(TextDirectionMode.AutoRtl, Assert.IsType<TextDirectionOption>(directions.SelectedItem).Mode);
             foreach (var mode in new[] { TextDirectionMode.Rtl, TextDirectionMode.Ltr, TextDirectionMode.AutoRtl })
@@ -277,8 +276,8 @@ public sealed class InspectorNavigationHeadlessTests
             Assert.False(bend.IsEffectivelyVisible);
             SetPath(TextCurveKind.None);
             Assert.True(pill.IsEffectivelyVisible);
-            // Paragraph controls live in their own tab and hide while the text is curved.
-            SelectPropertiesTab(props, "TextParagraphTab");
+            // Paragraph controls live in the unified TextFontTab and hide while the text is curved.
+            SelectPropertiesTab(props, "TextFontTab");
             Layout(window);
             var layout = Visible<StackPanel>(props, "StraightTextLayoutPanel");
             Assert.True(layout.IsEffectivelyVisible);
@@ -316,12 +315,14 @@ public sealed class InspectorNavigationHeadlessTests
 
             var props = Visible<InspectorPropertiesView>(window);
             var tabs = Visible<TabControl>(props, "PropertiesTabs");
+            var slotFillTab = Assert.Single(tabs.Items.OfType<TabItem>(), t => t.Name == "SlotFillTab");
             var slotCellTab = Assert.Single(tabs.Items.OfType<TabItem>(), t => t.Name == "SlotCellTab");
             var textContentCard = props.GetVisualDescendants().OfType<StudioCard>().FirstOrDefault(c => c.Name == "TextContentCard");
 
+            Assert.True(slotFillTab.IsVisible);
+            Assert.True(slotFillTab.IsSelected);
+            Assert.Same(slotFillTab, tabs.SelectedItem);
             Assert.True(slotCellTab.IsVisible);
-            Assert.True(slotCellTab.IsSelected);
-            Assert.Same(slotCellTab, tabs.SelectedItem);
             Assert.False(textContentCard?.IsEffectivelyVisible == true);
         }
         finally
@@ -373,7 +374,7 @@ public sealed class InspectorNavigationHeadlessTests
             var text = vm.ActivePage.Nodes.OfType<TextNode>().First();
             vm.Session.SetSelection([text.Id]);
             Layout(window);
-            Assert.Equal("TextContentTab", Assert.IsType<TabItem>(tabs.SelectedItem).Name);
+            Assert.Equal("TextFontTab", Assert.IsType<TabItem>(tabs.SelectedItem).Name);
         }
         finally
         {

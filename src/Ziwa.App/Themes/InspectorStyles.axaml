@@ -16,8 +16,8 @@
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6"
                     IsVisible="{TemplateBinding Header, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock x:Name="SectionTitle" Text="{TemplateBinding Header}" VerticalAlignment="Center"
-                           FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap"
-                           Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                           FontSize="{StaticResource WorkspaceSmallLabelSize}" FontWeight="SemiBold" TextWrapping="Wrap"
+                           Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
                 <ContentPresenter Grid.Column="1" Content="{TemplateBinding HeaderBadge}" VerticalAlignment="Center" />
               </Grid>
               <TextBlock Text="{TemplateBinding Subtitle}" TextWrapping="Wrap" FontSize="11"
@@ -65,7 +65,7 @@
                              FontSize="12"
                              FontWeight="SemiBold"
                              TextWrapping="Wrap"
-                             Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                             Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
                   <ic:FluentIcon x:Name="PART_Chevron"
                                  Grid.Column="1"
                                  Icon="ChevronDown"
@@ -150,7 +150,7 @@
                                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
               <Border x:Name="PART_SelectedAccentBar"
-                      Width="18"
+                      Width="24"
                       Height="2"
                       Margin="0,0,0,-2"
                       CornerRadius="{StaticResource PillCornerRadius}"
@@ -182,8 +182,7 @@
         <Setter Property="Opacity" Value="1" />
       </Style>
       <Style Selector="^:focus-visible /template/ Border#PART_LayoutRoot">
-        <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
       </Style>
     </ControlTheme>
     <!-- Compact segmented tabs inside the Properties tab: visible tabs change with the selection type. -->
@@ -250,15 +249,14 @@
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
   </Style>
-  <Style Selector="ToggleButton.inspectorDisclosure:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
-  </Style>
   <Style Selector="ToggleButton.inspectorDisclosure:checked /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
   </Style>
-  <Style Selector="ToggleButton.inspectorDisclosure:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
+  <Style Selector="ToggleButton.inspectorDisclosure:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
 
   <!-- بطاقة معاينة قالب الكولاج المصغّر -->
@@ -281,10 +279,6 @@
   <Style Selector="Button.collagePresetTile:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
-  <Style Selector="Button.collagePresetTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-  </Style>
 
   <!-- بطاقة اختيار شكل الخانة المصغّر (22 شكلاً عبر Skia) -->
   <Style Selector="Button.slotShapeTile">
@@ -303,22 +297,18 @@
   <Style Selector="Button.slotShapeTile:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
-  <Style Selector="Button.slotShapeTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
-  </Style>
 
   <!-- نقطة مصفوفة المحاذاة 3×3 لشبكة الكولاج -->
   <Style Selector="Button.alignDotButton">
-    <Setter Property="Width" Value="24" />
-    <Setter Property="Height" Value="24" />
-    <Setter Property="MinWidth" Value="24" />
-    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Width" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="Height" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="MinWidth" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="Background" Value="{DynamicResource ZiwaSurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
     <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
-    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
@@ -328,5 +318,43 @@
   <Style Selector="Button.alignDotButton.active /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
+  </Style>
+  <Style Selector="Button.alignDotButton.active Ellipse">
+    <Setter Property="RenderTransform" Value="scale(1.6)" />
+  </Style>
+  <Style Selector="ToggleButton.inspectorDisclosure:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.collagePresetTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.slotShapeTile:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.alignDotButton:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
+  </Style>
+
+  <Style Selector="Border.layerRow">
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaCardBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaHairlineBorderBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
+    <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
+  </Style>
+  <Style Selector="Border.layerRow:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlBorderBrush}" />
+  </Style>
+  <Style Selector="Border.layerRow.active">
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaGlassElevatedBrush}" />
+  </Style>
+  <Style Selector="Border.layerCurrentMarker">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
+    <Setter Property="Margin" Value="-4,0,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Border.layerRow.active Border.layerCurrentMarker">
+    <Setter Property="Opacity" Value="1" />
   </Style>
 </Styles>

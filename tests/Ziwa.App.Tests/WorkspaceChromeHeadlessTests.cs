@@ -134,6 +134,153 @@ public sealed class WorkspaceChromeHeadlessTests
     }
 
     [AvaloniaFact]
+    public void HistoryAndSave_ExposeStateAndDisabledActions()
+    {
+        using ServiceProvider services = BuildServices();
+        MainWindowViewModel vm = services.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
+        try
+        {
+            window.Show();
+            Layout(window);
+            var toolbar = Find<CommandBarView>(window, "CommandBarRegion");
+            var status = Find<WorkspaceStatusBarView>(window, "StatusBarRegion");
+            var undo = Find<Button>(toolbar, "UndoButton");
+            var redo = Find<Button>(toolbar, "RedoButton");
+            var quickSave = Find<Button>(toolbar, "QuickSaveButton");
+            var statusSave = Find<Button>(status, "StatusSaveStateButton");
+            var pill = Assert.IsType<Border>(statusSave.Content);
+            var state = Assert.IsType<TextBlock>(pill.Child);
+            Assert.Equal("جديد", state.Text);
+            Assert.True(window.TryFindResource("ZiwaSecondaryTextBrush", window.ActualThemeVariant, out object? neutral));
+            Assert.Equal(Assert.IsAssignableFrom<ISolidColorBrush>(neutral).Color, Assert.IsAssignableFrom<ISolidColorBrush>(state.Foreground).Color);
+            foreach (Button save in new[] { quickSave, statusSave })
+            {
+                Assert.Same(vm.SaveProjectCommand, save.Command);
+                Assert.Equal(vm.ProjectSaveToolTipText, ToolTip.GetTip(save));
+                Assert.Equal(vm.ProjectSaveToolTipText, AutomationProperties.GetHelpText(save));
+            }
+
+            AssertAccessibleTarget(quickSave, toolbar);
+            AssertAccessibleTarget(statusSave, status);
+            foreach (Button button in new[] { undo, redo })
+            {
+                AssertAccessibleTarget(button, toolbar);
+                Assert.False(button.IsEffectivelyEnabled);
+                Assert.True(ToolTip.GetShowOnDisabled(button));
+                Assert.Equal(ToolTip.GetTip(button), AutomationProperties.GetName(button));
+                Assert.False(button.Focus());
+            }
+
+            vm.AddLineShapeCommand.Execute(null);
+            Layout(window);
+            Assert.Contains("unsaved", pill.Classes);
+            Assert.Contains("غير محفوظ", AutomationProperties.GetName(statusSave));
+            Assert.True(undo.IsEffectivelyEnabled);
+            Assert.Contains("إدراج خط فاصل", AutomationProperties.GetName(undo));
+            Assert.Equal(vm.UndoToolTipText, AutomationProperties.GetName(undo));
+            Click(window, undo);
+            Assert.False(undo.IsEffectivelyEnabled);
+            Assert.True(redo.IsEffectivelyEnabled);
+            Assert.Contains("إدراج خط فاصل", AutomationProperties.GetName(redo));
+            Assert.Equal(vm.RedoToolTipText, AutomationProperties.GetName(redo));
+            Assert.Equal("جديد", state.Text);
+            Click(window, redo);
+            Assert.False(redo.IsEffectivelyEnabled);
+            Assert.True(undo.IsEffectivelyEnabled);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(960, 640, true)]
+    [InlineData(960, 640, false)]
+    [InlineData(1360, 860, true)]
+    [InlineData(1360, 860, false)]
+    public async Task StatusBar_ProtectsLongMessagesAndCancelTargets(int width, int height, bool dark)
+    {
+        using ServiceProvider services = BuildServices(new PendingSaveDialogs());
+        MainWindowViewModel vm = services.GetRequiredService<MainWindowViewModel>();
+        var app = global::Avalonia.Application.Current!;
+        ThemeVariant? previousTheme = app.RequestedThemeVariant;
+        var window = new MainWindow { DataContext = vm, Width = width, Height = height };
+        try
+        {
+            vm.IsDarkTheme = dark;
+            window.Show();
+            vm.AddRectangleShapeCommand.Execute(null);
+            Layout(window);
+            Assert.Equal(dark ? ThemeVariant.Dark : ThemeVariant.Light, window.ActualThemeVariant);
+            var status = Find<WorkspaceStatusBarView>(window, "StatusBarRegion");
+            var toolbar = Find<CommandBarView>(window, "CommandBarRegion");
+            var message = Find<TextBlock>(status, "StatusMessageLabel");
+            var coords = Find<TextBlock>(status, "StatusPointerCoordsLabel");
+            var projectCancel = Find<Button>(status, "CancelProjectStatusBarButton");
+            var aiCancel = Find<Button>(status, "CancelAiStatusBarButton");
+            Assert.False(projectCancel.IsEffectivelyVisible);
+            Assert.False(aiCancel.IsEffectivelyVisible);
+            Assert.Equal(FlowDirection.RightToLeft, status.FlowDirection);
+            Assert.Equal(FlowDirection.LeftToRight, coords.FlowDirection);
+            Assert.True(Find<TextBlock>(status, "StatusSelectionMetricsLabel").IsEffectivelyVisible);
+
+            Task<bool> saving = vm.Projects.SaveAsync();
+            // Exercise both cancel slots together without starting an AI job.
+            aiCancel.IsVisible = true;
+            vm.StatusMessage = string.Concat(Enumerable.Repeat("جارٍ حفظ المشروع وجميع الصور المرفقة في مجلد الطباعة المحدد… ", 8));
+            Layout(window);
+            Assert.False(Find<Button>(toolbar, "QuickSaveButton").IsEffectivelyEnabled);
+            Assert.False(Find<Button>(status, "StatusSaveStateButton").IsEffectivelyEnabled);
+            Assert.Equal(width == 1360, coords.IsEffectivelyVisible);
+            Assert.Equal(vm.StatusMessage, ToolTip.GetTip(message));
+            Assert.Equal(vm.StatusMessage, AutomationProperties.GetName(message));
+            Assert.Equal(TextTrimming.CharacterEllipsis, message.TextTrimming);
+            Rect mode = BoundsIn(Find<Button>(status, "StatusModeButton"), status);
+            vm.CanvasPointerXMm = 1;
+            vm.CanvasPointerYMm = 2;
+            Layout(window);
+            Assert.True(coords.IsEffectivelyVisible);
+            Rect textBounds = BoundsIn(message, status);
+            Assert.True(textBounds.Width >= 200, $"Status message width: {textBounds.Width}");
+            vm.CanvasPointerXMm = -1234.5;
+            vm.CanvasPointerYMm = 9876.5;
+            Layout(window);
+            Assert.Equal(textBounds, BoundsIn(message, status));
+            Assert.Equal(mode, BoundsIn(Find<Button>(status, "StatusModeButton"), status));
+            AssertInside(message, status);
+            Assert.False(textBounds.Intersects(BoundsIn(coords, status)));
+            Assert.True(projectCancel.IsEffectivelyVisible && aiCancel.IsEffectivelyVisible);
+            Assert.NotEqual(AutomationProperties.GetName(projectCancel), AutomationProperties.GetName(aiCancel));
+            var occupied = new List<Rect> { textBounds, BoundsIn(coords, status) };
+            foreach (Button button in status.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+            {
+                Rect bounds = AssertAccessibleTarget(button, status);
+                Assert.DoesNotContain(occupied, other => other.Intersects(bounds));
+                occupied.Add(bounds);
+            }
+
+            Assert.True(aiCancel.Focus());
+            vm.CanvasPointerYMm = null;
+            Layout(window);
+            Assert.Equal(width == 1360, coords.IsEffectivelyVisible);
+            Assert.Equal(mode, BoundsIn(Find<Button>(status, "StatusModeButton"), status));
+            Click(window, projectCancel);
+            Assert.False(await saving.WaitAsync(TimeSpan.FromSeconds(5)));
+            Layout(window);
+            Assert.False(projectCancel.IsEffectivelyVisible);
+            Assert.True(Find<Button>(status, "StatusSaveStateButton").IsEffectivelyEnabled);
+        }
+        finally
+        {
+            vm.Projects.CancelOperation();
+            window.Close();
+            app.RequestedThemeVariant = previousTheme;
+        }
+    }
+
+    [AvaloniaFact]
     public void Chrome_UsesRoutedClicksAndKeyboardForExistingCommands()
     {
         using ServiceProvider services = BuildServices();
@@ -228,11 +375,37 @@ public sealed class WorkspaceChromeHeadlessTests
         }
     }
 
-    private static ServiceProvider BuildServices() => Bootstrapper.BuildServiceProvider(
-        storageOptions: new ProjectStorageOptions(Path.Combine(Path.GetTempPath(), "ziwa-ui-" + Guid.NewGuid().ToString("N"))));
+    private sealed class PendingSaveDialogs : IProjectDialogs
+    {
+        public async Task<string?> PickSaveProjectAsync(string title, string? currentPath, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return null;
+        }
+
+        public Task<string?> PickOpenProjectAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string?> PickOpenBackupAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string?> PickSaveBackupAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<UnsavedChangesChoice> ConfirmUnsavedChangesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private static ServiceProvider BuildServices(IProjectDialogs? dialogs = null) => Bootstrapper.BuildServiceProvider(
+        storageOptions: new ProjectStorageOptions(Path.Combine(Path.GetTempPath(), "ziwa-ui-" + Guid.NewGuid().ToString("N"))),
+        dialogs: dialogs);
 
     private static T Find<T>(Control owner, string name) where T : Control =>
         Assert.IsType<T>(owner.FindControl<T>(name));
+
+    private static Rect AssertAccessibleTarget(Button button, Control owner)
+    {
+        AssertInside(button, owner);
+        Rect bounds = BoundsIn(button, owner);
+        Assert.True(bounds.Width >= 28 && bounds.Height >= 28, $"{button.Name}: {bounds}");
+        Assert.InRange(bounds.Top, 0, owner.Bounds.Height - bounds.Height);
+        Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(button)));
+        Assert.NotNull(ToolTip.GetTip(button));
+        return bounds;
+    }
 
     private static void AssertInside(Control control, Control owner)
     {

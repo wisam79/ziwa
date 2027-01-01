@@ -55,6 +55,9 @@ public sealed partial class ProjectWorkspace : IDisposable
 
     public event Action? Changed;
 
+    // Explicit saves and leave checks only; recovery snapshots must not end an edit.
+    public event Action? CommitPendingEditsRequested;
+
     public string? CurrentPath { get; private set; }
     public bool IsDirty { get; private set; }
     public bool IsBusy => _operation is not null;
@@ -111,7 +114,10 @@ public sealed partial class ProjectWorkspace : IDisposable
         return true;
     }, ct);
 
-    public Task<bool> ReplaceAsync(ZiwaDocument document, CancellationToken ct = default) => RunAsync(async token =>
+    public Task<bool> ReplaceAsync(ZiwaDocument document, CancellationToken ct = default) =>
+        ReplaceAsync(_ => document, ct);
+
+    public Task<bool> ReplaceAsync(Func<ZiwaDocument, ZiwaDocument> createDocument, CancellationToken ct = default) => RunAsync(async token =>
     {
         if (!await CanLeaveCoreAsync(token))
         {
@@ -120,6 +126,7 @@ public sealed partial class ProjectWorkspace : IDisposable
 
         long generation = _session.Generation;
         long revision = _session.Revision;
+        ZiwaDocument document = createDocument(_session.CommittedDocument);
         await _crashGuard.ClearCurrentAsync(token);
         token.ThrowIfCancellationRequested();
         if (generation != _session.Generation || revision != _session.Revision)
@@ -223,9 +230,15 @@ public sealed partial class ProjectWorkspace : IDisposable
 
     public void CancelOperation() => _operation?.Cancel();
 
-    private async Task<bool> SaveCoreAsync(bool saveAs, CancellationToken token)
+    private void CommitPendingEdits()
     {
         _session.CommitInteraction();
+        CommitPendingEditsRequested?.Invoke();
+    }
+
+    private async Task<bool> SaveCoreAsync(bool saveAs, CancellationToken token)
+    {
+        CommitPendingEdits();
         string? path = !saveAs ? CurrentPath : null;
         path ??= await _dialogs.PickSaveProjectAsync(_session.CommittedDocument.Title, CurrentPath, token);
         if (path is null)
@@ -277,7 +290,7 @@ public sealed partial class ProjectWorkspace : IDisposable
 
     private async Task<bool> CanLeaveCoreAsync(CancellationToken token)
     {
-        _session.CommitInteraction();
+        CommitPendingEdits();
         if (!IsDirty)
         {
             return true;

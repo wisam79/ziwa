@@ -38,6 +38,14 @@
   <Thickness x:Key="InspectorPadding">14</Thickness>
   <Thickness x:Key="CardPadding">12</Thickness>
   <Thickness x:Key="ControlPadding">10,5</Thickness>
+  <x:Double x:Key="DialogTitleSize">17</x:Double>
+  <Thickness x:Key="DialogOuterMargin">24</Thickness>
+  <Thickness x:Key="DialogHeaderPadding">20,12</Thickness>
+  <Thickness x:Key="DialogBodyPadding">20,16</Thickness>
+  <Thickness x:Key="DialogFooterPadding">20,12</Thickness>
+  <Thickness x:Key="ShortDialogOuterMargin">12</Thickness>
+  <Thickness x:Key="ShortDialogBarPadding">16,8</Thickness>
+  <Thickness x:Key="ShortDialogBodyPadding">16,10</Thickness>
 
   <!-- Apple HIG Depth & Sheet Shadows -->
   <BoxShadows x:Key="ZiwaCardShadow">0 1 4 0 #14000000</BoxShadows>
@@ -175,15 +183,10 @@
         <GradientStop Color="#FFFFFF" Offset="0" />
         <GradientStop Color="#FDFAF6" Offset="1" />
       </LinearGradientBrush>
-      <LinearGradientBrush x:Key="ZiwaGlassDialogBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#FFFFFF" Offset="0" />
-        <GradientStop Color="#FAF6F1" Offset="1" />
-      </LinearGradientBrush>
-      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#F1EAE0" />
-      <LinearGradientBrush x:Key="ZiwaGlassHeaderTintBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#FAF4EC" Offset="0" />
-        <GradientStop Color="#F5EDE3" Offset="1" />
-      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ZiwaGlassDialogBrush" Color="{StaticResource ZiwaSurfaceColor}" />
+      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#F4EFE9" />
+      <SolidColorBrush x:Key="ZiwaGlassHeaderTintBrush" Color="{StaticResource ZiwaElevatedCardColor}" />
+      <BoxShadows x:Key="ZiwaKeyboardFocusRing">0 0 0 2 #B84200</BoxShadows>
       <LinearGradientBrush x:Key="ZiwaGlassBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
         <GradientStop Color="#18262422" Offset="0" />
         <GradientStop Color="#24262422" Offset="1" />
@@ -202,7 +205,7 @@
       </LinearGradientBrush>
       <BoxShadows x:Key="ZiwaIslandShadow">0 2 8 0 #121A1612, 0 0 2 0 #0A1A1612</BoxShadows>
       <BoxShadows x:Key="ZiwaFloatingGlassShadow">0 8 20 0 #1F1A1612, 0 2 4 0 #121A1612</BoxShadows>
-      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 16 36 0 #281A1612, 0 2 8 0 #141A1612</BoxShadows>
+      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 12 30 0 #241A1612, 0 2 6 0 #121A1612</BoxShadows>
     </ResourceDictionary>
 
     <ResourceDictionary x:Key="Dark">
@@ -333,15 +336,10 @@
         <GradientStop Color="#FA3B3A39" Offset="0" />
         <GradientStop Color="#F5343332" Offset="1" />
       </LinearGradientBrush>
-      <LinearGradientBrush x:Key="ZiwaGlassDialogBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#FC323130" Offset="0" />
-        <GradientStop Color="#FA2C2B2A" Offset="1" />
-      </LinearGradientBrush>
-      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#252423" />
-      <LinearGradientBrush x:Key="ZiwaGlassHeaderTintBrush" StartPoint="0%,0%" EndPoint="0%,100%">
-        <GradientStop Color="#1EFFE6C7" Offset="0" />
-        <GradientStop Color="#06FFFFFF" Offset="1" />
-      </LinearGradientBrush>
+      <SolidColorBrush x:Key="ZiwaGlassDialogBrush" Color="{StaticResource ZiwaSurfaceColor}" />
+      <SolidColorBrush x:Key="ZiwaGlassWellBrush" Color="#282726" />
+      <SolidColorBrush x:Key="ZiwaGlassHeaderTintBrush" Color="{StaticResource ZiwaElevatedCardColor}" />
+      <BoxShadows x:Key="ZiwaKeyboardFocusRing">0 0 0 2 #FFA559</BoxShadows>
       <LinearGradientBrush x:Key="ZiwaGlassBorderBrush" StartPoint="0%,0%" EndPoint="0%,100%">
         <GradientStop Color="#24FFE6C7" Offset="0" />
         <GradientStop Color="#14FFFFFF" Offset="0.16" />
@@ -361,7 +359,7 @@
       </LinearGradientBrush>
       <BoxShadows x:Key="ZiwaIslandShadow">0 4 14 0 #42000000, 0 1 2 0 #26000000</BoxShadows>
       <BoxShadows x:Key="ZiwaFloatingGlassShadow">0 10 26 0 #58000000, 0 2 6 0 #30000000</BoxShadows>
-      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 20 44 0 #6C000000, 0 4 10 0 #36000000</BoxShadows>
+      <BoxShadows x:Key="ZiwaSheetGlassShadow">0 14 32 0 #58000000, 0 3 8 0 #2A000000</BoxShadows>
     </ResourceDictionary>
   </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

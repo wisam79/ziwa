@@ -5,61 +5,106 @@
              x:DataType="vm:MainWindowViewModel"
              FontSize="{StaticResource WorkspaceSmallLabelSize}"
              xmlns:ic="using:FluentIcons.Avalonia">
-  <Border Background="{DynamicResource ZiwaStageBackgroundBrush}"
-          Padding="12,3">
-    <Grid x:Name="StatusBarGrid" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8" MinHeight="24">
+  <UserControl.Styles>
+    <Style Selector="Border.statusPill.newProject > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
+    </Style>
+    <Style Selector="Border.statusPill.unsaved > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource ZiwaWarningBrush}" />
+    </Style>
+    <Style Selector="Border.statusPill:not(.newProject):not(.unsaved)">
+      <Setter Property="Background" Value="{DynamicResource ZiwaSuccessSubtleBrush}" />
+      <Style Selector="^ > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource ZiwaSuccessBrush}" />
+      </Style>
+    </Style>
+    <Style Selector="TextBlock#StatusModeLabel">
+      <Setter Property="MaxWidth" Value="190" />
+    </Style>
+    <ContainerQuery Name="StatusViewport" Query="max-width: 1080">
+      <Style Selector="TextBlock#StatusPointerCoordsLabel.idle">
+        <Setter Property="IsVisible" Value="False" />
+      </Style>
+      <Style Selector="TextBlock#StatusModeLabel">
+        <Setter Property="MaxWidth" Value="96" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
+  <Border Background="{DynamicResource ZiwaStageBackgroundBrush}" Padding="{StaticResource StatusBarPadding}"
+          Container.Name="StatusViewport" Container.Sizing="Width">
+    <Grid x:Name="StatusBarGrid" ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="6">
       <TextBlock x:Name="StatusMessageLabel" Text="{Binding StatusMessage}" ToolTip.Tip="{Binding StatusMessage}"
-                 TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center"
-                 AutomationProperties.LiveSetting="Polite" />
-      <TextBlock x:Name="StatusSelectionMetricsLabel" Grid.Column="1"
+                 TextTrimming="CharacterEllipsis" MaxLines="1" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center"
+                 AutomationProperties.Name="{Binding StatusMessage}" AutomationProperties.LiveSetting="Polite" />
+      <TextBlock x:Name="StatusPointerCoordsLabel" Grid.Column="1" Text="{Binding CanvasPointerCoordsText}"
+                 Classes.idle="{Binding !HasCanvasPointerCoords}" FlowDirection="LeftToRight" FontFeatures="tnum"
+                 Width="152" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
+      <TextBlock x:Name="StatusSelectionMetricsLabel" Grid.Column="2" MaxWidth="160" TextTrimming="CharacterEllipsis"
                  Text="{Binding SelectedElementMetricsText}" IsVisible="{Binding HasSingleNodeMetrics}"
-                 FlowDirection="LeftToRight" FontWeight="Medium"
+                 FlowDirection="LeftToRight" FontWeight="Medium" FontFeatures="tnum"
                  Foreground="{DynamicResource ZiwaInfoBrush}" VerticalAlignment="Center"
-                 ToolTip.Tip="أبعاد العنصر المحدد بالمليمتر" />
-      <Border x:Name="StatusBarModePill" Grid.Column="2" Padding="4,1" VerticalAlignment="Center"
-              ToolTip.Tip="الوضع النشط">
-        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Grid Width="11" Height="11" VerticalAlignment="Center">
-            <ic:FluentIcon Icon="Board" FontSize="11" Width="11" Height="11"
-                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                      IsVisible="{Binding IsCollageMode}" IsHitTestVisible="False" />
-            <ic:FluentIcon Icon="Shapes" FontSize="11" Width="11" Height="11"
-                      Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                      IsVisible="{Binding IsFreeformMode}" IsHitTestVisible="False" />
-          </Grid>
-          <TextBlock Text="{Binding StatusBarModeText}" FontWeight="Medium" Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
-                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="190" />
-        </StackPanel>
+                 ToolTip.Tip="{Binding SelectedElementMetricsText, StringFormat='أبعاد العنصر المحدد: {0}'}" />
+      <Border x:Name="StatusBarModePill" Grid.Column="3" Padding="0" VerticalAlignment="Center">
+        <Button x:Name="StatusModeButton"
+                Classes="workspaceAction statusAction"
+                Padding="6,1"
+                Command="{Binding OpenPageSettingsInInspectorCommand}"
+                ToolTip.Tip="{Binding StatusBarModeText, StringFormat='فتح إعدادات الصفحة — {0}'}"
+                AutomationProperties.Name="فتح إعدادات الوضع النشط" AutomationProperties.HelpText="{Binding StatusBarModeText}">
+          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Grid Width="11" Height="11" VerticalAlignment="Center">
+              <ic:FluentIcon Icon="Board" FontSize="11" Width="11" Height="11"
+                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                        IsVisible="{Binding IsCollageMode}" IsHitTestVisible="False" />
+              <ic:FluentIcon Icon="Shapes" FontSize="11" Width="11" Height="11"
+                        Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                        IsVisible="{Binding IsFreeformMode}" IsHitTestVisible="False" />
+            </Grid>
+            <TextBlock x:Name="StatusModeLabel" Text="{Binding StatusBarModeText}" FontWeight="Medium" Foreground="{DynamicResource ZiwaSecondaryTextBrush}"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </Button>
       </Border>
-      <TextBlock x:Name="StatusPointerCoordsLabel" Grid.Column="3" Text="{Binding CanvasPointerCoordsText}" FlowDirection="LeftToRight"
-                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
       <Border Grid.Column="4" Classes="workspaceDivider" Height="12" VerticalAlignment="Center" />
-      <TextBlock Grid.Column="5" Text="{Binding PageSizeMmText}" FlowDirection="LeftToRight"
-                 Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
-      <Border Grid.Column="6"
-              Classes="statusPill"
-              Classes.unsaved="{Binding HasUnsavedChanges}"
-              Classes.saved="{Binding !HasUnsavedChanges}"
-              Padding="8,1"
-              VerticalAlignment="Center"
-              ToolTip.Tip="{Binding PlatformStatusText}">
-        <Grid>
-          <TextBlock Text="{Binding ProjectSaveStateText}"
-                     IsVisible="{Binding HasUnsavedChanges}"
-                     Foreground="{DynamicResource ZiwaWarningBrush}"
-                     FontWeight="Medium"
-                     VerticalAlignment="Center" />
-          <TextBlock Text="{Binding ProjectSaveStateText}"
-                     IsVisible="{Binding !HasUnsavedChanges}"
-                     Foreground="{DynamicResource ZiwaSuccessBrush}"
-                     FontWeight="Medium"
-                     VerticalAlignment="Center" />
-        </Grid>
-      </Border>
-      <Button x:Name="CancelProjectStatusBarButton" Grid.Column="7" Classes="workspaceAction statusAction" IsVisible="{Binding IsProjectBusy}" Command="{Binding CancelProjectOperationCommand}"
-              Content="إلغاء" ToolTip.Tip="إلغاء العملية" AutomationProperties.Name="إلغاء عملية المشروع" />
-      <Button x:Name="CancelAiStatusBarButton" Grid.Column="8" Classes="workspaceAction statusAction" IsVisible="{Binding IsAnyAiBusy}" Command="{Binding CancelActiveAiOperationCommand}"
-              Content="إلغاء" ToolTip.Tip="إلغاء الذكاء الاصطناعي" AutomationProperties.Name="إلغاء عملية الذكاء الاصطناعي" />
+      <Button x:Name="StatusPageSizeButton"
+              Grid.Column="5"
+              Classes="workspaceAction statusAction"
+              Padding="6,1"
+              Command="{Binding OpenPageSettingsInInspectorCommand}"
+              ToolTip.Tip="{Binding PageSizeMmText, StringFormat='فتح إعدادات الورقة — {0}'}"
+              AutomationProperties.Name="فتح إعدادات الورقة" AutomationProperties.HelpText="{Binding PageSizeMmText}">
+        <TextBlock Text="{Binding PageSizeMmText}" FlowDirection="LeftToRight" FontFeatures="tnum"
+                   MaxWidth="128" TextTrimming="CharacterEllipsis"
+                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" VerticalAlignment="Center" />
+      </Button>
+      <Button x:Name="StatusSaveStateButton" Grid.Column="6" Classes="workspaceAction statusAction"
+              Padding="0" HorizontalContentAlignment="Center" MinWidth="88"
+              Command="{Binding SaveProjectCommand}" IsEnabled="{Binding IsProjectEditable}"
+              ToolTip.Tip="{Binding ProjectSaveToolTipText}" ToolTip.ShowOnDisabled="True"
+              AutomationProperties.Name="{Binding ProjectSaveStateText, StringFormat='حفظ المشروع: {0}'}"
+              AutomationProperties.HelpText="{Binding ProjectSaveToolTipText}">
+        <Border Classes="statusPill" Classes.newProject="{Binding IsNewProject}" Classes.unsaved="{Binding HasUnsavedChanges}"
+                Padding="8,1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ProjectSaveStateText}" FontWeight="Medium" VerticalAlignment="Center" />
+        </Border>
+      </Button>
+      <Button x:Name="CancelProjectStatusBarButton" Grid.Column="7" Classes="workspaceAction statusAction"
+              IsVisible="{Binding IsProjectBusy}" Command="{Binding CancelProjectOperationCommand}"
+              ToolTip.Tip="إلغاء عملية المشروع" AutomationProperties.Name="إلغاء عملية المشروع">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="FolderOpen" />
+          <TextBlock Text="إلغاء" />
+        </StackPanel>
+      </Button>
+      <Button x:Name="CancelAiStatusBarButton" Grid.Column="8" Classes="workspaceAction statusAction"
+              IsVisible="{Binding IsAnyAiBusy}" Command="{Binding CancelActiveAiOperationCommand}"
+              ToolTip.Tip="إلغاء عملية الذكاء الاصطناعي" AutomationProperties.Name="إلغاء عملية الذكاء الاصطناعي">
+        <StackPanel Classes="workspaceActionLabel">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
+          <TextBlock Text="إلغاء" />
+        </StackPanel>
+      </Button>
     </Grid>
   </Border>
 </UserControl>

@@ -10,6 +10,69 @@
     <controls:StudioCard x:Name="CollageSlotQuickActionsCard"
                          IsVisible="{Binding IsCollageSlotSelected}">
       <StackPanel Spacing="8">
+        <Border Classes="toolGroup" HorizontalAlignment="Stretch" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+          <UniformGrid Columns="4">
+            <Button x:Name="SlotQuickAutoFrameFaceButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
+                    Command="{Binding AutoFrameFaceCommand}" IsEnabled="{Binding IsAllAiIdle}"
+                    ToolTip.Tip="تأطير الوجه للهوية (Ctrl+Shift+F)" AutomationProperties.Name="تأطير الوجه للهوية">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="PersonBoard" />
+            </Button>
+            <Button x:Name="SlotQuickRemoveBgButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
+                    Command="{Binding RemoveBackgroundCommand}" IsEnabled="{Binding IsAllAiIdle}"
+                    ToolTip.Tip="عزل الخلفية محلياً (Ctrl+Shift+B)" AutomationProperties.Name="عزل الخلفية محلياً">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="SquareHint" />
+            </Button>
+            <Button x:Name="SlotQuickAutoEnhanceButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
+                    Command="{Binding AutoEnhancePhotoCommand}"
+                    ToolTip.Tip="تحسين تلقائي" AutomationProperties.Name="تحسين الإضاءة تلقائياً">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Sparkle" />
+            </Button>
+            <Button x:Name="SlotQuickFillSheetButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
+                    Command="{Binding FillAllSlotsWithSelectedSlotCommand}" IsEnabled="{Binding CanFillSheetWithSelectedSlot}"
+                    ToolTip.Tip="تكرار الصورة على كامل الشيت" AutomationProperties.Name="تكرار الصورة على كامل الشيت">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Grid" />
+            </Button>
+          </UniformGrid>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+            <Button x:Name="SlotBgWhitePresetButton" Classes="workspaceAction iconOnly"
+                    Width="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="3"
+                    Command="{Binding SetSlotPresetWhiteBgCommand}"
+                    ToolTip.Tip="خلفية بيضاء للهوية" AutomationProperties.Name="خلفية بيضاء للهوية">
+              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchWhiteBrush}"
+                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
+            </Button>
+            <Button x:Name="SlotBgBluePresetButton" Classes="workspaceAction iconOnly"
+                    Width="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="3"
+                    Command="{Binding SetSlotPresetBlueBgCommand}"
+                    ToolTip.Tip="خلفية زرقاء رسمية" AutomationProperties.Name="خلفية زرقاء رسمية">
+              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchBlueBrush}"
+                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
+            </Button>
+            <Button x:Name="SlotBgSkyPresetButton" Classes="workspaceAction iconOnly"
+                    Width="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="3"
+                    Command="{Binding SetSlotPresetSkyBgCommand}"
+                    ToolTip.Tip="خلفية سماوية ناعمة" AutomationProperties.Name="خلفية سماوية">
+              <Ellipse Width="16" Height="16" Fill="{Binding SlotBgSwatchSkyBrush}"
+                       Stroke="{DynamicResource ZiwaHairlineBorderBrush}" StrokeThickness="1" />
+            </Button>
+            <Button x:Name="SlotBgClearPresetButton" Classes="workspaceAction iconOnly"
+                    Width="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="3"
+                    Command="{Binding SetSlotPresetClearBgCommand}"
+                    ToolTip.Tip="إزالة لون الخلفية" AutomationProperties.Name="إزالة الخلفية">
+              <ic:FluentIcon Width="13" Height="13" Icon="Dismiss" FontSize="13" />
+            </Button>
+          </StackPanel>
+          <Button x:Name="ApplySlotBgAllQuickButton"
+                  Grid.Column="1"
+                  Classes="studioSubtle"
+                  HorizontalAlignment="Right"
+                  Command="{Binding ApplySlotBackgroundToAllCommand}"
+                  ToolTip.Tip="تعميم لون الخلفية على كل الخانات"
+                  AutomationProperties.Name="تعميم لون الخلفية على كل الخانات"
+                  Content="خلفية للكل" />
+        </Grid>
         <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding IsCollageSlotWithImageSelected}">
           <Button x:Name="SlotFitCoverButton"
                   Classes="studioSegment"

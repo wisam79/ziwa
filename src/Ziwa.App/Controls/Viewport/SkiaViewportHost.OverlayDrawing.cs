@@ -149,6 +149,85 @@ public sealed partial class SkiaViewportHost
             {
                 DrawExternalDropTargetOverlay(canvas, scale, drop);
             }
+
+            if (!_distanceGuides.IsDefaultOrEmpty)
+            {
+                DrawDistanceGuides(canvas);
+            }
+        }
+
+        private void DrawDistanceGuides(SKCanvas canvas)
+        {
+            SKColor guideColor = new(255, 96, 0, 235);
+            using var linePaint = new SKPaint
+            {
+                Style = SKPaintStyle.Stroke,
+                Color = guideColor,
+                StrokeWidth = 1.1f,
+                IsAntialias = false,
+            };
+            using var pillPaint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = guideColor,
+                IsAntialias = true,
+            };
+            using var labelPaint = new SKPaint
+            {
+                Style = SKPaintStyle.Fill,
+                Color = SKColors.White,
+                IsAntialias = true,
+            };
+            using var font = new SKFont(SKTypeface.Default, 10f)
+            {
+                Subpixel = true,
+                Edging = SKFontEdging.Antialias,
+            };
+
+            foreach (DistanceGuideSegment seg in _distanceGuides)
+            {
+                (double x1, double y1) = _viewport.PageMmToDip(seg.X1Mm, seg.Y1Mm);
+                (double x2, double y2) = _viewport.PageMmToDip(seg.X2Mm, seg.Y2Mm);
+                float fx1 = (float)x1;
+                float fy1 = (float)y1;
+                float fx2 = (float)x2;
+                float fy2 = (float)y2;
+                float lengthDip = seg.IsVertical ? Math.Abs(fy2 - fy1) : Math.Abs(fx2 - fx1);
+                if (lengthDip < 12f)
+                {
+                    continue;
+                }
+
+                canvas.DrawLine(fx1, fy1, fx2, fy2, linePaint);
+                const float tick = 3.5f;
+                if (seg.IsVertical)
+                {
+                    canvas.DrawLine(fx1 - tick, fy1, fx1 + tick, fy1, linePaint);
+                    canvas.DrawLine(fx2 - tick, fy2, fx2 + tick, fy2, linePaint);
+                }
+                else
+                {
+                    canvas.DrawLine(fx1, fy1 - tick, fx1, fy1 + tick, linePaint);
+                    canvas.DrawLine(fx2, fy2 - tick, fx2, fy2 + tick, linePaint);
+                }
+
+                string text = $"{seg.DistanceMm:0.#} mm";
+                using SKTextBlob? blob = SKTextBlob.Create(text, font);
+                if (blob is null)
+                {
+                    continue;
+                }
+
+                SKRect tb = blob.Bounds;
+                float padX = 5f;
+                float pillW = tb.Width + (padX * 2f);
+                float pillH = 15f;
+                float midX = (fx1 + fx2) * 0.5f;
+                float midY = (fy1 + fy2) * 0.5f;
+                var pillRect = SKRect.Create(midX - (pillW * 0.5f), midY - (pillH * 0.5f), pillW, pillH);
+                canvas.DrawRoundRect(pillRect, 4f, 4f, pillPaint);
+                canvas.DrawText(blob, pillRect.MidX - tb.MidX, pillRect.MidY - tb.MidY, labelPaint);
+            }
         }
 
         private void DrawSelectionOverlay(SKCanvas canvas, SelectionBoundsInfo selInfo, float scale)

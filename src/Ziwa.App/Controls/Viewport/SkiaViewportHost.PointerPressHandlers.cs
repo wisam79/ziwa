@@ -100,12 +100,13 @@ public sealed partial class SkiaViewportHost
         UpdatePointerReadoutMm(null, null);
 
         if (_dragMode == DragMode.None &&
-            (_hoveredNodeId is not null || _hoveredSlotId is not null || _hoveredHandle != TransformHandleKind.None || _hoveredDivider is not null))
+            (_hoveredNodeId is not null || _hoveredSlotId is not null || _hoveredHandle != TransformHandleKind.None || _hoveredDivider is not null || !_activeDistanceGuides.IsDefaultOrEmpty))
         {
             _hoveredNodeId = null;
             _hoveredSlotId = null;
             _hoveredHandle = TransformHandleKind.None;
             _hoveredDivider = null;
+            _activeDistanceGuides = [];
             SetCursorIfChanged(_isSpacePressed ? HandCursor : Cursor.Default);
             InvalidateVisual();
         }

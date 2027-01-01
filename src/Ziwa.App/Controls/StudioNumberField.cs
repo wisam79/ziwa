@@ -1,9 +1,11 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
+using Ziwa.Domain.Math;
 
 namespace Ziwa.App.Controls;
 
@@ -11,6 +13,7 @@ namespace Ziwa.App.Controls;
 /// Compact studio numeric field with inline unit suffix, keyboard/wheel stepping,
 /// and horizontal label-scrubbing—eliminating oversized platform spinner buttons in narrow inspector columns.
 /// </summary>
+[PseudoClasses(":invalid")]
 public sealed class StudioNumberField : TemplatedControl
 {
     public static readonly StyledProperty<string?> LabelProperty =
@@ -42,6 +45,7 @@ public sealed class StudioNumberField : TemplatedControl
 
     private TextBox? _textBox;
     private Control? _scrubHandle;
+    private string _committedText = string.Empty;
     private bool _isSyncingText;
     private bool _isScrubbing;
     private Point _scrubStartPoint;
@@ -101,6 +105,7 @@ public sealed class StudioNumberField : TemplatedControl
 
         if (_textBox is not null)
         {
+            _textBox.TextChanging -= OnTextBoxTextChanging;
             _textBox.LostFocus -= OnTextBoxLostFocus;
             _textBox.KeyDown -= OnTextBoxKeyDown;
             _textBox.PointerWheelChanged -= OnTextBoxPointerWheelChanged;
@@ -117,6 +122,7 @@ public sealed class StudioNumberField : TemplatedControl
         _textBox = e.NameScope.Find<TextBox>("PART_TextBox");
         if (_textBox is not null)
         {
+            _textBox.TextChanging += OnTextBoxTextChanging;
             _textBox.LostFocus += OnTextBoxLostFocus;
             _textBox.KeyDown += OnTextBoxKeyDown;
             _textBox.PointerWheelChanged += OnTextBoxPointerWheelChanged;
@@ -143,8 +149,12 @@ public sealed class StudioNumberField : TemplatedControl
         }
     }
 
+    // Compare against the displayed text; parsing an untouched rounded value on blur loses precision.
+    private bool HasPendingEdit => _textBox is not null && _textBox.Text != _committedText;
+
     private void SyncTextFromValue()
     {
+        PseudoClasses.Set(":invalid", false);
         if (_textBox is null || _isSyncingText)
         {
             return;
@@ -153,11 +163,10 @@ public sealed class StudioNumberField : TemplatedControl
         _isSyncingText = true;
         try
         {
-            double clamped = ClampValue(Value);
-            string formatted = clamped.ToString(FormatString, CultureInfo.InvariantCulture);
-            if (!string.Equals(_textBox.Text, formatted, StringComparison.Ordinal))
+            _committedText = ClampValue(Value).ToString(FormatString, CultureInfo.InvariantCulture);
+            if (HasPendingEdit)
             {
-                _textBox.Text = formatted;
+                _textBox.Text = _committedText;
             }
         }
         finally
@@ -166,17 +175,21 @@ public sealed class StudioNumberField : TemplatedControl
         }
     }
 
-    private void CommitText()
+    private void CommitText(bool keepInvalidDraft)
     {
-        if (_textBox is null)
+        if (!HasPendingEdit)
         {
             return;
         }
 
-        if (double.TryParse(_textBox.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) &&
-            double.IsFinite(parsed))
+        if (NumericExpressionParser.TryEvaluate(_textBox?.Text, out double parsed) && double.IsFinite(parsed))
         {
             SetCurrentValue(ValueProperty, ClampValue(parsed));
+        }
+        else if (keepInvalidDraft)
+        {
+            PseudoClasses.Set(":invalid", true);
+            return;
         }
 
         SyncTextFromValue();
@@ -207,17 +220,27 @@ public sealed class StudioNumberField : TemplatedControl
         return Math.Clamp(raw, min, max);
     }
 
-    private void OnTextBoxLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => CommitText();
+    private void OnTextBoxTextChanging(object? sender, TextChangingEventArgs e)
+    {
+        if (PseudoClasses.Contains(":invalid") &&
+            (!HasPendingEdit || NumericExpressionParser.TryEvaluate(_textBox?.Text, out _)))
+        {
+            PseudoClasses.Set(":invalid", false);
+        }
+    }
+
+    private void OnTextBoxLostFocus(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        CommitText(keepInvalidDraft: false);
 
     private void OnTextBoxKeyDown(object? sender, KeyEventArgs e)
     {
         double multiplier = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 10.0 : 1.0;
         if (e.Key == Key.Enter)
         {
-            CommitText();
+            CommitText(keepInvalidDraft: true);
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape)
+        else if (e.Key == Key.Escape && HasPendingEdit)
         {
             SyncTextFromValue();
             e.Handled = true;

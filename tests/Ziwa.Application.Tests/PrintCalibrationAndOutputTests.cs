@@ -149,12 +149,44 @@ public sealed class PrintCalibrationAndOutputTests
         Assert.True(fitPlan.ContentPhysicalLeftMm + fitPlan.ContentWidthMm <= fitPlan.PrintableLeftMm + fitPlan.PrintableWidthMm + 0.01);
         Assert.True(fitPlan.ContentPhysicalTopMm + fitPlan.ContentHeightMm <= fitPlan.PrintableTopMm + fitPlan.PrintableHeightMm + 0.01);
 
-        // Shifting a fitted page out of printable area triggers clip warning again
         PhysicalPrintCalibrationPlan shiftedFit = PrintCalibrationPlanner.ComputeCalibrationPlan(
             oversized,
             caps,
             actualTicket with { ScaleMode = PrintScaleMode.FitToPrintableArea, OffsetXMm = 8.0 });
-        Assert.True(shiftedFit.ClipsAtHardwareMargins);
+        Assert.False(shiftedFit.ClipsAtHardwareMargins);
+        Assert.True(shiftedFit.ScaleFactor < fitPlan.ScaleFactor);
+        Assert.Equal(shiftedFit.PrintableWidthMm - 16.0, shiftedFit.ContentWidthMm, 6);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(-2, 0)]
+    [InlineData(0, 10)]
+    [InlineData(2, -10)]
+    public void FitToPrintableArea_KeepsCalibratedCentreAndAllEdgesInsidePaper(double x, double y)
+    {
+        HardwarePrintCapabilities caps = PrintCalibrationPlanner.CreateVirtualA4Capabilities("Virtual");
+        PageModel page = CreateCardPage(210, 297, 0);
+        var ticket = new DirectPrintJobTicket("Virtual", "A4", OffsetXMm: x, OffsetYMm: y, ScaleMode: PrintScaleMode.FitToPrintableArea);
+        PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(page, caps, ticket);
+
+        Assert.False(plan.ClipsAtHardwareMargins);
+        Assert.Equal(x, plan.ContentPhysicalLeftMm - plan.PrintableLeftMm + (plan.ContentWidthMm - plan.PrintableWidthMm) / 2, 6);
+        Assert.Equal(y, plan.ContentPhysicalTopMm - plan.PrintableTopMm + (plan.ContentHeightMm - plan.PrintableHeightMm) / 2, 6);
+        Assert.InRange(plan.DestDcLeftPx, 0, caps.PrintableWidthPx - plan.DestDcWidthPx);
+        Assert.InRange(plan.DestDcTopPx, 0, caps.PrintableHeightPx - plan.DestDcHeightPx);
+        Assert.Equal(210.0 / 297.0, plan.ContentWidthMm / plan.ContentHeightMm, 6);
+    }
+
+    [Fact]
+    public void FitToPrintableArea_ImpossibleOffsetKeepsValidPreviewWithWarning()
+    {
+        HardwarePrintCapabilities caps = CreateTestA4Capabilities() with { PrintableWidthPx = 120 };
+        var ticket = new DirectPrintJobTicket("Test Printer", "Card", OffsetXMm: 8, ScaleMode: PrintScaleMode.FitToPrintableArea);
+        PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(CreateCardPage(), caps, ticket);
+        Assert.True(plan.ClipsAtHardwareMargins);
+        Assert.True(plan.ScaleFactor > 0);
+        Assert.True(plan.DestDcWidthPx > 0);
     }
 
     [Fact]

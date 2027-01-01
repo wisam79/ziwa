@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using Ziwa.Domain.Primitives;
 
 namespace Ziwa.App.ViewModels;
@@ -28,46 +26,16 @@ public sealed record SceneLayerItemViewModel(
     bool IsSelected)
 {
     public string? MatchSnippet { get; init; }
-
-    internal static string SearchKey(string text)
-    {
-        StringBuilder? folded = null;
-        for (int i = 0; i < text.Length; i++)
-        {
-            if (IsSearchDecoration(text[i]))
-            {
-                folded ??= new StringBuilder(text.Length).Append(text, 0, i);
-            }
-            else
-            {
-                folded?.Append(text[i]);
-            }
-        }
-
-        return folded?.ToString() ?? text;
-    }
+    public bool IsEditingName { get; init; }
+    public bool CanMoveUp { get; init; }
+    public bool CanMoveDown { get; init; }
 
     internal static string? FindContentSnippet(string text, string query)
     {
-        string key = SearchKey(text);
-        int hit = key.IndexOf(query, StringComparison.OrdinalIgnoreCase);
-        if (hit < 0)
+        int sourceHit = ArabicSearch.SourceIndexOf(text, query);
+        if (sourceHit < 0)
         {
             return null;
-        }
-
-        // The search key omits marks; translate the hit back before taking an excerpt of the original.
-        int sourceHit = hit;
-        if (!ReferenceEquals(key, text))
-        {
-            sourceHit = 0;
-            for (int remaining = hit; remaining > 0 || IsSearchDecoration(text[sourceHit]); sourceHit++)
-            {
-                if (!IsSearchDecoration(text[sourceHit]))
-                {
-                    remaining--;
-                }
-            }
         }
 
         int start = Math.Max(0, sourceHit - 8);
@@ -76,10 +44,6 @@ public sealed record SceneLayerItemViewModel(
         if (end < text.Length && char.IsLowSurrogate(text[end])) { end++; }
         return (start > 0 ? "…" : "") + text[start..end].ReplaceLineEndings(" ") + (end < text.Length ? "…" : "");
     }
-
-    private static bool IsSearchDecoration(char c) => c == '\u0640' ||
-        (c is (>= '\u0600' and <= '\u06FF') or (>= '\u0890' and <= '\u08FF') &&
-         char.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark);
 
     public string VisibilityLabel => IsVisible ? "إخفاء" : "إظهار";
     public string LockLabel => IsLocked ? "فتح" : "قفل";

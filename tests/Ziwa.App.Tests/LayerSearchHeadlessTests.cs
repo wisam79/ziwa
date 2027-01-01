@@ -23,11 +23,12 @@ public sealed class LayerSearchHeadlessTests
     {
         WithLayers((window, vm, layers) =>
         {
-            const string word = "مُسْـتَنَد";
+            const string word = "مُسْـتَنَد آخَر";
+            const string contentQuery = "مستند اخر";
             string context = string.Concat(Enumerable.Repeat("مُقَدِّمَة طويلة ", 24));
             var target = vm.ActivePage.Nodes.OfType<TextNode>().First() with
             {
-                Name = "عُـنْوَان",
+                Name = "عُـنْوَان أَوَّل",
                 Text = context + word + context,
                 IsVisible = false,
                 IsLocked = true,
@@ -48,8 +49,9 @@ public sealed class LayerSearchHeadlessTests
             NodeId[] RowIds() => list.Items.Cast<SceneLayerItemViewModel>().Select(r => r.Id).ToArray();
             Button Action(ICommand command) => Assert.Single(list.GetVisualDescendants().OfType<Button>(), b => b.Command == command);
 
-            TypeQuery(window, box, "عنوان");
+            TypeQuery(window, box, "عنوان اول");
             Assert.Equal(new[] { twin.Id, target.Id }, RowIds());
+            Assert.All(list.Items.Cast<SceneLayerItemViewModel>(), row => Assert.Equal(target.Name, row.Name));
             Assert.Equal("2 / 3", badge.Text);
             Assert.DoesNotContain(list.GetVisualDescendants().OfType<TextBlock>(), t => t.Name == "LayerMatchSnippet" && t.IsEffectivelyVisible);
             TypeQuery(window, box, "شَـكْل");
@@ -58,7 +60,7 @@ public sealed class LayerSearchHeadlessTests
             Assert.True(string.IsNullOrEmpty(box.Text));
             Assert.Equal(new[] { twin.Id, shape.Id, target.Id }, RowIds());
 
-            TypeQuery(window, box, "مستند");
+            TypeQuery(window, box, contentQuery);
             Assert.Equal(target.Id, Assert.Single(RowIds()));
             Assert.Equal("1 / 3", badge.Text);
             string excerpt = Assert.IsType<string>(Visible<TextBlock>(list, "LayerMatchSnippet").Text);
@@ -77,7 +79,7 @@ public sealed class LayerSearchHeadlessTests
             Click(window, Action(vm.ToggleLayerLockCommand));
             Assert.Equal(target with { IsVisible = true, IsLocked = false }, vm.ActivePage.Nodes[0]);
             Assert.Same(twin, vm.ActivePage.Nodes[2]);
-            Assert.Equal("مستند", box.Text);
+            Assert.Equal(contentQuery, box.Text);
             Assert.Equal(shape.Id, Assert.Single(vm.Session.SelectedNodeIds));
             Assert.Equal(2, vm.Session.UndoCount);
             Click(window, Action(vm.SelectLayerCommand));

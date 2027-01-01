@@ -99,6 +99,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        ZiwaDocument documentSnapshot = Document;
         var spec = new PrintSheetPreviewSpec(
             SheetWidthMm: plan.SheetWidthMm,
             SheetHeightMm: plan.SheetHeightMm,
@@ -116,9 +117,10 @@ public sealed partial class MainWindowViewModel
             IncludeRegistrationMarks: ticket.IncludeRegistrationMarks,
             IncludeCutContour: ticket.IncludeCutContour,
             ClipsAtHardwareMargins: plan.ClipsAtHardwareMargins,
-            PreviewDpi: 150.0);
+            PreviewDpi: 150.0,
+            CutContourOffsetMm: documentSnapshot.PrintSettings.CutContourOffsetMm);
 
-        SKBitmap nextBmp = PrintSheetPreviewRenderer.RenderSheetPreviewBitmap(SceneRenderer, ActivePage, spec, maxEdgePx: 720);
+        SKBitmap nextBmp = PrintSheetPreviewRenderer.RenderSheetPreviewBitmap(SceneRenderer, documentSnapshot.ActivePage, spec, maxEdgePx: 720);
         SKBitmap? oldBmp = _printSheetPreviewBitmap;
         _printSheetPreviewBitmap = nextBmp;
         OnPropertyChanged(nameof(PrintSheetPreviewBitmap));
@@ -244,6 +246,7 @@ public sealed partial class MainWindowViewModel
                         cancellationToken: token),
                     token);
 
+                LastExportedFilePath = string.IsNullOrWhiteSpace(result.FilePath) ? outputPath : result.FilePath;
                 StatusMessage = $"تم تصدير PDF ({result.ByteLength} بايت)";
                 ShowToast("تصدير PDF", StatusMessage, NotificationType.Success);
             },
@@ -296,6 +299,7 @@ public sealed partial class MainWindowViewModel
                         cancellationToken: token),
                     token);
 
+                LastExportedFilePath = string.IsNullOrWhiteSpace(result.FilePath) ? outputPath : result.FilePath;
                 StatusMessage = $"تم تصدير CMYK TIFF ({result.PixelWidth}×{result.PixelHeight} px)";
                 ShowToast("تصدير CMYK TIFF", StatusMessage, NotificationType.Success);
             },
@@ -416,6 +420,7 @@ public sealed partial class MainWindowViewModel
                 if (results.Count > 0)
                 {
                     ExportArtifactResult first = results[0];
+                    LastExportedFilePath = string.IsNullOrWhiteSpace(first.FilePath) ? outputPath : first.FilePath;
                     StatusMessage = results.Count == 1
                         ? $"تم تصدير {ext.ToUpperInvariant()} ({first.PixelWidth}×{first.PixelHeight} px @ {first.Dpi:0} DPI)"
                         : $"تم تصدير {results.Count} صفحات ({ext.ToUpperInvariant()} @ {first.Dpi:0} DPI)";

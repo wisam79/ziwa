@@ -92,13 +92,13 @@
               CornerRadius="{StaticResource ControlCornerRadius}"
               Padding="6,4">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-          <Button x:Name="DecrementCollageRowsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+          <Button x:Name="DecrementCollageRowsButton" Classes="studioSubtle" MinWidth="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                   Command="{Binding DecrementCollageRowsCommand}" ToolTip.Tip="إنقاص صف" AutomationProperties.Name="إنقاص صفوف الكولاج" Content="−" />
           <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="{Binding CollageRowsInput}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
             <TextBlock Text="صفوف" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           </StackPanel>
-          <Button x:Name="IncrementCollageRowsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+          <Button x:Name="IncrementCollageRowsButton" Classes="studioSubtle" MinWidth="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                   Command="{Binding IncrementCollageRowsCommand}" ToolTip.Tip="إضافة صف" AutomationProperties.Name="زيادة صفوف الكولاج" Content="+" />
         </Grid>
       </Border>
@@ -109,13 +109,13 @@
               CornerRadius="{StaticResource ControlCornerRadius}"
               Padding="6,4">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
-          <Button x:Name="DecrementCollageColsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+          <Button x:Name="DecrementCollageColsButton" Classes="studioSubtle" MinWidth="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                   Command="{Binding DecrementCollageColumnsCommand}" ToolTip.Tip="إنقاص عمود" AutomationProperties.Name="إنقاص أعمدة الكولاج" Content="−" />
           <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock Text="{Binding CollageColumnsInput}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" />
             <TextBlock Text="أعمدة" FontSize="9.5" HorizontalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
           </StackPanel>
-          <Button x:Name="IncrementCollageColsButton" Classes="studioSubtle" MinWidth="24" MinHeight="24" Padding="0"
+          <Button x:Name="IncrementCollageColsButton" Classes="studioSubtle" MinWidth="{StaticResource CompactButtonSize}" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                   Command="{Binding IncrementCollageColumnsCommand}" ToolTip.Tip="إضافة عمود" AutomationProperties.Name="زيادة أعمدة الكولاج" Content="+" />
         </Grid>
       </Border>
@@ -162,10 +162,12 @@
                   ToolTip.Tip="إضافة خانة عائمة" AutomationProperties.Name="إضافة خانة عائمة">
             <ic:FluentIcon Classes="workspaceIcon" Icon="Add" />
           </Button>
-          <Button x:Name="AutoEnhanceAllButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
-                  Command="{Binding AutoEnhanceAllCollageSlotsCommand}" IsEnabled="{Binding CanConvertOrShuffleCollage}"
-                  ToolTip.Tip="تحسين الإضاءة لكل الخانات" AutomationProperties.Name="تحسين الكل">
-            <ic:FluentIcon Classes="workspaceIcon" Icon="WeatherSunny" />
+          <Button x:Name="ToggleAutoRepeatGridButton" Classes="workspaceAction iconOnly"
+                  Classes.active="{Binding IsCollageAutoRepeatEnabled}"
+                  Width="NaN" HorizontalAlignment="Stretch"
+                  Command="{Binding ToggleAutoRepeatCommand}"
+                  ToolTip.Tip="{Binding AutoRepeatToggleText}" AutomationProperties.Name="تكرار صورة الهوية تلقائياً">
+            <ic:FluentIcon Classes="workspaceIcon" Icon="ArrowRepeatAll" />
           </Button>
           <Button x:Name="CollageSheetMoreButton" Classes="workspaceAction iconOnly" Width="NaN" HorizontalAlignment="Stretch"
                   ToolTip.Tip="الأنماط والأدوات الإضافية" AutomationProperties.Name="المزيد من أدوات الكولاج">
@@ -230,6 +232,8 @@
                     <UniformGrid Columns="2" ColumnSpacing="3" RowSpacing="2" IsVisible="{Binding CanConvertOrShuffleCollage}">
                       <Button Classes="studioMenuItem" Content="مطابقة نسب" Command="{Binding OptimizeCollageByAspectCommand}"
                               IsVisible="{Binding CanShuffleCollage}" ToolTip.Tip="مطابقة الصور مع أبعاد الخانات" AutomationProperties.Name="مطابقة النسب" />
+                      <Button Classes="studioMenuItem" Content="تحسين الكل" Command="{Binding AutoEnhanceAllCollageSlotsCommand}"
+                              ToolTip.Tip="تحسين الإضاءة لكل الخانات" AutomationProperties.Name="تحسين الكل" />
                       <Button Classes="studioMenuItem" Content="توجيه الكل" Command="{Binding AutoOrientAllCollageSlotsCommand}"
                               ToolTip.Tip="توجيه كل الصور تلقائياً" AutomationProperties.Name="توجيه الكل" />
                       <Button Classes="studioMenuItem" Content="ضغط الفراغات" Command="{Binding CompactCollageSlotsCommand}"
@@ -281,13 +285,13 @@
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4" Margin="0,0,0,3">
               <TextBlock Grid.Column="0" Text="{Binding DisplayLabel}" FontSize="11" VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis" Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
-              <Button Grid.Column="1" Classes="studioSubtle" Padding="6,2" MinHeight="22"
+              <Button Grid.Column="1" Classes="studioSubtle" Padding="6,2" MinHeight="{StaticResource CompactButtonSize}"
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).AssignPendingItemToSelectedSlotCommand}"
                       CommandParameter="{Binding}" ToolTip.Tip="إدراج في الخانة المحددة" AutomationProperties.Name="إدراج الصورة المنتظرة" Content="إدراج" />
-              <Button Grid.Column="2" Classes="studioSubtle" Padding="5,2" MinHeight="22"
+              <Button Grid.Column="2" Classes="studioSubtle" Padding="5,2" MinHeight="{StaticResource CompactButtonSize}"
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).PromotePendingItemCommand}"
                       CommandParameter="{Binding}" ToolTip.Tip="تقديم لأول القائمة" AutomationProperties.Name="تقديم الصورة المنتظرة" Content="↑" />
-              <Button Grid.Column="3" Classes="studioDestructive" Padding="5,2" MinHeight="22"
+              <Button Grid.Column="3" Classes="studioDestructive" Padding="5,2" MinHeight="{StaticResource CompactButtonSize}"
                       Command="{Binding $parent[UserControl].((vm:MainWindowViewModel)DataContext).RemovePendingItemCommand}"
                       CommandParameter="{Binding}" ToolTip.Tip="إزالة من القائمة" AutomationProperties.Name="إزالة الصورة المنتظرة" Content="×" />
             </Grid>

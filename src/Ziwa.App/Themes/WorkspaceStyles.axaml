@@ -15,6 +15,9 @@
   <Style Selector="Button.workspaceAction.zoomReadout">
     <Setter Property="MinWidth" Value="54" />
     <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaGlassElevatedBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlElevationBorderBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="Button.workspaceAction.statusAction">
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
@@ -24,7 +27,7 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction:not(.primary):pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.iconOnly">
     <Setter Property="Width" Value="{StaticResource ToolbarButtonHeight}" />
@@ -61,7 +64,11 @@
     <Setter Property="IconVariant" Value="Filled" />
   </Style>
   <Style Selector="Button.workspaceAction.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleHoverBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtlePressedBrush}" />
   </Style>
   <!-- تعطيل هادئ: لا خلفية ولا إطار رمادي يثقل الشريط؛ الشفافية وحدها تدل على التعطيل. -->
   <Style Selector="Button.workspaceAction:disabled /template/ ContentPresenter#PART_ContentPresenter">
@@ -105,19 +112,20 @@
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
+  </Style>
+  <Style Selector="Button.workspaceAction.subtleAction:not(.iconOnly)">
     <Setter Property="Padding" Value="10,2" />
   </Style>
   <Style Selector="Button.workspaceAction.subtleAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.pageTab">
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
     <Setter Property="Padding" Value="12,2" />
-    <Setter Property="Background" Value="{DynamicResource ZiwaGlassWellBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaGlassSubtleBorderBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaSecondaryTextBrush}" />
   </Style>
-  <Style Selector="Button.workspaceAction.pageTab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
+  <Style Selector="Button.workspaceAction.pageTab:not(.active):pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
   </Style>
   <Style Selector="Button.workspaceAction.pageTab.active">
     <Setter Property="Background" Value="{DynamicResource ZiwaGlassElevatedBrush}" />
@@ -125,34 +133,30 @@
     <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
-  <Style Selector="Ellipse.pageTabMarker">
+  <Style Selector="Button.workspaceAction.pageTab.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
+  </Style>
+  <Style Selector="Border.pageTabMarker">
     <Setter Property="Opacity" Value="0" />
   </Style>
-  <Style Selector="Button.pageTab.active Ellipse.pageTabMarker">
+  <Style Selector="Button.pageTab.active Border.pageTabMarker">
     <Setter Property="Opacity" Value="1" />
-  </Style>
-  <Style Selector="Button.workspaceAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="BorderThickness" Value="2" />
   </Style>
 
   <Style Selector="Button.workspaceAction.railTool, Border.currentTool">
     <Setter Property="MinWidth" Value="44" />
-    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="MinHeight" Value="44" />
   </Style>
   <Style Selector="Button.workspaceAction.railTool">
     <Setter Property="Padding" Value="2,4" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource IslandCornerRadius}" />
   </Style>
   <Style Selector="Button.workspaceAction.railTool.active">
-    <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
-    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaControlElevationBorderBrush}" />
-    <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
   </Style>
   <Style Selector="Border.railActiveIndicator">
     <Setter Property="Width" Value="3" />
-    <Setter Property="Height" Value="16" />
+    <Setter Property="Height" Value="20" />
     <Setter Property="CornerRadius" Value="{StaticResource PillCornerRadius}" />
     <Setter Property="Background" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
     <Setter Property="HorizontalAlignment" Value="Left" />
@@ -226,7 +230,7 @@
   <Style Selector="Border.toolGroup">
     <Setter Property="Background" Value="{DynamicResource ZiwaGlassWellBrush}" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
+    <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
     <Setter Property="Padding" Value="2" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
@@ -275,11 +279,11 @@
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaGlassSubtleBorderBrush}" />
     <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
     <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
-    <Setter Property="Padding" Value="2" />
+    <Setter Property="Padding" Value="2,1" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
   <Style Selector="Button.workspaceAction.modeSegment">
-    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
     <Setter Property="MinWidth" Value="64" />
     <Setter Property="Padding" Value="10,1" />
     <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
@@ -304,6 +308,10 @@
   </Style>
   <Style Selector="Button.workspaceAction.modeSegment.active ic|FluentIcon">
     <Setter Property="IconVariant" Value="Filled" />
+  </Style>
+  <!-- Paint focus above selected-state shadows without remeasuring content. -->
+  <Style Selector="Button.workspaceAction:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
   <Style Selector="TextBlock.menuSectionHeader">
     <Setter Property="FontSize" Value="10.5" />

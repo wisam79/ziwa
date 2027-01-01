@@ -264,10 +264,21 @@ public sealed partial class MainWindowViewModel
             Shadow = value ? fx.Shadow ?? new ShadowSpec(new ColorRgba(15, 23, 42, 70), 0.4, 0.8, 1.4) : null,
         });
 
+    private bool CanEditLayers => IsProjectEditable && !IsInlineTextEditOpen && (!_session.IsInteracting || IsCropModeActive);
+
+    private bool TryPrepareLayerEdit()
+    {
+        if (!CanEditLayers) { return false; }
+
+        // ApplyCommand cancels previews. Commit only a crop, as its own undo step.
+        if (IsCropModeActive) { _session.CommitCropMode(); }
+        return !_session.IsInteracting;
+    }
+
     [RelayCommand]
     private void SelectLayer(SceneLayerItemViewModel? layer)
     {
-        if (layer is { CanSelectOnCanvas: true })
+        if (layer is { CanSelectOnCanvas: true } && CanEditLayers)
         {
             _session.SetSelection([layer.Id]);
         }
@@ -276,7 +287,7 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void ToggleLayerVisibility(SceneLayerItemViewModel? layer)
     {
-        if (layer is not null)
+        if (layer is not null && TryPrepareLayerEdit())
         {
             _session.ApplyCommand(
                 layer.IsVisible ? "إخفاء طبقة" : "إظهار طبقة",
@@ -287,11 +298,85 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void ToggleLayerLock(SceneLayerItemViewModel? layer)
     {
-        if (layer is not null)
+        if (layer is not null && TryPrepareLayerEdit())
         {
             _session.ApplyCommand(
                 layer.IsLocked ? "فتح قفل طبقة" : "قفل طبقة",
                 doc => FreeformSceneOperations.ToggleNodeLock(doc, layer.Id));
         }
+    }
+
+    [RelayCommand]
+    private void MoveLayerUp(SceneLayerItemViewModel? layer)
+    {
+        if (layer is null || !TryPrepareLayerEdit())
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("تقديم طبقة للأمام", doc => FreeformSceneOperations.BringForward(doc, [layer.Id])))
+        {
+            StatusMessage = "قُدّمت الطبقة خطوة";
+        }
+    }
+
+    [RelayCommand]
+    private void MoveLayerDown(SceneLayerItemViewModel? layer)
+    {
+        if (layer is null || !TryPrepareLayerEdit())
+        {
+            return;
+        }
+
+        if (_session.ApplyCommand("تأخير طبقة للخلف", doc => FreeformSceneOperations.SendBackward(doc, [layer.Id])))
+        {
+            StatusMessage = "أُخّرت الطبقة خطوة";
+        }
+    }
+
+    [RelayCommand]
+    private void BeginRenameLayer(SceneLayerItemViewModel? layer)
+    {
+        if (layer is null || !TryPrepareLayerEdit())
+        {
+            return;
+        }
+
+        EditingLayerName = layer.Name;
+        EditingLayerId = layer.Id;
+        RefreshLayerRows();
+    }
+
+    [RelayCommand]
+    private void CommitRenameLayer()
+    {
+        if (EditingLayerId is not { } nodeId || !TryPrepareLayerEdit())
+        {
+            return;
+        }
+
+        string nextName = EditingLayerName?.Trim() ?? string.Empty;
+        EditingLayerId = null;
+        if (!string.IsNullOrEmpty(nextName) &&
+            _session.ApplyCommand("إعادة تسمية طبقة", doc => FreeformSceneOperations.RenameNode(doc, nodeId, nextName)))
+        {
+            StatusMessage = $"أُعيدت تسمية الطبقة: {nextName}";
+        }
+        else
+        {
+            RefreshLayerRows();
+        }
+    }
+
+    [RelayCommand]
+    private void CancelRenameLayer()
+    {
+        if (EditingLayerId is null)
+        {
+            return;
+        }
+
+        EditingLayerId = null;
+        RefreshLayerRows();
     }
 }

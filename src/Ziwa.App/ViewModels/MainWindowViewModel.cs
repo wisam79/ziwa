@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private readonly StudioBrandKit _brandKit;
     private readonly IAssetRegistrar? _assetRegistrar;
     private readonly IPrintSpooler? _printSpooler;
+    private readonly IFileExplorerService? _fileExplorer;
 
     private string? _internalClipboard;
     private CollageSlot? _copiedCollageSlot;
@@ -106,9 +107,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IAppUpdaterService? appUpdater = null,
         IDropFileFilter? dropFileFilter = null,
         IUserPreferencesService? preferences = null,
-        IVectorPathOperationsService? vectorPathService = null)
+        IVectorPathOperationsService? vectorPathService = null,
+        IFileExplorerService? fileExplorer = null)
     {
         _preferences = preferences ?? new InMemoryUserPreferencesService();
+        _fileExplorer = fileExplorer;
         _session = session;
         _commandRegistry = commandRegistry;
         _commandRegistry.CommandFailed += OnCommandFailed;
@@ -121,6 +124,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _printSpooler = printSpooler;
         _projects = projects;
         _projects.Changed += OnProjectsChanged;
+        _projects.CommitPendingEditsRequested += CommitPendingInlineTextEdit;
 
         _session.SessionChanged += OnSessionChanged;
         _session.TransientPreviewChanged += OnTransientPreviewChanged;
@@ -135,6 +139,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         InitializeStickerStudio();
         RefreshPrinters();
         RefreshFromSession();
+        ApplyStickyStudioPreferences();
         RefreshFilteredCommands();
 
         // القيمة الافتراضية فقط؛ App.axaml.cs يزامن التفضيل المحفوظ قبل عرض النافذة.

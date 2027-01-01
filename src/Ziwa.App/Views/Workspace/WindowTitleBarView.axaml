@@ -72,7 +72,7 @@
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
         <Button x:Name="MinimizeWindowButton"
                 Classes="workspaceAction iconOnly"
-                Width="34" Height="26" MinWidth="34" MinHeight="26" Padding="0"
+                Width="34" MinWidth="34" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                 Click="OnMinimizeClick"
                 ToolTip.Tip="تصغير النافذة"
                 AutomationProperties.Name="تصغير النافذة">
@@ -80,7 +80,7 @@
         </Button>
         <Button x:Name="MaximizeWindowButton"
                 Classes="workspaceAction iconOnly"
-                Width="34" Height="26" MinWidth="34" MinHeight="26" Padding="0"
+                Width="34" MinWidth="34" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                 Click="OnMaximizeRestoreClick"
                 ToolTip.Tip="تكبير أو استعادة النافذة"
                 AutomationProperties.Name="تكبير أو استعادة النافذة">
@@ -88,7 +88,7 @@
         </Button>
         <Button x:Name="CloseWindowButton"
                 Classes="workspaceAction iconOnly windowClose"
-                Width="34" Height="26" MinWidth="34" MinHeight="26" Padding="0"
+                Width="34" MinWidth="34" MinHeight="{StaticResource CompactButtonSize}" Padding="0"
                 Click="OnCloseClick"
                 ToolTip.Tip="إغلاق التطبيق"
                 AutomationProperties.Name="إغلاق التطبيق">

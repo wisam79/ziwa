@@ -54,6 +54,42 @@ public sealed class AlphaMaskCompositorVisualTests
     }
 
     [Fact]
+    public void MaskHistory_IsSuspendedUntilStrokeEnds_AndEmptyStrokesKeepRedo()
+    {
+        byte[] initial = new byte[32 * 32];
+        Array.Fill(initial, (byte)255);
+        var mask = new EditableAlphaMask(32, 32, initial);
+        mask.BeginStroke();
+        mask.ApplyBrushSegment(16, 16, 16, 16, 4, 0.1f, MaskBrushMode.Erase);
+        Assert.True(mask.EndStroke());
+        byte[] erased = mask.GetAlphaCopy();
+        mask.InvertAll();
+        mask.Undo();
+        Assert.True(mask.CanUndo && mask.CanRedo);
+
+        mask.BeginStroke();
+        Assert.False(mask.CanUndo);
+        Assert.False(mask.CanRedo);
+        Assert.Null(mask.Undo());
+        Assert.Null(mask.Redo());
+        Assert.False(mask.EndStroke());
+        Assert.True(mask.CanUndo && mask.CanRedo);
+        Assert.Equal(erased, mask.GetAlphaCopy());
+
+        mask.BeginStroke();
+        mask.ApplyBrushSegment(16, 16, 16, 16, 9, 0.1f, MaskBrushMode.Restore);
+        Assert.Null(mask.Undo());
+        Assert.Null(mask.Redo());
+        Assert.True(mask.EndStroke());
+        Assert.False(mask.CanRedo);
+        Assert.NotNull(mask.Undo());
+        Assert.Equal(erased, mask.GetAlphaCopy());
+        Assert.NotNull(mask.Undo());
+        Assert.Equal(initial, mask.GetAlphaCopy());
+        Assert.False(mask.CanUndo);
+    }
+
+    [Fact]
     public async Task MaskCutoutAndIdFaceFraming_RenderDeterministicallyAt300Dpi()
     {
         using var store = new AssetStore();

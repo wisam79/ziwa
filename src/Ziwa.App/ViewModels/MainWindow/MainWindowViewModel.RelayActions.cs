@@ -17,6 +17,7 @@ public sealed partial class MainWindowViewModel
     {
         _autoOpenedInspector = false;
         IsInspectorOpen = false;
+        PersistInspectorOpenPreference();
     }
 
     [RelayCommand]
@@ -24,6 +25,7 @@ public sealed partial class MainWindowViewModel
     {
         _autoOpenedInspector = false;
         IsInspectorOpen = true;
+        PersistInspectorOpenPreference();
     }
 
     [RelayCommand]

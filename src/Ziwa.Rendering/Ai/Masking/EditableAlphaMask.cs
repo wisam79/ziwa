@@ -54,8 +54,8 @@ public sealed class EditableAlphaMask
 
     public int Width { get; }
     public int Height { get; }
-    public bool CanUndo => _undoStack.Count > 0;
-    public bool CanRedo => _redoStack.Count > 0;
+    public bool CanUndo => _strokeBeforeSnapshot is null && _undoStack.Count > 0;
+    public bool CanRedo => _strokeBeforeSnapshot is null && _redoStack.Count > 0;
     public ReadOnlySpan<byte> AlphaSpan => _alpha;
 
     public byte[] GetAlphaCopy() => (byte[])_alpha.Clone();
@@ -184,7 +184,7 @@ public sealed class EditableAlphaMask
 
     public SKRectI? Undo()
     {
-        if (_undoStack.Count == 0)
+        if (!CanUndo)
         {
             return null;
         }
@@ -197,7 +197,7 @@ public sealed class EditableAlphaMask
 
     public SKRectI? Redo()
     {
-        if (_redoStack.Count == 0)
+        if (!CanRedo)
         {
             return null;
         }

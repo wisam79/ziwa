@@ -177,7 +177,7 @@ public sealed partial class MainWindowViewModel
 
     private void RefreshLayerRows()
     {
-        string query = SceneLayerItemViewModel.SearchKey(LayerSearchQuery ?? string.Empty).Trim();
+        string query = ArabicSearch.Key(LayerSearchQuery ?? string.Empty).Trim();
         HashSet<NodeId> selected = _session.SelectedNodeIds.ToHashSet();
         LayerItems.Clear();
         for (int i = ActivePage.Nodes.Length - 1; i >= 0; i--)
@@ -188,8 +188,8 @@ public sealed partial class MainWindowViewModel
             if (query.Length != 0)
             {
                 snippet = node is TextNode text ? SceneLayerItemViewModel.FindContentSnippet(text.Text, query) : null;
-                if (snippet is null && !SceneLayerItemViewModel.SearchKey(node.Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
-                    !kind.Contains(query, StringComparison.OrdinalIgnoreCase))
+                if (snippet is null && !ArabicSearch.Key(node.Name).Contains(query, StringComparison.OrdinalIgnoreCase) &&
+                    !ArabicSearch.Key(kind).Contains(query, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -199,6 +199,9 @@ public sealed partial class MainWindowViewModel
                 $"{node.BoundsMm.Width:0.#}×{node.BoundsMm.Height:0.#} mm", node.IsVisible, node.IsLocked, selected.Contains(node.Id))
             {
                 MatchSnippet = snippet,
+                IsEditingName = EditingLayerId == node.Id,
+                CanMoveUp = i < ActivePage.Nodes.Length - 1,
+                CanMoveDown = i > 0,
             });
         }
 

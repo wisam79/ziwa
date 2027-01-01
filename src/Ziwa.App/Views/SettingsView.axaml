@@ -1,10 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:services="using:Ziwa.App.Services"
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.SettingsView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft">
+  <UserControl.Styles>
+    <Style Selector="ThemeVariantScope.splitSwatch">
+      <Setter Property="Margin" Value="15,0,0,0" />
+    </Style>
+  </UserControl.Styles>
   <controls:StudioDialogShell x:Name="SettingsDialog"
                               Title="الإعدادات"
                               CloseCommand="{Binding CloseSettingsCommand}"
@@ -15,18 +21,39 @@
     <StackPanel Spacing="10">
       <Grid ColumnDefinitions="220,*" ColumnSpacing="10">
         <controls:StudioCard Grid.Column="0" Header="المظهر">
-          <ComboBox x:Name="ThemePreferenceComboBox"
-                    ItemsSource="{Binding AvailableThemeOptions}"
-                    SelectedItem="{Binding SelectedThemeOption}"
-                    HorizontalAlignment="Stretch"
-                    ToolTip.Tip="اختيار المظهر الفاتح أو الداكن أو حسب النظام"
-                    AutomationProperties.Name="مظهر الواجهة">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:ThemePreferenceOption">
-                <TextBlock Text="{Binding TitleAr}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+          <StackPanel Spacing="8">
+            <ComboBox x:Name="ThemePreferenceComboBox"
+                      ItemsSource="{Binding AvailableThemeOptions}"
+                      SelectedItem="{Binding SelectedThemeOption}"
+                      HorizontalAlignment="Stretch"
+                      ToolTip.Tip="اختيار المظهر الفاتح أو الداكن أو حسب النظام"
+                      AutomationProperties.Name="مظهر الواجهة">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:ThemePreferenceOption">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Classes="themeSwatch" Width="32" Height="20" VerticalAlignment="Center"
+                            BorderBrush="{DynamicResource ZiwaControlBorderBrush}" BorderThickness="{StaticResource HairlineBorderThickness}"
+                            CornerRadius="{StaticResource ControlCornerRadius}" ClipToBounds="True" IsHitTestVisible="False">
+                      <Grid FlowDirection="LeftToRight">
+                        <ThemeVariantScope RequestedThemeVariant="Light">
+                          <Border Background="{DynamicResource ZiwaSurfaceBrush}" />
+                        </ThemeVariantScope>
+                        <ThemeVariantScope RequestedThemeVariant="Dark"
+                                           IsVisible="{Binding Value, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter={x:Static services:ThemePreference.Light}}"
+                                           Classes.splitSwatch="{Binding Value, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static services:ThemePreference.System}}">
+                          <Border Background="{DynamicResource ZiwaSurfaceBrush}" />
+                        </ThemeVariantScope>
+                        <Border Height="4" VerticalAlignment="Bottom" Background="{DynamicResource ZiwaBrandGradientBrush}" />
+                      </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding TitleAr}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock Text="يتغيّر مظهر الواجهة فورًا دون تغيير ألوان التصميم." TextWrapping="Wrap"
+                       FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+          </StackPanel>
         </controls:StudioCard>
 
         <controls:StudioCard Grid.Column="1" Header="بدء التشغيل">
@@ -56,18 +83,22 @@
         <TextBox Text="{Binding PreferencesFilePath, Mode=OneWay}"
                  IsReadOnly="True"
                  FlowDirection="LeftToRight"
-                 ToolTip.Tip="مسار ملف التفضيلات"
+                 ToolTip.Tip="{Binding PreferencesFilePath}"
                  AutomationProperties.Name="مسار ملف التفضيلات" />
       </controls:StudioCard>
 
-      <controls:StudioCard Header="إعادة الضبط">
-        <Button x:Name="ResetPreferencesButton"
-                Classes="studioDestructive"
-                HorizontalAlignment="Left"
-                Content="إعادة الضبط"
-                Command="{Binding ResetPreferencesCommand}"
-                ToolTip.Tip="إعادة ضبط التفضيلات"
-                AutomationProperties.Name="إعادة ضبط التفضيلات" />
+      <controls:StudioCard Header="إعادة ضبط التفضيلات" AccentKind="Destructive">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <TextBlock Text="تعود جميع التفضيلات إلى قيمها الافتراضية. لن تُحذف مشاريعك."
+                     TextWrapping="Wrap" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+          <Button x:Name="ResetPreferencesButton" Grid.Column="1"
+                  Classes="studioDestructive"
+                  VerticalAlignment="Center"
+                  Content="إعادة الضبط"
+                  Command="{Binding ResetPreferencesCommand}"
+                  ToolTip.Tip="إعادة ضبط التفضيلات"
+                  AutomationProperties.Name="إعادة ضبط التفضيلات" />
+        </Grid>
       </controls:StudioCard>
     </StackPanel>
 

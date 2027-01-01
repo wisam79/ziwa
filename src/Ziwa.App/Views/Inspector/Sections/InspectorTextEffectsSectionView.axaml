@@ -4,7 +4,8 @@
              xmlns:controls="using:Ziwa.App.Controls"
              x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextEffectsSectionView"
              x:DataType="vm:MainWindowViewModel"
-             FlowDirection="RightToLeft">
+             FlowDirection="RightToLeft"
+             xmlns:ic="using:FluentIcons.Avalonia">
   <StackPanel Spacing="10">
     <StackPanel Spacing="8">
       <ComboBox x:Name="TextCurveKindComboBox"
@@ -49,5 +50,58 @@
       <CheckBox x:Name="TextShadowCheckBox" IsChecked="{Binding SelectedTextHasShadow}"
                 ToolTip.Tip="إضافة ظل ناعم للنص" AutomationProperties.Name="ظل النص" Content="ظل" />
     </StackPanel>
+    <Expander x:Name="RichTextSpanExpander" Header="تلوين عبارة" IsExpanded="False">
+      <StackPanel Spacing="6">
+        <TextBox x:Name="RichRunTargetTextBox"
+                 Text="{Binding RichRunTargetText}"
+                 Watermark="عبارة…"
+                 MaxLength="200"
+                 ToolTip.Tip="العبارة المراد تنسيقها داخل النص"
+                 AutomationProperties.Name="العبارة المستهدفة للتنسيق" />
+        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="6">
+          <ColorPicker x:Name="RichRunColorPicker" Grid.Column="0" Color="{Binding RichRunColor}"
+                       ToolTip.Tip="لون العبارة" AutomationProperties.Name="لون العبارة" />
+          <ColorPicker x:Name="RichRunHighlightColorPicker" Grid.Column="1" Color="{Binding RichRunHighlightColor}"
+                       IsEnabled="{Binding RichRunUseHighlight}"
+                       ToolTip.Tip="لون التظليل" AutomationProperties.Name="لون التظليل" />
+          <UniformGrid Grid.Column="2" Columns="4" ColumnSpacing="2">
+            <ToggleButton Classes="studioSegment" Padding="2,4" IsChecked="{Binding RichRunBold}"
+                          ToolTip.Tip="عريض" AutomationProperties.Name="عبارة عريضة">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" />
+            </ToggleButton>
+            <ToggleButton Classes="studioSegment" Padding="2,4" IsChecked="{Binding RichRunItalic}"
+                          ToolTip.Tip="مائل" AutomationProperties.Name="عبارة مائلة">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" />
+            </ToggleButton>
+            <ToggleButton Classes="studioSegment" Padding="2,4" IsChecked="{Binding RichRunUnderline}"
+                          ToolTip.Tip="تسطير" AutomationProperties.Name="تسطير عبارة">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="TextUnderline" />
+            </ToggleButton>
+            <ToggleButton Classes="studioSegment" Padding="2,4" IsChecked="{Binding RichRunUseHighlight}"
+                          ToolTip.Tip="تظليل" AutomationProperties.Name="تظليل عبارة">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Highlight" />
+            </ToggleButton>
+          </UniformGrid>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+          <Button x:Name="ApplyRichRunButton" Grid.Column="0" Classes="studioSubtle" HorizontalAlignment="Stretch"
+                  Command="{Binding ApplyRichTextStyleRunCommand}"
+                  ToolTip.Tip="تطبيق التنسيق على العبارة"
+                  AutomationProperties.Name="تطبيق تنسيق العبارة">
+            <StackPanel Classes="workspaceActionLabel">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="TextColor" />
+              <TextBlock Text="تطبيق" />
+            </StackPanel>
+          </Button>
+          <Button x:Name="ClearRichRunsButton" Grid.Column="1" Classes="workspaceAction iconOnly"
+                  Command="{Binding ClearRichTextStyleRunsCommand}"
+                  IsEnabled="{Binding HasSelectedTextStyleRuns}"
+                  ToolTip.Tip="مسح التنسيقات الجزئية"
+                  AutomationProperties.Name="مسح التنسيقات الجزئية">
+            <ic:FluentIcon Classes="workspaceIcon" Icon="TextClearFormatting" />
+          </Button>
+        </Grid>
+      </StackPanel>
+    </Expander>
   </StackPanel>
 </UserControl>

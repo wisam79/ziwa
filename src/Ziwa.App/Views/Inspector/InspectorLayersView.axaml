@@ -65,12 +65,9 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:CollageSlotListItemViewModel">
-                <Border Padding="4"
-                        Background="{DynamicResource ZiwaCardBrush}"
-                        BorderThickness="{StaticResource HairlineBorderThickness}"
-                        BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                        CornerRadius="{StaticResource GroupCornerRadius}">
+                <Border Classes="layerRow" Classes.active="{Binding IsSelected}">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="2">
+                    <Border Classes="layerCurrentMarker" />
                     <Button Classes="workspaceAction statusAction" Classes.active="{Binding IsSelected}"
                             MinHeight="34" MinWidth="28" Padding="6,3"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -128,32 +125,44 @@
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:SceneLayerItemViewModel">
-              <Border Padding="4"
-                      Background="{DynamicResource ZiwaCardBrush}"
-                      BorderThickness="{StaticResource HairlineBorderThickness}"
-                      BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
-                      CornerRadius="{StaticResource GroupCornerRadius}">
-                <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
-                  <Border Background="{DynamicResource ZiwaTransparentBrush}" ToolTip.Tip="{Binding Name}">
-                    <Button Classes="workspaceAction statusAction" Classes.active="{Binding IsSelected}"
-                            MinHeight="34" MinWidth="28" Padding="6,3"
-                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                            IsEnabled="{Binding CanSelectOnCanvas}"
-                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectLayerCommand}"
-                            CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
-                            AutomationProperties.Name="{Binding SelectAccessibleName}"
-                            AutomationProperties.HelpText="{Binding LayerTip}">
-                      <StackPanel Spacing="2">
-                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
-                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
-                          <TextBlock Text="{Binding KindBadgeAr}" FontSize="10.5" FontWeight="Medium"
-                                     Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
-                          <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="10.5"
-                                     FlowDirection="LeftToRight" HorizontalAlignment="Right"
-                                     Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                        </Grid>
-                      </StackPanel>
-                    </Button>
+              <Border Classes="layerRow" Classes.active="{Binding IsSelected}">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2">
+                  <Border Classes="layerCurrentMarker" />
+                  <Border Grid.Column="0" Background="{DynamicResource ZiwaTransparentBrush}" ToolTip.Tip="{Binding Name}"
+                          DoubleTapped="OnLayerRowDoubleTapped">
+                    <Grid>
+                      <Button Classes="workspaceAction statusAction" Classes.active="{Binding IsSelected}"
+                              MinHeight="34" MinWidth="28" Padding="6,3"
+                              HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              IsVisible="{Binding !IsEditingName}"
+                              IsEnabled="{Binding CanSelectOnCanvas}"
+                              Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).SelectLayerCommand}"
+                              CommandParameter="{Binding}" ToolTip.Tip="{Binding Name}"
+                              AutomationProperties.Name="{Binding SelectAccessibleName}"
+                              AutomationProperties.HelpText="{Binding LayerTip}">
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="12" FontWeight="Medium" />
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <TextBlock Text="{Binding KindBadgeAr}" FontSize="10.5" FontWeight="Medium"
+                                       Foreground="{DynamicResource ZiwaFocusStrokeBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding DimensionsText}" FontSize="10.5"
+                                       FlowDirection="LeftToRight" HorizontalAlignment="Right"
+                                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                          </Grid>
+                        </StackPanel>
+                      </Button>
+                      <TextBox Text="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).EditingLayerName, Mode=TwoWay}"
+                               IsVisible="{Binding IsEditingName}"
+                               MaxLength="120"
+                               MinHeight="30"
+                               Padding="6,4"
+                               FontSize="12"
+                               VerticalAlignment="Center"
+                               AttachedToVisualTree="OnRenameTextBoxAttached"
+                               KeyDown="OnRenameTextBoxKeyDown"
+                               LostFocus="OnRenameTextBoxLostFocus"
+                               AutomationProperties.Name="إعادة تسمية الطبقة" />
+                    </Grid>
                   </Border>
                   <Button Grid.Column="1" Classes="workspaceAction iconOnly statusAction" Classes.active="{Binding !IsVisible}"
                           Width="30" Height="30" VerticalAlignment="Center"
@@ -179,6 +188,29 @@
                              Text="{Binding MatchSnippet}" IsVisible="{Binding MatchSnippet, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                              TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" FontSize="11"
                              Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                  <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="2" Margin="4,0,4,0"
+                              HorizontalAlignment="Left" IsVisible="{Binding IsSelected}">
+                    <Button Classes="workspaceAction iconOnly statusAction" Width="{StaticResource CompactButtonSize}"
+                            IsEnabled="{Binding CanMoveUp}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MoveLayerUpCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="تقديم الطبقة للأمام"
+                            AutomationProperties.Name="تقديم الطبقة للأمام">
+                      <ic:FluentIcon Icon="ChevronUp" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+                    </Button>
+                    <Button Classes="workspaceAction iconOnly statusAction" Width="{StaticResource CompactButtonSize}"
+                            IsEnabled="{Binding CanMoveDown}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).MoveLayerDownCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="تأخير الطبقة للخلف"
+                            AutomationProperties.Name="تأخير الطبقة للخلف">
+                      <ic:FluentIcon Icon="ChevronDown" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+                    </Button>
+                    <Button Classes="workspaceAction iconOnly statusAction" Width="{StaticResource CompactButtonSize}"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).BeginRenameLayerCommand}"
+                            CommandParameter="{Binding}" ToolTip.Tip="إعادة تسمية الطبقة"
+                            AutomationProperties.Name="إعادة تسمية الطبقة">
+                      <ic:FluentIcon Icon="Edit" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+                    </Button>
+                  </StackPanel>
                 </Grid>
               </Border>
             </DataTemplate>

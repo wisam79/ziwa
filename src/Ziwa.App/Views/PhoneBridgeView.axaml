@@ -12,16 +12,16 @@
                               CloseAccessibleName="إغلاق نافذة جسر الهاتف"
                               DialogWidth="500"
                               DialogMaxHeight="740">
-    <StackPanel Spacing="12">
+    <StackPanel Spacing="10">
       <!-- تنبيه أو رسالة خطأ -->
       <controls:StudioCard x:Name="PhoneBridgeErrorBanner"
                            IsVisible="{Binding HasPhoneBridgeError}"
-                           AccentKind="Subtle">
+                           AccentKind="Warning">
         <TextBlock x:Name="PhoneBridgeErrorTextBlock"
                    Text="{Binding PhoneBridgeErrorText}"
                    TextWrapping="Wrap"
                    FontSize="12"
-                   Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                   Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
       </controls:StudioCard>
 
       <!-- حالة انتظار التشغيل / التوقف -->
@@ -33,10 +33,10 @@
                   Background="{DynamicResource ZiwaPrimarySubtleBrush}"
                   HorizontalAlignment="Center">
             <ic:FluentIcon Icon="Phone" FontSize="24"
-                      Width="24"
-                      Height="24"
-                      Foreground="{DynamicResource ZiwaPrimaryActionBrush}"
-                      IsHitTestVisible="False" />
+                           Width="24"
+                           Height="24"
+                           Foreground="{DynamicResource ZiwaPrimaryActionBrush}"
+                           IsHitTestVisible="False" />
           </Border>
           <TextBlock Text="متوقف"
                      FontSize="14"
@@ -54,9 +54,7 @@
         </StackPanel>
       </controls:StudioCard>
 
-      <!-- حالة التشغيل ورمز QR -->
       <StackPanel Spacing="10" IsVisible="{Binding IsPhoneBridgeRunning}">
-        <!-- مبدّل الوضع -->
         <UniformGrid Columns="2" ColumnSpacing="8">
           <Button x:Name="SelectCloudModeButton"
                   Classes="studioSegment"
@@ -77,11 +75,11 @@
                   Content="الشبكة المحلية" />
         </UniformGrid>
 
-        <!-- بطاقة رمز QR -->
-        <controls:StudioCard HorizontalAlignment="Center">
-          <StackPanel Spacing="10" HorizontalAlignment="Center">
-            <Border Width="236"
-                    Height="236"
+        <!-- تبقى حالة الاتصال بجانب الرمز كي لا تدفع أزرار الجلسة أسفل النافذة. -->
+        <controls:StudioCard>
+          <Grid ColumnDefinitions="236,*" ColumnSpacing="16">
+            <Border Height="236"
+                    VerticalAlignment="Center"
                     Padding="8"
                     Background="{DynamicResource ZiwaQrSurfaceBrush}"
                     CornerRadius="{StaticResource OverlayCornerRadius}"
@@ -90,26 +88,32 @@
                     ClipToBounds="True">
               <controls:SkiaBitmapPreviewControl x:Name="PhoneBridgeQrPreview"
                                                  FlowDirection="LeftToRight"
+                                                 AutomationProperties.Name="رمز الاقتران بجسر الهاتف"
                                                  PreviewBitmap="{Binding PhoneBridgeQrBitmap}"
                                                  PasteboardBrush="{DynamicResource ZiwaQrSurfaceBrush}" />
             </Border>
-            <TextBlock x:Name="PhoneBridgeStatusSummaryTextBlock"
-                       Text="{Binding PhoneBridgeStatusSummaryText}"
-                       FontSize="12"
-                       FontWeight="SemiBold"
-                       HorizontalAlignment="Center"
-                       Foreground="{DynamicResource ZiwaSuccessBrush}" />
-            <TextBlock x:Name="PhoneBridgeLastReceivedTextBlock"
-                       IsVisible="{Binding HasPhoneBridgeReceivedPhotos}"
-                       Text="{Binding PhoneBridgeLastReceivedText, StringFormat='آخر صورة مستلمة: {0}'}"
-                       FontSize="11"
-                       HorizontalAlignment="Center"
-                       Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-          </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="امسح الرمز بكاميرا الهاتف"
+                         TextWrapping="Wrap"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+              <TextBlock x:Name="PhoneBridgeStatusSummaryTextBlock"
+                         Text="{Binding PhoneBridgeStatusSummaryText}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         FontWeight="SemiBold"
+                         Foreground="{DynamicResource ZiwaSuccessBrush}" />
+              <TextBlock x:Name="PhoneBridgeLastReceivedTextBlock"
+                         IsVisible="{Binding HasPhoneBridgeReceivedPhotos}"
+                         Text="{Binding PhoneBridgeLastReceivedText, StringFormat='آخر صورة مستلمة: {0}'}"
+                         TextWrapping="Wrap"
+                         FontSize="12"
+                         Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            </StackPanel>
+          </Grid>
         </controls:StudioCard>
 
-        <!-- رابط الاقتران المباشر وزر النسخ -->
-        <Grid ColumnDefinitions="*,8,Auto">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
           <TextBox x:Name="PhoneBridgeUrlTextBox"
                    Grid.Column="0"
                    IsReadOnly="True"
@@ -118,19 +122,20 @@
                    ToolTip.Tip="رابط الكاميرا المباشر للهاتف"
                    AutomationProperties.Name="رابط جسر الهاتف" />
           <Button x:Name="CopyPhoneBridgeUrlButton"
-                  Grid.Column="2"
+                  Grid.Column="1"
                   Classes="studioSubtle"
+                  VerticalAlignment="Stretch"
                   Command="{Binding CopyPhoneBridgeUrlCommand}"
                   ToolTip.Tip="نسخ رابط جسر الهاتف إلى الحافظة"
                   AutomationProperties.Name="نسخ الرابط"
-                  Content="نسخ" />
+                  Content="نسخ الرابط" />
         </Grid>
 
-        <!-- أزرار التحكم بالجلسة -->
-        <UniformGrid Columns="3" ColumnSpacing="8">
+        <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Center">
           <Button x:Name="RestartPhoneBridgeButton"
                   Classes="studioSubtle"
-                  HorizontalAlignment="Stretch"
+                  MinWidth="128"
+                  HorizontalContentAlignment="Center"
                   Command="{Binding RestartPhoneBridgeCommand}"
                   IsEnabled="{Binding IsPhoneBridgeIdle}"
                   ToolTip.Tip="إعادة تشغيل الجسر"
@@ -138,7 +143,8 @@
                   Content="تحديث" />
           <Button x:Name="StopPhoneBridgeButton"
                   Classes="studioDestructive"
-                  HorizontalAlignment="Stretch"
+                  MinWidth="128"
+                  HorizontalContentAlignment="Center"
                   Command="{Binding StopPhoneBridgeCommand}"
                   IsEnabled="{Binding IsPhoneBridgeIdle}"
                   ToolTip.Tip="إيقاف جسر الهاتف ومسح الجلسة المؤقتة"
@@ -146,12 +152,13 @@
                   Content="إيقاف" />
           <Button x:Name="KeepRunningCloseButton"
                   Classes="studioPrimary"
-                  HorizontalAlignment="Stretch"
+                  MinWidth="128"
+                  HorizontalContentAlignment="Center"
                   Command="{Binding ClosePhoneBridgeDialogCommand}"
                   ToolTip.Tip="إبقاء الجسر بالخلفية"
                   AutomationProperties.Name="متابعة العمل"
                   Content="إخفاء" />
-        </UniformGrid>
+        </WrapPanel>
       </StackPanel>
     </StackPanel>
   </controls:StudioDialogShell>

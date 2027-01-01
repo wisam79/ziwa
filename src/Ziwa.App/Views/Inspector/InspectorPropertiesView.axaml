@@ -110,23 +110,17 @@
                 <WrapPanel Orientation="Horizontal" ItemSpacing="2" LineSpacing="2" />
               </ItemsPanelTemplate>
             </TabControl.ItemsPanel>
-            <TabItem x:Name="TextContentTab" Header="المحتوى" AutomationProperties.Name="محتوى النص" IsVisible="{Binding IsTextSelected}">
-              <sections:InspectorTextContentSectionView />
-            </TabItem>
-            <TabItem x:Name="TextFontTab" Header="الخط" AutomationProperties.Name="الحروف والخط" IsVisible="{Binding IsTextSelected}">
+            <TabItem x:Name="TextFontTab" Header="النص" AutomationProperties.Name="النص والخط والفقرة" IsVisible="{Binding IsTextSelected}">
               <sections:InspectorTextFontSectionView />
-            </TabItem>
-            <TabItem x:Name="TextParagraphTab" Header="الفقرة" AutomationProperties.Name="الفقرة" IsVisible="{Binding IsTextSelected}">
-              <sections:InspectorTextParagraphSectionView />
             </TabItem>
             <TabItem x:Name="TextEffectsTab" Header="التأثيرات" AutomationProperties.Name="تأثيرات النص والمسار" IsVisible="{Binding IsTextSelected}">
               <sections:InspectorTextEffectsSectionView />
             </TabItem>
+            <TabItem x:Name="SlotFillTab" Header="الصورة" AutomationProperties.Name="ملء صورة الخانة" IsVisible="{Binding IsCollageSlotWithImageSelected}">
+              <sections:InspectorSlotFillSectionView />
+            </TabItem>
             <TabItem x:Name="SlotCellTab" Header="الخلية" AutomationProperties.Name="بنية الخلية" IsVisible="{Binding IsCollageSlotSelected}">
               <sections:InspectorSlotCellSectionView />
-            </TabItem>
-            <TabItem x:Name="SlotFillTab" Header="الملء" AutomationProperties.Name="ملء صورة الخانة" IsVisible="{Binding IsCollageSlotWithImageSelected}">
-              <sections:InspectorSlotFillSectionView />
             </TabItem>
             <TabItem x:Name="FiltersTab" Header="المرشحات" AutomationProperties.Name="مرشحات الصورة وقناعها" IsVisible="{Binding IsPhotoToolsVisible}">
               <sections:InspectorFiltersSectionView />
@@ -222,6 +216,7 @@
                     <MultiBinding Converter="{x:Static BoolConverters.Or}">
                       <Binding Path="CanGroup" />
                       <Binding Path="CanUngroup" />
+                      <Binding Path="CanMaskImageWithShape" />
                     </MultiBinding>
                   </controls:StudioCard.IsVisible>
                   <Border Classes="toolGroup" HorizontalAlignment="Left">

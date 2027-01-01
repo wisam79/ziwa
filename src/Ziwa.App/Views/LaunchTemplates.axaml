@@ -1,0 +1,89 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:persist="using:Ziwa.Application.Persistence">
+  <!-- Keep the artwork in print coordinates, independent of the surrounding RTL button. -->
+  <ControlTheme x:Key="LaunchPreview" TargetType="ContentControl">
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="FlowDirection" Value="LeftToRight" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Focusable" Value="False" />
+  </ControlTheme>
+
+  <ControlTemplate x:Key="BlankPagePreview" TargetType="ContentControl">
+    <Canvas Classes="paperPreview" Width="76" Height="54">
+      <Path Data="M24,6 H50 L58,14 V52 H24 Z" Fill="{DynamicResource ZiwaPrimaryBorderBrush}" />
+      <Path Data="M21,2 H46 L55,11 V49 H21 Z" Fill="{DynamicResource ZiwaElevatedCardBrush}"
+            Stroke="{DynamicResource ZiwaControlBorderBrush}" />
+      <Path Data="M46,2 V11 H55 Z" Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Path Data="M26,15 V10 H31 M45,42 H50 V37 M26,37 V42 H31 M38,21 V31 M33,26 H43"
+            Stroke="{DynamicResource ZiwaFocusStrokeBrush}" StrokeThickness="1.5" />
+    </Canvas>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="BusinessCardPreview" TargetType="ContentControl">
+    <Canvas Classes="paperPreview" Width="76" Height="54">
+      <Rectangle Canvas.Left="11" Canvas.Top="12" Width="60" Height="37" RadiusX="3" RadiusY="3"
+                 Fill="{DynamicResource ZiwaPrimaryBorderBrush}" />
+      <Rectangle Canvas.Left="7" Canvas.Top="8" Width="60" Height="37" RadiusX="3" RadiusY="3"
+                 Fill="{DynamicResource ZiwaElevatedCardBrush}" Stroke="{DynamicResource ZiwaControlBorderBrush}" />
+      <Path Data="M8,11 Q8,9 10,9 H33 L21,44 H10 Q8,44 8,42 Z" Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Path Data="M20,19 L25,25 20,31 15,25 Z M20,23 L18,25 20,27 22,25 Z" Fill="{DynamicResource ZiwaOnPrimaryActionBrush}" />
+      <Path Data="M39,18 H61 V21 H39 Z M34,26 H61 V28 H34 Z M44,31 H61 V33 H44 Z" Fill="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <Path Data="M54,38 H61" Stroke="{DynamicResource ZiwaPrimaryActionBrush}" StrokeThickness="2" />
+    </Canvas>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="StickerSheetPreview" TargetType="ContentControl">
+    <Canvas Classes="paperPreview" Width="76" Height="54">
+      <Rectangle Canvas.Left="24" Canvas.Top="5" Width="34" Height="47" RadiusX="2" RadiusY="2" Fill="{DynamicResource ZiwaPrimaryBorderBrush}" />
+      <Rectangle Canvas.Left="21" Canvas.Top="2" Width="34" Height="47" RadiusX="2" RadiusY="2"
+                 Fill="{DynamicResource ZiwaElevatedCardBrush}" Stroke="{DynamicResource ZiwaControlBorderBrush}" />
+      <Ellipse Canvas.Left="25" Canvas.Top="9" Width="12" Height="12" Fill="{DynamicResource ZiwaPrimarySubtleBrush}"
+               Stroke="{DynamicResource ZiwaFocusStrokeBrush}" />
+      <Path Data="M28,15 L30,17 34,13" Stroke="{DynamicResource ZiwaFocusStrokeBrush}" StrokeThickness="1.5" />
+      <Path Data="M45,8 L47,12 52,13 48,16 49,21 45,18 41,21 42,16 38,13 43,12 Z" Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Path Data="M27,34 L42,26 49,28 47,35 32,43 Z" Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Path Data="M32,35 L40,31 M43,30 L45,29" Stroke="{DynamicResource ZiwaOnPrimaryActionBrush}" StrokeThickness="2" />
+    </Canvas>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="IdSheetPreview" TargetType="ContentControl">
+    <Canvas Classes="paperPreview" Width="76" Height="54">
+      <Rectangle Canvas.Left="25" Canvas.Top="5" Width="32" Height="47" RadiusX="2" RadiusY="2" Fill="{DynamicResource ZiwaPrimaryBorderBrush}" />
+      <Rectangle Canvas.Left="22" Canvas.Top="2" Width="32" Height="47" RadiusX="2" RadiusY="2"
+                 Fill="{DynamicResource ZiwaElevatedCardBrush}" Stroke="{DynamicResource ZiwaControlBorderBrush}" />
+      <Path Data="M25,6 H37 V24 H25 Z M39,6 H51 V24 H39 Z M25,27 H37 V45 H25 Z M39,27 H51 V45 H39 Z"
+            Fill="{DynamicResource ZiwaPrimarySubtleBrush}" />
+      <Path Data="M26,23 Q26,14 36,19 L36,23 Z M40,23 Q40,14 50,19 L50,23 Z M26,44 Q26,35 36,40 L36,44 Z M40,44 Q40,35 50,40 L50,44 Z"
+            Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Path Data="M28,13 A3,3 0 1 0 34,13 A3,3 0 1 0 28,13 Z M42,13 A3,3 0 1 0 48,13 A3,3 0 1 0 42,13 Z
+                  M28,34 A3,3 0 1 0 34,34 A3,3 0 1 0 28,34 Z M42,34 A3,3 0 1 0 48,34 A3,3 0 1 0 42,34 Z"
+            Fill="{DynamicResource ZiwaFocusStrokeBrush}" />
+    </Canvas>
+  </ControlTemplate>
+
+  <ControlTemplate x:Key="CollagePreview" TargetType="ContentControl">
+    <Canvas Classes="paperPreview" Width="76" Height="54">
+      <Rectangle Canvas.Left="24" Canvas.Top="5" Width="34" Height="47" RadiusX="2" RadiusY="2" Fill="{DynamicResource ZiwaPrimaryBorderBrush}" />
+      <Rectangle Canvas.Left="21" Canvas.Top="2" Width="34" Height="47" RadiusX="2" RadiusY="2"
+                 Fill="{DynamicResource ZiwaElevatedCardBrush}" Stroke="{DynamicResource ZiwaControlBorderBrush}" />
+      <Path Data="M24,5 H41 V24 H24 Z M43,15 H52 V24 H43 Z M35,35 H52 V46 H35 Z" Fill="{DynamicResource ZiwaPrimarySubtleBrush}" />
+      <Path Data="M24,24 V20 L30,14 34,19 37,16 41,21 V24 Z M43,5 H52 V13 H43 Z M24,26 H33 V46 H24 Z"
+            Fill="{DynamicResource ZiwaBrandGradientBrush}" />
+      <Ellipse Canvas.Left="34" Canvas.Top="8" Width="5" Height="5" Fill="{DynamicResource ZiwaFocusStrokeBrush}" />
+      <Path Data="M35,26 H52 V33 H35 Z M35,46 V43 L41,39 45,42 52,37 V46 Z" Fill="{DynamicResource ZiwaSecondaryTextBrush}" />
+    </Canvas>
+  </ControlTemplate>
+
+  <DataTemplate x:Key="LaunchProjectRow" x:DataType="persist:ProjectLibraryEntry">
+    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="2">
+      <TextBlock Text="{Binding Title}" ToolTip.Tip="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+      <TextBlock Grid.Column="1" Text="{Binding SavedAtUtc, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"
+                 ToolTip.Tip="وقت الحفظ بالتوقيت العالمي" FlowDirection="LeftToRight" FontFeatures="tnum"
+                 VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+      <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Path}" ToolTip.Tip="{Binding Path}"
+                 FlowDirection="LeftToRight" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                 FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+    </Grid>
+  </DataTemplate>
+</ResourceDictionary>

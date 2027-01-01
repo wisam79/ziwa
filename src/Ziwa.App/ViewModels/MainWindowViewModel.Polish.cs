@@ -268,4 +268,12 @@ public sealed partial class MainWindowViewModel
         OnPropertyChanged(nameof(FilterBlurLabel));
         if (!_isSyncingInspectorFields && IsPhotoToolsVisible) { ApplyImageFiltersInternal("image.filter.live"); }
     }
+
+    partial void OnSelectedCollagePresetCategoryChanged(CollagePresetCategory value)
+    {
+        if (!_isApplyingStickyPreferences)
+        {
+            _preferences.Update(p => p with { LastCollagePresetCategory = value.ToString() });
+        }
+    }
 }

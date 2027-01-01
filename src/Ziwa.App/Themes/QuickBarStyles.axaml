@@ -2,37 +2,36 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ic="using:FluentIcons.Avalonia">
   <!-- Floating QuickBar Compact Chips (Fluent 2) -->
-  <Style Selector="Button.quickBarChip">
+  <Style Selector="Button.quickBarChip, Button.quickBarPrimary, Button.quickBarDestructive">
+    <Setter Property="MinWidth" Value="{StaticResource CompactButtonSize}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaTransparentBrush}" />
+    <Setter Property="BorderThickness" Value="{StaticResource HairlineBorderThickness}" />
     <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="10,4" />
-    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CornerRadius" Value="{StaticResource GroupCornerRadius}" />
+    <Setter Property="FontSize" Value="{StaticResource WorkspaceSmallLabelSize}" />
+    <Setter Property="Padding" Value="9,3" />
+  </Style>
+  <Style Selector="Button.quickBarChip">
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaPrimaryTextBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
   </Style>
-  <ContainerQuery Name="QuickBarViewport" Query="max-width: 720">
-    <Style Selector="TextBlock.quickBarCaption">
-      <Setter Property="IsVisible" Value="False" />
-    </Style>
-    <Style Selector="Button.quickBarLabeledIcon">
-      <Setter Property="Width" Value="{StaticResource ToolbarButtonHeight}" />
-      <Setter Property="Padding" Value="0" />
-    </Style>
-  </ContainerQuery>
 
   <Style Selector="Button.quickBarChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaSubtleFillBrush}" />
   </Style>
   <Style Selector="Button.quickBarChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.quickBarChip.active">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource ZiwaPrimaryBorderBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
   </Style>
   <Style Selector="Button.quickBarChip.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtleHoverBrush}" />
+  </Style>
+  <Style Selector="Button.quickBarChip.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource ZiwaPrimarySubtlePressedBrush}" />
   </Style>
   <Style Selector="Button.quickBarChip.active PathIcon, Button.quickBarChip.active ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
@@ -42,15 +41,14 @@
   </Style>
 
   <Style Selector="Button.quickBarPrimary">
-    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
     <Setter Property="Padding" Value="12,4" />
-    <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryActionBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaOnPrimaryActionBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource ZiwaAccentElevationBorderBrush}" />
-    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.quickBarPrimary /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{StaticResource ZiwaCardShadow}" />
   </Style>
   <Style Selector="Button.quickBarPrimary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaPrimaryHoverBrush}" />
@@ -63,19 +61,14 @@
   </Style>
 
   <Style Selector="Button.quickBarDestructive">
-    <Setter Property="MinHeight" Value="{StaticResource CompactButtonSize}" />
-    <Setter Property="CornerRadius" Value="{StaticResource ControlCornerRadius}" />
-    <Setter Property="Padding" Value="10,4" />
-    <Setter Property="FontSize" Value="12" />
     <Setter Property="Background" Value="{DynamicResource ZiwaTransparentBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
   </Style>
   <Style Selector="Button.quickBarDestructive:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource ZiwaDestructiveSubtleBrush}" />
   </Style>
   <Style Selector="Button.quickBarDestructive:pressed /template/ ContentPresenter#PART_ContentPresenter">
-    <Setter Property="Background" Value="{DynamicResource ZiwaHoverFillBrush}" />
+    <Setter Property="Background" Value="{DynamicResource ZiwaPressedFillBrush}" />
   </Style>
   <Style Selector="Button.quickBarDestructive PathIcon, Button.quickBarDestructive ic|FluentIcon">
     <Setter Property="Foreground" Value="{DynamicResource ZiwaDestructiveActionBrush}" />
@@ -86,5 +79,19 @@
     <Setter Property="Padding" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <ContainerQuery Name="QuickBarViewport" Query="max-width: 720">
+    <Style Selector="TextBlock.quickBarCaption">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.quickBarLabeledIcon">
+      <Setter Property="Width" Value="{StaticResource ToolbarButtonHeight}" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+  </ContainerQuery>
+  <Style Selector="Button.quickBarChip:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.quickBarPrimary:focus-visible /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.quickBarDestructive:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="{DynamicResource ZiwaKeyboardFocusRing}" />
   </Style>
 </Styles>

@@ -4,12 +4,16 @@ using ImageMagick;
 using Xunit;
 using Ziwa.Application.Abstractions;
 using Ziwa.Application.Pages;
+using Ziwa.Application.Printing;
 using Ziwa.Application.Services;
 using Ziwa.Application.Workspace;
+using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.PrePress;
+using Ziwa.Domain.Primitives;
 using Ziwa.Infrastructure.Export;
 using Ziwa.Infrastructure.IO;
+using Ziwa.Infrastructure.Printing;
 using Ziwa.Rendering;
 using Ziwa.Rendering.Assets;
 using Ziwa.Rendering.Export;
@@ -19,6 +23,104 @@ namespace Ziwa.Infrastructure.Tests;
 
 public sealed class Phase3ExportServiceTests
 {
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(2.5, true)]
+    [InlineData(2.5, false)]
+    public async Task CutContourOffsetMm_MovesOnlyEnabledContoursInPngJpegAndCmykTiff(double offsetMm, bool enabled)
+    {
+        using var assets = new AssetStore();
+        using var fonts = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(fonts);
+        using var renderer = new SceneRenderer(assets, shaper, new TextOnCurveRenderer(fonts, shaper));
+        var workspace = new WorkspaceDocumentService(CreateContourDocument(offsetMm));
+        var service = new PageExportService(workspace, new PngJpegExporter(renderer), new AtomicFileWriter(),
+            cmykTiffExporter: new CmykTiffExporter(renderer));
+
+        const double dpi = 254.0; // 10 px/mm
+        string directory = Directory.CreateTempSubdirectory("ziwa-contour-").FullName;
+        try
+        {
+            foreach (string extension in new[] { "png", "jpg", "tiff" })
+            {
+                string path = Path.Combine(directory, $"sheet.{extension}");
+                bool cmyk = extension == "tiff";
+                if (cmyk)
+                {
+                    await service.ExportActivePageCmykTiffAsync(path, dpi, includeCutContour: enabled);
+                }
+                else
+                {
+                    await service.ExportPagesRasterAsync(path, dpi, asJpeg: extension == "jpg", includeCutContour: enabled);
+                }
+
+                using var image = new MagickImage(path);
+                Assert.Equal(300u, image.Width);
+                Assert.Equal(200u, image.Height);
+                using var pixels = image.GetPixels();
+                bool HasContour(int x) => Enumerable.Range(x - 2, 5).Any(column =>
+                {
+                    // The magenta hairline raises M in CMYK and lowers G in RGB on white.
+                    byte channel = pixels.GetPixel(column, 100).GetChannel(1);
+                    return cmyk ? channel > 50 : channel < 205;
+                });
+
+                Assert.Equal(enabled && offsetMm == 0.0, HasContour(100));
+                Assert.Equal(enabled && offsetMm == 2.5, HasContour(75));
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(0.0, true)]
+    [InlineData(2.5, true)]
+    [InlineData(2.5, false)]
+    public async Task CutContourOffsetMm_VirtualSpoolerRendersDocumentOffsetInGdiBuffer(double offsetMm, bool enabled)
+    {
+        using var assets = new AssetStore();
+        using var fonts = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(fonts);
+        using var renderer = new SceneRenderer(assets, shaper, new TextOnCurveRenderer(fonts, shaper));
+        var capture = new CapturingRasterizer(new SkiaPrintPageRasterizer(renderer));
+        var spooler = new FallbackPrintSpooler(capture);
+        var ticket = new DirectPrintJobTicket(FallbackPrintSpooler.VirtualPrinterName, "Sheet", IncludeCutContour: enabled);
+        await spooler.PrintDocumentAsync(CreateContourDocument(offsetMm), ticket);
+
+        PrintRasterBuffer buffer = Assert.IsType<PrintRasterBuffer>(capture.Buffer);
+        int dpi = spooler.QueryCapabilities(ticket.PrinterName).DpiX;
+        bool HasContour(double xMm) => Enumerable.Range(DomainMath.MmToPixelsRounded(xMm, dpi) - 2, 5)
+            .Any(x => buffer.BgraTopDownBytes[(((buffer.HeightPx / 2) * buffer.WidthPx + x) * 4) + 1] < 205);
+        Assert.Equal(enabled && offsetMm == 0.0, HasContour(10.0));
+        Assert.Equal(enabled && offsetMm == 2.5, HasContour(7.5));
+    }
+
+    private static ZiwaDocument CreateContourDocument(double offsetMm)
+    {
+        var shape = new ShapeNode(NodeId.New(), "Square", new RectMm(10, 5, 10, 10),
+            ShapeKind.Rectangle, new SolidShapeFill(ColorRgba.White));
+        var page = new PageModel(PageId.New(), "Sheet", 30, 20, 0, 0, new SolidBackground(ColorRgba.White), [shape]);
+        return QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BusinessCardFront) with
+        {
+            Pages = [page],
+            PrintSettings = new PrintTicketSpec(CutContourOffsetMm: offsetMm),
+        };
+    }
+
+    private sealed class CapturingRasterizer(IPrintPageRasterizer inner) : IPrintPageRasterizer
+    {
+        public PrintRasterBuffer? Buffer { get; private set; }
+
+        public PrintRasterBuffer RasterizePageForGdi(PageModel page, double dpiX, double dpiY, bool includeBleed,
+            bool includeCropMarks, bool includeRegistrationMarks = false, bool includeCutContour = false,
+            double cutContourOffsetMm = 0.0) =>
+            Buffer = inner.RasterizePageForGdi(page, dpiX, dpiY, includeBleed, includeCropMarks,
+                includeRegistrationMarks, includeCutContour, cutContourOffsetMm);
+    }
+
     [Fact]
     public async Task PageExportService_ExportsMultiPageRasterVectorPdfAndCmykTiffAtomically()
     {

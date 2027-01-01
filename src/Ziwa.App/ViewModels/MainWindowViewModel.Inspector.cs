@@ -31,6 +31,22 @@ public sealed partial class MainWindowViewModel
     [RelayCommand] private void ShowInspectorPage() => InspectorTabIndex = PageTabIndex;
 
     [RelayCommand]
+    private void OpenPageSettingsInInspector()
+    {
+        OpenInspector();
+        InspectorTabIndex = PageTabIndex;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsRenamingAnyLayer))]
+    private NodeId? _editingLayerId;
+
+    [ObservableProperty]
+    private string _editingLayerName = string.Empty;
+
+    public bool IsRenamingAnyLayer => EditingLayerId is not null;
+
+    [RelayCommand]
     private void ShowInspectorWarnings()
     {
         ShowInspectorPage();

@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FluentIcons.Avalonia;
 using FluentIcons.Common;
 using Microsoft.Extensions.DependencyInjection;
@@ -137,6 +138,144 @@ public sealed class Joint3InspectorAndLayersHeadlessTests
             Assert.NotNull(styledRect.Stroke);
             Assert.Equal(3.5, styledRect.Stroke!.WidthMm, 1);
             Assert.Equal(Colors.DarkRed.R, styledRect.Stroke.Color.R);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("hide")]
+    [InlineData("lock")]
+    [InlineData("rename")]
+    [InlineData("up")]
+    [InlineData("down")]
+    [InlineData("Ctrl+]")]
+    [InlineData("Ctrl+[")]
+    public async Task LayerEdit_CommitsCropAsSeparateUndoStep(string action)
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = sp.GetRequiredService<MainWindowViewModel>();
+        var before = vm.Session.CommittedDocument;
+        ImageNode image = before.ActivePage.Nodes.OfType<ImageNode>().First();
+        int index = before.ActivePage.Nodes.IndexOf(image);
+        vm.Session.SetSelection([image.Id]);
+        vm.EnterSelectedCropModeCommand.Execute(null);
+        vm.ZoomInCropCommand.Execute(null);
+        var preview = vm.Document;
+        var cropped = Assert.IsType<ImageNode>(preview.ActivePage.Nodes[index]);
+        Assert.NotEqual(image.Crop, cropped.Crop);
+        Assert.Same(before, vm.Session.CommittedDocument);
+        var row = Assert.Single(vm.LayerItems, item => item.Id == image.Id);
+
+        switch (action)
+        {
+            case "hide":
+                vm.ToggleLayerVisibilityCommand.Execute(row);
+                Assert.False(vm.ActivePage.Nodes[index].IsVisible);
+                break;
+            case "lock":
+                vm.ToggleLayerLockCommand.Execute(row);
+                Assert.True(vm.ActivePage.Nodes[index].IsLocked);
+                break;
+            case "rename":
+                vm.BeginRenameLayerCommand.Execute(row);
+                Assert.False(vm.IsCropModeActive);
+                vm.EditingLayerName = "صورة مقصوصة";
+                vm.CommitRenameLayerCommand.Execute(null);
+                Assert.Equal("صورة مقصوصة", vm.ActivePage.Nodes[index].Name);
+                break;
+            case "up":
+                vm.MoveLayerUpCommand.Execute(row);
+                Assert.Equal(image.Id, vm.ActivePage.Nodes[index + 1].Id);
+                break;
+            case "down":
+                vm.MoveLayerDownCommand.Execute(row);
+                Assert.Equal(image.Id, vm.ActivePage.Nodes[index - 1].Id);
+                break;
+            default:
+                Assert.True(await vm.CommandRegistry.TryExecuteShortcutAsync(action));
+                Assert.Equal(image.Id, vm.ActivePage.Nodes[index + (action == "Ctrl+]" ? 1 : -1)].Id);
+                break;
+        }
+
+        Assert.False(vm.IsCropModeActive);
+        Assert.False(vm.Session.IsInteracting);
+        Assert.Equal(cropped.Crop, vm.ActivePage.Nodes.OfType<ImageNode>().Single(n => n.Id == image.Id).Crop);
+        Assert.Equal(2, vm.Session.UndoCount);
+        Assert.True(vm.Session.Undo());
+        Assert.Same(preview, vm.Session.CommittedDocument);
+        Assert.True(vm.Session.Undo());
+        Assert.Same(before, vm.Session.CommittedDocument);
+    }
+
+    [AvaloniaFact]
+    public async Task LayerEdits_LeaveTextDraftAndUnrelatedPreviewIntact()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = sp.GetRequiredService<MainWindowViewModel>();
+        var before = vm.Document;
+        var text = vm.ActivePage.Nodes.OfType<TextNode>().First();
+        vm.Session.SetSelection([text.Id]);
+        vm.EnterSelectedTextEditCommand.Execute(null);
+        vm.InlineTextEditDraft = "مسودة";
+        var row = Assert.Single(vm.LayerItems, item => item.Id == text.Id);
+        vm.ToggleLayerLockCommand.Execute(row);
+        vm.BeginRenameLayerCommand.Execute(row);
+        Assert.False(await vm.CommandRegistry.TryExecuteShortcutAsync("Ctrl+]"));
+        Assert.False(vm.IsRenamingAnyLayer);
+        Assert.True(vm.IsInlineTextEditOpen);
+        Assert.Equal("مسودة", vm.InlineTextEditDraft);
+        Assert.Same(before, vm.Document);
+
+        vm.CancelInlineTextEditCommand.Execute(null);
+        vm.BeginRenameLayerCommand.Execute(row);
+        vm.EditingLayerName = "اسم جديد";
+        vm.Session.BeginInteraction("تحريك");
+        vm.Session.UpdateTransientPreview(doc => doc with { Title = "معاينة" });
+        var preview = vm.Session.InteractionPreview;
+        vm.CommitRenameLayerCommand.Execute(null);
+        vm.ToggleLayerVisibilityCommand.Execute(row);
+        vm.MoveLayerDownCommand.Execute(row);
+        Assert.False(await vm.CommandRegistry.TryExecuteShortcutAsync("Ctrl+["));
+        Assert.True(vm.IsRenamingAnyLayer);
+        Assert.Equal("اسم جديد", vm.EditingLayerName);
+        Assert.Same(preview, vm.Session.InteractionPreview);
+        Assert.Same(before, vm.Session.CommittedDocument);
+        Assert.Equal(0, vm.Session.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public void LayerMoveButtons_UsePageBoundariesEvenWhenSearchShowsOneRow()
+    {
+        using ServiceProvider sp = Bootstrapper.BuildServiceProvider(useShowcaseDocument: true);
+        var vm = sp.GetRequiredService<MainWindowViewModel>();
+        var window = new MainWindow { DataContext = vm, Width = 960, Height = 640 };
+        try
+        {
+            var nodes = vm.ActivePage.Nodes;
+            var middle = nodes[1] with { Name = "هدف البحث" };
+            var page = vm.ActivePage with { Nodes = [nodes[0], middle, nodes[2]] };
+            vm.Session.ReplaceDocument(vm.Document with { Pages = [page] });
+            vm.Session.SetSelection([middle.Id]);
+            window.Show();
+            InspectorUi.Layout(window);
+            InspectorUi.Click(window, InspectorUi.Visible<TabItem>(window, "LayersTab"));
+            vm.LayerSearchQuery = middle.Name;
+            InspectorUi.Layout(window);
+            var list = InspectorUi.Visible<ItemsControl>(window, "LayersListControl");
+            Button Action(ICommand command) => Assert.Single(list.GetVisualDescendants().OfType<Button>(), b => b.Command == command);
+            Assert.True(Action(vm.MoveLayerUpCommand).IsEffectivelyEnabled);
+            Assert.True(Action(vm.MoveLayerDownCommand).IsEffectivelyEnabled);
+
+            InspectorUi.Click(window, Action(vm.MoveLayerUpCommand));
+            Assert.False(Action(vm.MoveLayerUpCommand).IsEffectivelyEnabled);
+            Assert.True(Action(vm.MoveLayerDownCommand).IsEffectivelyEnabled);
+            InspectorUi.Click(window, Action(vm.MoveLayerDownCommand));
+            InspectorUi.Click(window, Action(vm.MoveLayerDownCommand));
+            Assert.True(Action(vm.MoveLayerUpCommand).IsEffectivelyEnabled);
+            Assert.False(Action(vm.MoveLayerDownCommand).IsEffectivelyEnabled);
         }
         finally
         {

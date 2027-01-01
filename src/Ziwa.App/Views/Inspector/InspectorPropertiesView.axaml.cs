@@ -184,6 +184,7 @@ public partial class InspectorPropertiesView : UserControl
             vm.IsSvgSelected ? "SVG" : "",
             vm.IsStickerSelected ? "ST" : "",
             vm.IsCollageSlotSelected ? "CS" : "",
+            vm.IsCollageSlotWithImageSelected ? "CSI" : "",
             vm.IsShapeSelected ? "SH" : "",
             vm.CanPerformShapeBoolean ? "PB" : "",
             vm.HasSelection ? "S" : "");

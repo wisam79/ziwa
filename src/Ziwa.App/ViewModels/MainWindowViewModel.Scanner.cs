@@ -19,6 +19,11 @@ public sealed partial class MainWindowViewModel
     private SKBitmap? _scannerSourceBitmap;
     private SKBitmap? _scannerRectifiedPreviewBitmap;
     private bool _replacingScannerRegion;
+    private bool _syncingRegionFilter;
+
+    private DocumentScanFilterOption DefaultScanFilter =>
+        AvailableScanFilterOptions.FirstOrDefault(option => option.Filter == _preferences.Current.LastScanFilter)
+        ?? AvailableScanFilterOptions.First(option => option.Filter == DocumentScanFilterKind.MagicColor);
 
     [ObservableProperty] private bool _isDocumentScannerOpen;
 
@@ -127,7 +132,15 @@ public sealed partial class MainWindowViewModel
             DocumentScanFilterOption? match = AvailableScanFilterOptions.FirstOrDefault(o => o.Filter == filter);
             if (match is not null && !Equals(SelectedScanFilterOption, match))
             {
-                SelectedScanFilterOption = match;
+                _syncingRegionFilter = true;
+                try
+                {
+                    SelectedScanFilterOption = match;
+                }
+                finally
+                {
+                    _syncingRegionFilter = false;
+                }
             }
         }
 
@@ -137,7 +150,17 @@ public sealed partial class MainWindowViewModel
 
     partial void OnSelectedScanFilterOptionChanged(DocumentScanFilterOption value)
     {
-        if (value is null || SelectedScannerRegionIndex < 0 || SelectedScannerRegionIndex >= ScannerRegions.Count)
+        if (value is null || _syncingRegionFilter || _isApplyingStickyPreferences)
+        {
+            return;
+        }
+
+        if (!_replacingScannerRegion)
+        {
+            _preferences.Update(p => p with { LastScanFilter = value.Filter });
+        }
+
+        if (SelectedScannerRegionIndex < 0 || SelectedScannerRegionIndex >= ScannerRegions.Count)
         {
             return;
         }
@@ -153,7 +176,17 @@ public sealed partial class MainWindowViewModel
 
     partial void OnSelectedScanDetectionModeOptionChanged(DocumentScanModeOption value)
     {
-        if (value is null || !IsDocumentScannerOpen || IsScannerProcessing || _scannerSourceAssetId.IsEmpty)
+        if (value is null)
+        {
+            return;
+        }
+
+        if (!_isApplyingStickyPreferences)
+        {
+            _preferences.Update(p => p with { LastScanDetectionMode = value.Mode });
+        }
+
+        if (!IsDocumentScannerOpen || IsScannerProcessing || _scannerSourceAssetId.IsEmpty)
         {
             return;
         }
