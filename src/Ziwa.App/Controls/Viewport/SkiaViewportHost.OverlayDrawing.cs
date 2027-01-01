@@ -1,9 +1,7 @@
 using SkiaSharp;
 using Ziwa.Application.Interaction;
-using Ziwa.Domain.Collage;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
-using Ziwa.Rendering.Geometry;
 using Ziwa.Rendering.Typography;
 
 namespace Ziwa.App.Controls;
@@ -339,104 +337,6 @@ public sealed partial class SkiaViewportHost
                 RectMm aabb = HitTestEngine.ComputeRotatedAabb(b, selInfo.RotationDeg);
                 (double hcx, double hBottom) = _viewport.PageMmToDip(aabb.CenterX, aabb.Bottom);
                 DrawHudBadge(canvas, _dragHudText, (float)hcx, (float)hBottom + 10f);
-            }
-        }
-
-        private void DrawExternalDropTargetOverlay(SKCanvas canvas, float scale, CanvasDropTarget drop)
-        {
-            if (_page is null)
-            {
-                return;
-            }
-
-            using var fillPaint = new SKPaint
-            {
-                Style = SKPaintStyle.Fill,
-                Color = _accentColor.WithAlpha(42),
-                IsAntialias = true,
-            };
-            using var strokePaint = new SKPaint
-            {
-                Style = SKPaintStyle.Stroke,
-                Color = _accentColor,
-                StrokeWidth = 2f,
-                IsAntialias = true,
-            };
-
-            if (drop.Kind == CanvasDropTargetKind.CollageSlot &&
-                drop.SlotId is { } sid &&
-                _page.CollageLayout?.Slots.FirstOrDefault(s => s.Id == sid) is { } slot)
-            {
-                RectMm effMm = CollageSlotMath.ComputeEffectiveBoundsMm(slot);
-                (double x, double y) = _viewport.PageMmToDip(effMm.X, effMm.Y);
-                var rect = SKRect.Create((float)x, (float)y, (float)(effMm.Width * scale), (float)(effMm.Height * scale));
-                using SKPath slotPath = MaskPathBuilder.BuildSlotMaskPath(slot, rect, slot.CornerRadiusMm * scale);
-                int save = canvas.Save();
-                try
-                {
-                    if (Math.Abs(slot.FrameRotationDeg) > 0.0001)
-                    {
-                        canvas.RotateDegrees((float)slot.FrameRotationDeg, rect.MidX, rect.MidY);
-                    }
-
-                    canvas.DrawPath(slotPath, fillPaint);
-                    canvas.DrawPath(slotPath, strokePaint);
-                }
-                finally
-                {
-                    canvas.RestoreToCount(save);
-                }
-
-                if (!string.IsNullOrWhiteSpace(drop.HintAr))
-                {
-                    RectMm aabb = HitTestEngine.ComputeRotatedAabb(effMm, slot.FrameRotationDeg);
-                    (double hcx, double hBottom) = _viewport.PageMmToDip(aabb.CenterX, aabb.Bottom);
-                    DrawHudBadge(canvas, drop.HintAr, (float)hcx, (float)hBottom + 8f);
-                }
-
-                return;
-            }
-
-            if (drop.Kind is CanvasDropTargetKind.ShapeImageFill or CanvasDropTargetKind.ReplaceImage &&
-                drop.NodeId is { } nid &&
-                _page.Nodes.FirstOrDefault(n => n.Id == nid) is { } node)
-            {
-                (double nx, double ny) = _viewport.PageMmToDip(node.BoundsMm.X, node.BoundsMm.Y);
-                (double ncx, double ncy) = _viewport.PageMmToDip(node.BoundsMm.CenterX, node.BoundsMm.CenterY);
-                var rect = SKRect.Create((float)nx, (float)ny, (float)(node.BoundsMm.Width * scale), (float)(node.BoundsMm.Height * scale));
-                int save = canvas.Save();
-                try
-                {
-                    if (Math.Abs(node.RotationDeg) > 0.0001)
-                    {
-                        canvas.RotateDegrees((float)node.RotationDeg, (float)ncx, (float)ncy);
-                    }
-
-                    canvas.DrawRect(rect, fillPaint);
-                    canvas.DrawRect(rect, strokePaint);
-                }
-                finally
-                {
-                    canvas.RestoreToCount(save);
-                }
-
-                if (!string.IsNullOrWhiteSpace(drop.HintAr))
-                {
-                    DrawHudBadge(canvas, drop.HintAr, (float)ncx, rect.Bottom + 8f);
-                }
-
-                return;
-            }
-
-            if (drop.Kind == CanvasDropTargetKind.FreeformPoint)
-            {
-                (double px, double py) = _viewport.PageMmToDip(drop.PageXMm, drop.PageYMm);
-                canvas.DrawCircle((float)px, (float)py, 6f, fillPaint);
-                canvas.DrawCircle((float)px, (float)py, 6f, strokePaint);
-                if (!string.IsNullOrWhiteSpace(drop.HintAr))
-                {
-                    DrawHudBadge(canvas, drop.HintAr, (float)px, (float)py + 12f);
-                }
             }
         }
 
