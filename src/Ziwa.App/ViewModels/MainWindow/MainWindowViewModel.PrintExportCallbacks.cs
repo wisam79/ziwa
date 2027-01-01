@@ -16,12 +16,15 @@ public sealed partial class MainWindowViewModel
         else
         {
             ReleasePrintPreviewBitmap();
+            ResetSmartPrintRange();
         }
     }
 
+    private bool CanPersistPrintPreferences => !_isApplyingStickyPreferences && !_isSyncingPrintOptions && !IsSmartPrintRangeActive;
+
     partial void OnSelectedPrinterChanged(PrinterDeviceInfo? value)
     {
-        if (!_isApplyingStickyPreferences)
+        if (CanPersistPrintPreferences)
         {
             bool previousGuard = _isApplyingStickyPreferences;
             _isApplyingStickyPreferences = true;
@@ -57,7 +60,7 @@ public sealed partial class MainWindowViewModel
 
     partial void OnPrintBorderlessChanged(bool value)
     {
-        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        if (CanPersistPrintPreferences)
         {
             _preferences.Update(p => p with { LastPrintBorderless = value });
         }
@@ -73,6 +76,12 @@ public sealed partial class MainWindowViewModel
     {
         if (_isSyncingPrintOptions)
         {
+            return;
+        }
+
+        if (IsSmartPrintRangeActive)
+        {
+            PrintCutContourOffsetMm = Document.PrintSettings.CutContourOffsetMm;
             return;
         }
 
@@ -107,7 +116,7 @@ public sealed partial class MainWindowViewModel
                 o => o.Mode == value);
         }
 
-        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        if (CanPersistPrintPreferences)
         {
             _preferences.Update(p => p with { LastPrintScaleMode = value });
         }
@@ -124,7 +133,7 @@ public sealed partial class MainWindowViewModel
                 o => o.Kind == value);
         }
 
-        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        if (CanPersistPrintPreferences)
         {
             _preferences.Update(p => p with { LastCmykProfile = value });
         }
@@ -134,7 +143,7 @@ public sealed partial class MainWindowViewModel
 
     partial void OnCustomIccFilePathChanged(string? value)
     {
-        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        if (CanPersistPrintPreferences)
         {
             _preferences.Update(p => p with { LastCustomIccFilePath = string.IsNullOrWhiteSpace(value) ? null : value });
         }
@@ -174,7 +183,7 @@ public sealed partial class MainWindowViewModel
 
     private void NotifyPrintOffsetChanged()
     {
-        if (!_isApplyingStickyPreferences && SelectedPrinter is { PrinterName.Length: > 0 } printer)
+        if (CanPersistPrintPreferences && SelectedPrinter is { PrinterName.Length: > 0 } printer)
         {
             double ox = PrintOffsetXMm;
             double oy = PrintOffsetYMm;
@@ -196,7 +205,13 @@ public sealed partial class MainWindowViewModel
 
     partial void OnLastSpoolJobIdChanged(int? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
     partial void OnLastSpoolPrinterNameChanged(string? value) => OnPropertyChanged(nameof(CanCancelLastPrintJob));
-    partial void OnIsPrintExportBusyChanged(bool value) => OnPropertyChanged(nameof(CanExecutePrintOrExport));
+    partial void OnIsPrintExportBusyChanged(bool value) => NotifyPrintAvailability();
+
+    private void NotifyPrintAvailability()
+    {
+        OnPropertyChanged(nameof(CanExecutePrintOrExport));
+        OnPropertyChanged(nameof(CanOpenSmartPrint));
+    }
 
     partial void OnSelectedExportDpiOptionChanged(ExportDpiOption? value)
     {
@@ -205,7 +220,15 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (!_isApplyingStickyPreferences && !_isSyncingPrintOptions)
+        if (IsSmartPrintRangeActive)
+        {
+            _smartExportDpi = value.Dpi;
+            OnPropertyChanged(nameof(EffectiveDpiText));
+            UpdateExportOutputDimensionsBadge();
+            return;
+        }
+
+        if (CanPersistPrintPreferences)
         {
             _preferences.Update(p => p with { LastExportDpi = value.Dpi });
         }
@@ -247,6 +270,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void OpenPrintDialog()
     {
+        if (IsSmartPrintRangeActive)
+        {
+            return;
+        }
+
         RefreshPrinters();
         PrintAllPages = Document.Pages.Length > 1;
         RefreshPrintCalibrationAndPreview();
@@ -278,6 +306,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void FitPrintToPrintableArea()
     {
+        if (IsSmartPrintRangeActive)
+        {
+            return;
+        }
+
         SelectedPrintScaleMode = PrintScaleMode.FitToPrintableArea;
         RefreshPrintCalibrationAndPreview();
         StatusMessage = HasHardwareMarginClipWarning
@@ -307,8 +340,9 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        SmartPrintRange? batch = _smartPrintRange;
         string? picked = await _dialogs.PickOpenIccProfileAsync(ct);
-        if (!string.IsNullOrWhiteSpace(picked))
+        if (ReferenceEquals(batch, _smartPrintRange) && !string.IsNullOrWhiteSpace(picked))
         {
             CustomIccFilePath = picked;
             StatusMessage = $"ملف ICC: {Path.GetFileName(picked)}";

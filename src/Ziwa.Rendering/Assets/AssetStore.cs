@@ -86,6 +86,62 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         _ownsFontRegistry = false;
     }
 
+    private readonly AssetStore? _parent;
+    private long _remainingOriginalBytes = long.MaxValue;
+
+    private AssetStore(AssetStore parent, long maxOriginalBytes)
+        : this(parent._fontRegistry, parent._shaper, previewCacheMaxBytes: 32L * 1024 * 1024)
+    {
+        _parent = parent;
+        _remainingOriginalBytes = Math.Min(maxOriginalBytes, parent._remainingOriginalBytes);
+    }
+
+    // A batch can itself be staged under a dialog. Only promoted originals survive disposal.
+    public AssetStore CreateStage(long maxOriginalBytes)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxOriginalBytes);
+        return new AssetStore(this, maxOriginalBytes);
+    }
+
+    private StoredAsset? FindOriginal(AssetId id) =>
+        _assets.TryGetValue(id, out StoredAsset? stored) ? stored : _parent?.FindOriginal(id);
+
+    public void Promote(IEnumerable<AssetId> ids)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        AssetStore parent = _parent ?? throw new InvalidOperationException("Not a staging store.");
+        lock (parent._assets)
+        {
+            ObjectDisposedException.ThrowIf(parent._disposed, parent);
+            // Preflight the entire selection before publishing any immutable records.
+            StoredAsset[] additions = ids.Distinct().Where(id => parent.FindOriginal(id) is null)
+                .Select(id => FindOriginal(id) ?? throw new InvalidOperationException("Missing staged image."))
+                .ToArray();
+            parent.CheckCapacity(additions.Sum(asset => asset.EncodedBytes.LongLength));
+            foreach (StoredAsset asset in additions)
+            {
+                if (parent._assets.TryAdd(asset.Metadata.Id, asset) && parent._parent is not null)
+                    parent._remainingOriginalBytes -= asset.EncodedBytes.Length;
+            }
+        }
+    }
+
+    private void CheckCapacity(long size)
+    {
+        if (size > _remainingOriginalBytes)
+            throw new InvalidDataException("Staged image byte limit exceeded.");
+    }
+
+    // A thumbnail must not populate or evict the workspace's larger display proxies.
+    public SKBitmap CreateThumbnail(AssetId id)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        StoredAsset asset = FindOriginal(id) ?? throw new InvalidDataException("Missing image.");
+        using SKImage image = DecodeNormalized(asset.EncodedBytes, maxEdgePx: 80, requireComplete: true);
+        return SKBitmap.FromImage(image) ?? throw new InvalidDataException("Could not create thumbnail.");
+    }
+
     public int AssetCount => _assets.Count;
     public int SvgAssetCount => _svgAssets.Count;
     public int CachedPreviewCount => _previewCache.Count;
@@ -102,11 +158,12 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         byte[] hash = SHA256.HashData(encodedBytes);
         var id = new AssetId(Convert.ToHexStringLower(hash));
 
-        if (_assets.ContainsKey(id))
+        if (FindOriginal(id) is not null)
         {
             return id;
         }
 
+        CheckCapacity(encodedBytes.Length);
         byte[] copy = encodedBytes.ToArray();
         using SKData data = SKData.CreateCopy(copy);
         using SKCodec? codec = SKCodec.Create(data);
@@ -130,7 +187,16 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         int logicalHeight = swapsAxes ? codec.Info.Width : codec.Info.Height;
 
         var metadata = new AssetMetadata(id, logicalWidth, logicalHeight, origin);
-        _assets.TryAdd(id, new StoredAsset(copy, metadata));
+        lock (_assets)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (FindOriginal(id) is null)
+            {
+                CheckCapacity(copy.Length);
+                if (_assets.TryAdd(id, new StoredAsset(copy, metadata)) && _parent is not null)
+                    _remainingOriginalBytes -= copy.Length;
+            }
+        }
         return id;
     }
 
@@ -171,7 +237,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
     public bool TryGetEncodedBytes(AssetId assetId, out byte[]? bytes)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_assets.TryGetValue(assetId, out StoredAsset? stored))
+        if (FindOriginal(assetId) is { } stored)
         {
             bytes = (byte[])stored.EncodedBytes.Clone();
             return true;
@@ -183,7 +249,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
 
     public bool TryGetMetadata(AssetId assetId, out AssetMetadata? metadata)
     {
-        if (_assets.TryGetValue(assetId, out StoredAsset? stored))
+        if (FindOriginal(assetId) is { } stored)
         {
             metadata = stored.Metadata;
             return true;
@@ -211,7 +277,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
 
         if (!_assets.TryGetValue(assetId, out StoredAsset? stored))
         {
-            return default;
+            return _parent?.AcquireImage(assetId, qualityMode) ?? default;
         }
 
         if (qualityMode == RenderQualityMode.InteractivePreview)
@@ -221,7 +287,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
                 return new AssetImageLease(cached);
             }
 
-            SKImage decodedPreview = DecodeNormalized(stored.EncodedBytes, MaxPreviewEdgePx);
+            SKImage decodedPreview = DecodeNormalized(stored.EncodedBytes, _parent is null ? MaxPreviewEdgePx : 1024);
             RefCountedSkImage cachedInstance = _previewCache.PutAndAcquire(assetId, decodedPreview);
             return new AssetImageLease(cachedInstance);
         }
@@ -235,7 +301,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         return _svgAssets.TryGetValue(svgAssetId, out StoredSvgAsset? stored)
             ? stored.Svg.Picture
-            : null;
+            : _parent?.AcquireSvgPicture(svgAssetId);
     }
 
     public SKPicture? GetOrBuildSvgPicture(string rawSvgXml)
@@ -244,7 +310,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         return AcquireSvgPicture(id);
     }
 
-    private static SKImage DecodeNormalized(byte[] encodedBytes, int? maxEdgePx)
+    private static SKImage DecodeNormalized(byte[] encodedBytes, int? maxEdgePx, bool requireComplete = false)
     {
         using SKData data = SKData.CreateCopy(encodedBytes);
         using SKCodec? codec = SKCodec.Create(data);
@@ -271,7 +337,7 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
         decodeInfo = decodeInfo.WithColorType(SKColorType.Rgba8888).WithAlphaType(SKAlphaType.Premul);
         using var decodedBitmap = new SKBitmap(decodeInfo);
         SKCodecResult result = codec.GetPixels(decodeInfo, decodedBitmap.GetPixels());
-        if (result is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+        if (result != SKCodecResult.Success && (requireComplete || result != SKCodecResult.IncompleteInput))
         {
             throw new InvalidDataException($"Failed to decode raster asset ({result}).");
         }
@@ -353,9 +419,12 @@ public sealed class AssetStore : IRenderAssetProvider, IDisposable
             return;
         }
 
-        _disposed = true;
+        lock (_assets)
+        {
+            _disposed = true;
+            _assets.Clear();
+        }
         _previewCache.Dispose();
-        _assets.Clear();
 
         foreach (StoredSvgAsset svg in _svgAssets.Values)
         {

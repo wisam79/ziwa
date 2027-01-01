@@ -128,7 +128,7 @@ public static class PrintCalibrationPlanner
              (leftMm + contentWidthMm) > (printableLeftMm + printableWidthMm + 0.05) ||
              (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05)));
 
-        return new PhysicalPrintCalibrationPlan(
+        var plan = new PhysicalPrintCalibrationPlan(
             SheetWidthMm: capabilities.PhysicalWidthMm,
             SheetHeightMm: capabilities.PhysicalHeightMm,
             PrintableLeftMm: printableLeftMm,
@@ -145,6 +145,28 @@ public static class PrintCalibrationPlanner
             DestDcHeightPx: destDcHeightPx,
             ClipsAtHardwareMargins: clips,
             ScaleFactor: scaleFactor);
+
+        // Production sheets leave hardware margins blank. Only the planned region must fit.
+        if (ticket.PlannedPrintableAreaMm is { } expected)
+        {
+            bool changed = ticket.ScaleMode != PrintScaleMode.ActualSize1To1 || ticket.IncludeBleed ||
+                ticket.IncludeCropMarks || ticket.IncludeRegistrationMarks || ticket.IncludeCutContour ||
+                SmartPrintSheets.PrintableArea(page, plan) != expected;
+            return plan with { ClipsAtHardwareMargins = changed };
+        }
+
+        return plan;
+    }
+
+    public static PhysicalPrintCalibrationPlan ComputeJobPlan(PageModel page, HardwarePrintCapabilities capabilities, DirectPrintJobTicket ticket)
+    {
+        PhysicalPrintCalibrationPlan plan = ComputeCalibrationPlan(page, capabilities, ticket);
+        if (ticket.PlannedPrintableAreaMm is not null && plan.ClipsAtHardwareMargins)
+        {
+            throw new InvalidOperationException("تغيّرت مساحة الطابعة — أعد التوزيع قبل الطباعة.");
+        }
+
+        return plan;
     }
 
     private static void ValidateCalibrationInputs(
@@ -250,7 +272,7 @@ public sealed class VirtualPrintSpoolerCore : IPrintSpooler
             cancellationToken.ThrowIfCancellationRequested();
 
             PageModel page = document.Pages[pageIndex];
-            PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(page, capabilities, ticket);
+            PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeJobPlan(page, capabilities, ticket);
             firstPagePlan ??= plan;
 
             _ = _rasterizer.RasterizePageForGdi(

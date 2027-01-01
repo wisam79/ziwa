@@ -10,27 +10,30 @@ namespace Ziwa.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
-    private DirectPrintJobTicket BuildCurrentDirectPrintTicket(string printerName) =>
+    private DirectPrintJobTicket BuildCurrentDirectPrintTicket(string? printerName = null) =>
         new(
-            PrinterName: printerName,
+            PrinterName: printerName ?? SelectedPrinter?.PrinterName ?? PrintCalibrationPlanner.VirtualPrinterName,
             DocumentTitle: Document.Title,
             Orientation: SelectedPrintOrientation,
             Copies: Math.Clamp(PrintCopies, 1, 99),
             Borderless: PrintBorderless,
             IncludeBleed: PrintIncludeBleed,
             IncludeCropMarks: PrintIncludeCropMarks,
-            PageRange: PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly,
+            PageRange: IsSmartPrintRangeActive ? ExportPageRangeKind.SpecificPages :
+                PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly,
+            SpecificPageIndices: _smartPrintRange?.Indices ?? default,
             IncludeRegistrationMarks: PrintIncludeRegistrationMarks,
             IncludeCutContour: PrintIncludeCutContour,
             OffsetXMm: PrintOffsetXMm,
             OffsetYMm: PrintOffsetYMm,
-            ScaleMode: SelectedPrintScaleMode);
+            ScaleMode: SelectedPrintScaleMode,
+            PlannedPrintableAreaMm: _smartPrintRange?.Paper.PrintableArea);
 
     private void UpdateExportOutputDimensionsBadge()
     {
         ExportOutputDimensions dims = PrintCalibrationPlanner.ComputeOutputDimensions(
             ActivePage,
-            Document.PrintSettings.ExportDpi,
+            CurrentExportDpi,
             PrintIncludeBleed,
             PrintIncludeCropMarks,
             PrintIncludeRegistrationMarks);
@@ -41,6 +44,16 @@ public sealed partial class MainWindowViewModel
 
     private void RefreshPrintCalibrationAndPreview()
     {
+        if (_isSyncingPrintOptions || !ValidateSmartPrintRange())
+        {
+            return;
+        }
+
+        if (_smartPrintRange is { } batch)
+        {
+            SyncSmartPrintGeometry(batch, restore: false);
+        }
+
         UpdateExportOutputDimensionsBadge();
 
         string printerName = SelectedPrinter?.PrinterName ?? PrintCalibrationPlanner.VirtualPrinterName;
@@ -52,19 +65,20 @@ public sealed partial class MainWindowViewModel
         UpdatePrintSheetPreview(plan, ticket);
     }
 
-    private HardwarePrintCapabilities ResolvePrintCapabilities(string printerName)
+    private HardwarePrintCapabilities ResolvePrintCapabilities(string printerName, PrintOrientationKind? orientation = null)
     {
+        PrintOrientationKind direction = orientation ?? SelectedPrintOrientation;
         try
         {
             return _printSpooler is not null
-                ? _printSpooler.QueryCapabilities(printerName, SelectedPrintOrientation)
-                : PrintCalibrationPlanner.CreateVirtualA4Capabilities(printerName, SelectedPrintOrientation, PrintBorderless);
+                ? _printSpooler.QueryCapabilities(printerName, direction)
+                : PrintCalibrationPlanner.CreateVirtualA4Capabilities(printerName, direction, PrintBorderless);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (orientation is null)
         {
             HardwarePrintCapabilities fallback = PrintCalibrationPlanner.CreateVirtualA4Capabilities(
                 printerName,
-                SelectedPrintOrientation,
+                direction,
                 PrintBorderless);
             StatusMessage = $"تعذر قراءة المقاسات — افتراضي ({ex.Message})";
             return fallback;
@@ -146,7 +160,7 @@ public sealed partial class MainWindowViewModel
         Func<CancellationToken, Task> operation,
         CancellationToken externalCt)
     {
-        if (IsPrintExportBusy || _isPickingExportDestination)
+        if (IsPrintExportBusy || _isPickingExportDestination || !ValidateSmartPrintRange())
         {
             return;
         }
@@ -209,6 +223,22 @@ public sealed partial class MainWindowViewModel
             ct);
     }
 
+    private Task<T> RunExportWorkerAsync<T>(Func<Task<T>> export, CancellationToken token)
+    {
+        // The export service reads the workspace at entry, not when the job is queued.
+        ZiwaDocument? batchDocument = IsSmartPrintRangeActive ? Document : null;
+        return Task.Run(() =>
+        {
+            token.ThrowIfCancellationRequested();
+            if (batchDocument is not null && !ReferenceEquals(batchDocument, Document))
+            {
+                throw new OperationCanceledException(token);
+            }
+
+            return export();
+        }, token);
+    }
+
     private async Task ExportVectorPdfCoreAsync(CancellationToken ct)
     {
         string? outputPath = await ResolveExportDestinationAsync(
@@ -222,27 +252,24 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        ExportPageRangeKind range = PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly;
-        double dpi = Document.PrintSettings.ExportDpi;
-        bool includeBleed = PrintIncludeBleed;
-        bool includeCropMarks = PrintIncludeCropMarks;
-        bool includeRegistrationMarks = PrintIncludeRegistrationMarks;
-        bool includeCutContour = PrintIncludeCutContour;
+        double dpi = CurrentExportDpi;
+        DirectPrintJobTicket ticket = BuildCurrentDirectPrintTicket();
 
         await RunPrintExportOperationAsync(
             "جارٍ تصدير مستند Vector PDF المتجه...",
             "تم إلغاء تصدير PDF",
             async token =>
             {
-                ExportArtifactResult result = await Task.Run(
+                ExportArtifactResult result = await RunExportWorkerAsync(
                     () => _exportService.ExportVectorPdfAsync(
                         outputPath,
                         dpi,
-                        pageRange: range,
-                        includeBleed: includeBleed,
-                        includeCropMarks: includeCropMarks,
-                        includeRegistrationMarks: includeRegistrationMarks,
-                        includeCutContour: includeCutContour,
+                        pageRange: ticket.PageRange,
+                        specificPageIndices: ticket.SpecificPageIndices,
+                        includeBleed: ticket.IncludeBleed,
+                        includeCropMarks: ticket.IncludeCropMarks,
+                        includeRegistrationMarks: ticket.IncludeRegistrationMarks,
+                        includeCutContour: ticket.IncludeCutContour,
                         cancellationToken: token),
                     token);
 
@@ -273,29 +300,26 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        double dpi = Document.PrintSettings.ExportDpi;
+        double dpi = CurrentExportDpi;
         CmykProfileKind profileKind = SelectedCmykProfile;
         string? customIccPath = profileKind == CmykProfileKind.CustomIcc ? CustomIccFilePath : null;
-        bool includeBleed = PrintIncludeBleed;
-        bool includeCropMarks = PrintIncludeCropMarks;
-        bool includeRegistrationMarks = PrintIncludeRegistrationMarks;
-        bool includeCutContour = PrintIncludeCutContour;
+        DirectPrintJobTicket ticket = BuildCurrentDirectPrintTicket();
 
         await RunPrintExportOperationAsync(
             "جارٍ تصيير وتحويل CMYK TIFF...",
             "تم إلغاء تصدير CMYK TIFF",
             async token =>
             {
-                ExportArtifactResult result = await Task.Run(
+                ExportArtifactResult result = await RunExportWorkerAsync(
                     () => _exportService.ExportActivePageCmykTiffAsync(
                         outputPath,
                         dpi,
                         profileKind: profileKind,
                         customIccFilePath: customIccPath,
-                        includeBleed: includeBleed,
-                        includeCropMarks: includeCropMarks,
-                        includeRegistrationMarks: includeRegistrationMarks,
-                        includeCutContour: includeCutContour,
+                        includeBleed: ticket.IncludeBleed,
+                        includeCropMarks: ticket.IncludeCropMarks,
+                        includeRegistrationMarks: ticket.IncludeRegistrationMarks,
+                        includeCutContour: ticket.IncludeCutContour,
                         cancellationToken: token),
                     token);
 
@@ -321,16 +345,23 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
+        if (!ValidateSmartPrintRange())
+        {
+            return null;
+        }
+
+        SmartPrintRange? batch = _smartPrintRange;
         _isPickingExportDestination = true;
-        OnPropertyChanged(nameof(CanExecutePrintOrExport));
+        NotifyPrintAvailability();
         try
         {
-            return await ResolveExportDestinationCoreAsync(defaultFileName, suggestedBaseName, extension, fileTypeLabel, ct);
+            string? path = await ResolveExportDestinationCoreAsync(defaultFileName, suggestedBaseName, extension, fileTypeLabel, ct);
+            return ReferenceEquals(batch, _smartPrintRange) && ValidateSmartPrintRange() ? path : null;
         }
         finally
         {
             _isPickingExportDestination = false;
-            OnPropertyChanged(nameof(CanExecutePrintOrExport));
+            NotifyPrintAvailability();
         }
     }
 
@@ -392,28 +423,25 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        ExportPageRangeKind range = PrintAllPages ? ExportPageRangeKind.AllPages : ExportPageRangeKind.ActivePageOnly;
-        double dpi = Document.PrintSettings.ExportDpi;
-        bool includeBleed = PrintIncludeBleed;
-        bool includeCropMarks = PrintIncludeCropMarks;
-        bool includeRegistrationMarks = PrintIncludeRegistrationMarks;
-        bool includeCutContour = PrintIncludeCutContour;
+        double dpi = CurrentExportDpi;
+        DirectPrintJobTicket ticket = BuildCurrentDirectPrintTicket();
 
         await RunPrintExportOperationAsync(
             $"جارٍ تصدير {ext.ToUpperInvariant()} بدقة {dpi:0} DPI...",
             $"تم إلغاء تصدير {ext.ToUpperInvariant()}",
             async token =>
             {
-                IReadOnlyList<ExportArtifactResult> results = await Task.Run(
+                IReadOnlyList<ExportArtifactResult> results = await RunExportWorkerAsync(
                     () => _exportService.ExportPagesRasterAsync(
                         outputPath,
                         dpi,
                         asJpeg: asJpeg,
-                        pageRange: range,
-                        includeBleed: includeBleed,
-                        includeCropMarks: includeCropMarks,
-                        includeRegistrationMarks: includeRegistrationMarks,
-                        includeCutContour: includeCutContour,
+                        pageRange: ticket.PageRange,
+                        specificPageIndices: ticket.SpecificPageIndices,
+                        includeBleed: ticket.IncludeBleed,
+                        includeCropMarks: ticket.IncludeCropMarks,
+                        includeRegistrationMarks: ticket.IncludeRegistrationMarks,
+                        includeCutContour: ticket.IncludeCutContour,
                         cancellationToken: token),
                     token);
 

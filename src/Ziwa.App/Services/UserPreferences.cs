@@ -25,6 +25,16 @@ public sealed record WindowPlacementPreferences(
 
 public sealed record PrinterCalibrationPreference(double OffsetXMm, double OffsetYMm);
 
+public sealed record SmartPrintPricing(bool Enabled, double PaperCost, double PrintCost, string Unit)
+{
+    internal static SmartPrintPricing Default { get; } = new(false, 0, 0, "وحدة");
+    internal const int MaxUnitLength = 8;
+    private const double MaxCost = 1_000_000_000;
+
+    internal bool IsValid => PaperCost is >= 0 and <= MaxCost && PrintCost is >= 0 and <= MaxCost &&
+        SmartPrintRecipe.ValidLabel(Unit, MaxUnitLength);
+}
+
 /// <summary>
 /// تفضيلات المستخدم المحلية. تُحفظ في ملف JSON صغير داخل مجلد بيانات التطبيق
 /// ولا تدخل أبداً في ملف المشروع أو النسخ الاحتياطية.
@@ -40,6 +50,9 @@ public sealed record UserPreferences
     public string? LastProjectPath { get; init; }
     public WindowPlacementPreferences? Window { get; init; }
     public bool? InspectorOpen { get; init; }
+    public SmartPrintSettings? SmartPrint { get; init; }
+    public IReadOnlyList<SmartPrintRecipe> SmartRecipes { get; init; } = [];
+    public SmartPrintPricing? SmartPricing { get; init; }
     public string? LastPrinterName { get; init; }
     public Dictionary<string, PrinterCalibrationPreference>? PrinterOffsets { get; init; }
     public PrintScaleMode? LastPrintScaleMode { get; init; }
@@ -187,7 +200,12 @@ public sealed class JsonUserPreferencesService : IUserPreferencesService
     }
 
     private static UserPreferences Normalize(UserPreferences preferences) =>
-        preferences with { SchemaVersion = UserPreferences.CurrentSchemaVersion };
+        preferences with
+        {
+            SchemaVersion = UserPreferences.CurrentSchemaVersion,
+            SmartRecipes = SmartPrintRecipe.Normalize(preferences.SmartRecipes),
+            SmartPricing = preferences.SmartPricing is { IsValid: true } pricing ? pricing with { Unit = pricing.Unit.Trim() } : null,
+        };
 
     private static UserPreferences Load(string path)
     {

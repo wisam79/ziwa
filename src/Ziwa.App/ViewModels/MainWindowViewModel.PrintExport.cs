@@ -80,8 +80,9 @@ public sealed partial class MainWindowViewModel
     public bool HasLastExportedFile => !string.IsNullOrWhiteSpace(LastExportedFilePath);
 
     public SKBitmap? PrintSheetPreviewBitmap => _printSheetPreviewBitmap;
-    public string EffectiveDpiText => $"{Document.PrintSettings.ExportDpi:0} DPI";
-    public string PrintPreviewPageIndicatorText => $"صفحة {Document.ActivePageIndex + 1} من {Document.Pages.Length}";
+    public string EffectiveDpiText => $"{CurrentExportDpi:0} DPI";
+    public string PrintPreviewPageIndicatorText =>
+        $"صفحة {Document.ActivePageIndex - FirstPreviewIndex + 1} من {LastPreviewIndex - FirstPreviewIndex + 1}";
     public bool CanCancelLastPrintJob => LastSpoolJobId is > 0 && !string.IsNullOrWhiteSpace(LastSpoolPrinterName);
     public bool CanExecutePrintOrExport => !IsPrintExportBusy && !_isPickingExportDestination;
     public bool HasNonZeroPrintOffset => Math.Abs(PrintOffsetXMm) > 0.01 || Math.Abs(PrintOffsetYMm) > 0.01;
@@ -164,7 +165,7 @@ public sealed partial class MainWindowViewModel
         try
         {
             PrintCutContourOffsetMm = Document.PrintSettings.CutContourOffsetMm;
-            double docDpi = Document.PrintSettings.ExportDpi;
+            double docDpi = CurrentExportDpi;
             SelectedExportDpiOption = AvailableExportDpiOptions
                 .OrderBy(o => Math.Abs(o.Dpi - docDpi))
                 .FirstOrDefault();
@@ -187,7 +188,7 @@ public sealed partial class MainWindowViewModel
         }
 
         OnPropertyChanged(nameof(EffectiveDpiText));
-        OnPropertyChanged(nameof(PrintPreviewPageIndicatorText));
+        NotifyPrintPreviewNavigation();
         UpdateExportOutputDimensionsBadge();
     }
 

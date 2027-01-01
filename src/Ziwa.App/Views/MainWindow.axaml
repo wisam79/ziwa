@@ -470,6 +470,7 @@
     <dialogs:CommandPaletteView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsCommandPaletteOpen}" />
     <dialogs:StickerStudioView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsStickerStudioOpen}" />
     <dialogs:PrintExportDialogView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsPrintDialogOpen}" />
+    <dialogs:SmartPrintDialogView x:Name="SmartPrintDialog" Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsSmartPrintOpen}" />
     <views:ProjectLibraryView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsProjectLibraryOpen}" />
     <views:AiMaskEditorView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsMaskEditorOpen}" />
     <views:DocumentScannerView Grid.Row="1" Grid.RowSpan="4" IsVisible="{Binding IsDocumentScannerOpen}" />

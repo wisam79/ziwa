@@ -31,10 +31,11 @@ internal static class FittedImageRect
         int imageHeight,
         double zoom = 1.0,
         double panX = 0.0,
-        double panY = 0.0)
+        double panY = 0.0,
+        float paddingDip = PadDip)
     {
-        float availW = Math.Max(1f, (float)controlWidth - (PadDip * 2f));
-        float availH = Math.Max(1f, (float)controlHeight - (PadDip * 2f));
+        float availW = Math.Max(1f, (float)controlWidth - (paddingDip * 2f));
+        float availH = Math.Max(1f, (float)controlHeight - (paddingDip * 2f));
         float fitScale = Math.Min(availW / imageWidth, availH / imageHeight) * (float)zoom;
         float drawW = imageWidth * fitScale;
         float drawH = imageHeight * fitScale;

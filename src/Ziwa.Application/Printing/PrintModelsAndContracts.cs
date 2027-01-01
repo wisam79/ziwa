@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Ziwa.Domain.Math;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.PrePress;
+using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Application.Printing;
 
@@ -67,7 +68,8 @@ public sealed record DirectPrintJobTicket(
     bool IncludeCutContour = false,
     double OffsetXMm = 0.0,
     double OffsetYMm = 0.0,
-    PrintScaleMode ScaleMode = PrintScaleMode.ActualSize1To1);
+    PrintScaleMode ScaleMode = PrintScaleMode.ActualSize1To1,
+    RectMm? PlannedPrintableAreaMm = null);
 
 public sealed record PhysicalPrintCalibrationPlan(
     double SheetWidthMm,

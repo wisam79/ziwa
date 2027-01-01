@@ -142,6 +142,8 @@ public sealed partial class MainWindowViewModel : IDisposable
 
         OnPropertyChanged(nameof(IsProjectBusy));
         OnPropertyChanged(nameof(IsProjectEditable));
+        OnPropertyChanged(nameof(CanOpenSmartPrint));
+        OnPropertyChanged(nameof(CanApplySmartPrint));
         OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(IsNewProject));
         OnPropertyChanged(nameof(ProjectWindowTitle));
@@ -300,6 +302,7 @@ public sealed partial class MainWindowViewModel : IDisposable
         DisposeScannerResources();
         DisposeAccountResources();
         DisposePhoneBridgeResources();
+        CloseSmartPrint();
         DisposePrintExportResources();
     }
 }

@@ -132,17 +132,21 @@ public sealed class GdiPrintSpooler : IPrintSpooler
         using SafeGdiDcHandle hdc = CreateConfiguredPrinterDc(ticket.PrinterName, ticket.Orientation, copies: 1);
         HardwarePrintCapabilities capabilities = ReadCapabilitiesFromDc(ticket.PrinterName, hdc);
 
-        var preparedPages = new List<(PrintRasterBuffer Buffer, PhysicalPrintCalibrationPlan Plan)>(pageIndices.Length);
+        PrintRasterBuffer Rasterize(PageModel page) => _rasterizer.RasterizePageForGdi(
+            page, capabilities.DpiX, capabilities.DpiY,
+            ticket.IncludeBleed, ticket.IncludeCropMarks, ticket.IncludeRegistrationMarks, ticket.IncludeCutContour,
+            cutContourOffsetMm: document.PrintSettings.CutContourOffsetMm);
+
+        // Validate every sheet before starting the job. For large production runs retain only
+        // geometry, not a full printer-resolution bitmap for every sheet in the batch.
+        bool streamBatch = ticket.PlannedPrintableAreaMm is not null && pageIndices.Length > 1;
+        var preparedPages = new List<(PageModel Page, PrintRasterBuffer? Buffer, PhysicalPrintCalibrationPlan Plan)>(pageIndices.Length);
         foreach (int pageIndex in pageIndices)
         {
             cancellationToken.ThrowIfCancellationRequested();
             PageModel page = document.Pages[pageIndex];
-            PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeCalibrationPlan(page, capabilities, ticket);
-            PrintRasterBuffer raster = _rasterizer.RasterizePageForGdi(
-                page, capabilities.DpiX, capabilities.DpiY,
-                ticket.IncludeBleed, ticket.IncludeCropMarks, ticket.IncludeRegistrationMarks, ticket.IncludeCutContour,
-                cutContourOffsetMm: document.PrintSettings.CutContourOffsetMm);
-            preparedPages.Add((raster, plan));
+            PhysicalPrintCalibrationPlan plan = PrintCalibrationPlanner.ComputeJobPlan(page, capabilities, ticket);
+            preparedPages.Add((page, streamBatch ? null : Rasterize(page), plan));
         }
 
         var docInfo = new DOCINFOW
@@ -163,8 +167,10 @@ public sealed class GdiPrintSpooler : IPrintSpooler
         {
             for (int copy = 0; copy < copies; copy++)
             {
-                foreach ((PrintRasterBuffer raster, PhysicalPrintCalibrationPlan plan) in preparedPages)
+                foreach (var (page, buffer, plan) in preparedPages)
                 {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    PrintRasterBuffer raster = buffer ?? Rasterize(page);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (StartPage(hdc) <= 0)
                     {

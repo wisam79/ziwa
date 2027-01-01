@@ -16,9 +16,18 @@ public sealed class SkiaBitmapPreviewControl : Control
     public static readonly StyledProperty<IBrush?> PasteboardBrushProperty =
         AvaloniaProperty.Register<SkiaBitmapPreviewControl, IBrush?>(nameof(PasteboardBrush));
 
+    public static readonly StyledProperty<bool> IsThumbnailProperty =
+        AvaloniaProperty.Register<SkiaBitmapPreviewControl, bool>(nameof(IsThumbnail));
+
+    public bool IsThumbnail
+    {
+        get => GetValue(IsThumbnailProperty);
+        set => SetValue(IsThumbnailProperty, value);
+    }
+
     static SkiaBitmapPreviewControl()
     {
-        AffectsRender<SkiaBitmapPreviewControl>(PreviewBitmapProperty, PasteboardBrushProperty);
+        AffectsRender<SkiaBitmapPreviewControl>(PreviewBitmapProperty, PasteboardBrushProperty, IsThumbnailProperty);
     }
 
     public SkiaBitmapPreviewControl()
@@ -51,10 +60,10 @@ public sealed class SkiaBitmapPreviewControl : Control
 
         SKBitmap? bmp = PreviewBitmap;
         SKImage? snapshot = bmp is not null && bmp.Handle != IntPtr.Zero ? SKImage.FromBitmap(bmp) : null;
-        context.Custom(new PreviewDrawOperation(new Rect(0, 0, Bounds.Width, Bounds.Height), snapshot, bg));
+        context.Custom(new PreviewDrawOperation(new Rect(0, 0, Bounds.Width, Bounds.Height), snapshot, bg, IsThumbnail));
     }
 
-    private sealed class PreviewDrawOperation(Rect bounds, SKImage? image, SKColor bgColor) : ICustomDrawOperation
+    private sealed class PreviewDrawOperation(Rect bounds, SKImage? image, SKColor bgColor, bool thumbnail) : ICustomDrawOperation
     {
         public Rect Bounds { get; } = bounds;
         public void Dispose() => image?.Dispose();
@@ -80,6 +89,14 @@ public sealed class SkiaBitmapPreviewControl : Control
 
                 if (image is null || image.Width <= 0 || image.Height <= 0)
                 {
+                    return;
+                }
+
+                if (thumbnail)
+                {
+                    var fit = FittedImageRect.Compute(Bounds.Width, Bounds.Height, image.Width, image.Height, paddingDip: 1);
+                    using var thumbPaint = new SKPaint { FilterQuality = SKFilterQuality.Low };
+                    canvas.DrawImage(image, fit, thumbPaint);
                     return;
                 }
 

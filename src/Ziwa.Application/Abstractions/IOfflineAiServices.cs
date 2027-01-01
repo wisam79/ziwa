@@ -57,6 +57,13 @@ public interface IFaceFramingService
         CancellationToken cancellationToken = default);
 }
 
+// Read a validated file without publishing it to the document's asset store.
+public interface IImageFileReader
+{
+    Task<(string Name, ReadOnlyMemory<byte> Bytes)> ReadImageFileAsync(
+        string filePath, CancellationToken cancellationToken = default);
+}
+
 public interface IImageAssetImporter
 {
     Task<AssetId> ImportImageFileAsync(string filePath, CancellationToken cancellationToken = default);

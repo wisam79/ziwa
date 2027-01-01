@@ -1,0 +1,297 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:prt="using:Ziwa.Application.Printing"
+             xmlns:services="using:Ziwa.App.Services"
+             xmlns:controls="using:Ziwa.App.Controls"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="Ziwa.App.Views.Dialogs.SmartPrintDialogView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SmartPresetTemplate" x:DataType="vm:SmartPrintPreset">
+      <TextBlock Text="{Binding Label}" FlowDirection="LeftToRight" FontSize="12" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <controls:StudioDialogShell Title="التوزيع الذكي"
+                              Subtitle="{Binding SmartPaperText}"
+                              CloseCommand="{Binding CloseSmartPrintCommand}"
+                              CloseToolTip="إغلاق التوزيع الذكي"
+                              CloseAccessibleName="إغلاق التوزيع الذكي"
+                              DialogWidth="1100" DialogMaxHeight="780"
+                              DialogVerticalAlignment="Stretch" ScrollableBody="False">
+    <Grid ColumnDefinitions="9*,11*" ColumnSpacing="12">
+      <TabControl x:Name="SmartPrintTabs" SelectedIndex="0" Padding="0" Background="{DynamicResource ZiwaTransparentBrush}"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                  AutomationProperties.Name="إعدادات التوزيع الذكي">
+        <TabItem x:Name="SmartPhotosTab" Header="الصور والتوزيع" FontSize="13" Padding="8,4"
+                 AutomationProperties.Name="الصور والتوزيع">
+          <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,6,0,0">
+            <controls:StudioCard>
+              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+                <controls:StudioNumberField x:Name="SmartMarginField" Label="الهامش" Unit="مم"
+                                            Increment="0.5" FormatString="G" Value="{Binding SmartMarginMm}"
+                                            ToolTip.Tip="الهامش حول الورقة" AccessibleName="هامش الورقة بالمليمتر" />
+                <controls:StudioNumberField x:Name="SmartGapField" Grid.Column="1" Label="الفاصل" Unit="مم"
+                                            Increment="0.5" FormatString="G" Value="{Binding SmartGapMm}"
+                                            ToolTip.Tip="المسافة بين الصور" AccessibleName="الفاصل بين الصور بالمليمتر" />
+                <CheckBox x:Name="SmartAllowRotationCheckBox" Grid.Row="1" Content="السماح بالتدوير"
+                          IsChecked="{Binding SmartAllowRotation}" ToolTip.Tip="تدوير الصور لتحسين التوزيع"
+                          AutomationProperties.Name="السماح بتدوير الصور" />
+                <CheckBox x:Name="SmartTrimMarksCheckBox" Grid.Row="1" Grid.Column="1" Content="علامات القص"
+                          IsChecked="{Binding SmartTrimMarks}" ToolTip.Tip="إضافة علامات القص"
+                          AutomationProperties.Name="علامات القص" />
+              </Grid>
+            </controls:StudioCard>
+
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="0,8">
+              <Button x:Name="ImportSmartPhotosButton" Classes="studioTinted" Command="{Binding ImportSmartPhotosCommand}"
+                      IsEnabled="{Binding CanImportSmartPhotos}" ToolTip.Tip="إضافة صور من ملفات إلى التوزيع"
+                      AutomationProperties.Name="استيراد صور للتوزيع">
+                <StackPanel Classes="workspaceActionLabel">
+                  <ic:FluentIcon Icon="Add" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
+                  <TextBlock Text="استيراد صور" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="SmartSelectAllButton" Grid.Column="1" Classes="studioSubtle" Content="الكل"
+                      Command="{Binding SmartSelectAllCommand}" IsEnabled="{Binding HasSmartPhotos}"
+                      ToolTip.Tip="تضمين كل الصور" AutomationProperties.Name="تضمين كل الصور" />
+              <Button x:Name="SmartSelectSelectionButton" Grid.Column="2" Classes="studioSubtle" Content="المحددة فقط"
+                      Command="{Binding SmartSelectSelectionCommand}" IsEnabled="{Binding HasSmartSelection}"
+                      ToolTip.Tip="تضمين الصور المحددة على الورقة فقط" AutomationProperties.Name="تضمين الصور المحددة فقط" />
+            </Grid>
+            <StackPanel Grid.Row="2">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,0,0,6" IsVisible="{Binding IsSmartImporting}">
+                <ProgressBar IsIndeterminate="{Binding IsSmartImporting}" Height="4" VerticalAlignment="Center"
+                             AutomationProperties.Name="جارٍ استيراد الصور" />
+                <Button Grid.Column="1" Classes="studioSubtle" Content="إلغاء" Command="{Binding ImportSmartPhotosCancelCommand}"
+                        ToolTip.Tip="إلغاء استيراد الدفعة الحالية" AutomationProperties.Name="إلغاء استيراد الصور" />
+              </Grid>
+              <TextBlock x:Name="SmartImportStatusTextBlock" Text="{Binding SmartImportStatus}" ToolTip.Tip="{Binding SmartImportStatus}"
+                         IsVisible="{Binding SmartImportStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                         Margin="0,0,0,6" FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                         AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+            <TextBlock x:Name="SmartEmptyTextBlock" Grid.Row="3" IsVisible="{Binding !HasSmartPhotos}"
+                       Text="استورد صورًا لبدء توزيعها على أوراق الطباعة." TextAlignment="Center" TextWrapping="Wrap"
+                       VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="SmartPrintRowsList" ItemsSource="{Binding SmartPrintRows}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SmartPrintRow">
+                    <controls:StudioCard Margin="0,0,0,6">
+                      <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <CheckBox x:Name="SmartIncludeCheckBox" IsChecked="{Binding Included}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                    ToolTip.Tip="{Binding Source.Name}" AutomationProperties.Name="{Binding Source.Name}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                              <controls:SkiaBitmapPreviewControl x:Name="SmartThumbnail" Width="40" Height="40"
+                                                                 FlowDirection="LeftToRight" IsThumbnail="True" IsHitTestVisible="False"
+                                                                 PreviewBitmap="{Binding Thumbnail}" PasteboardBrush="{DynamicResource ZiwaSurfaceBrush}" />
+                              <TextBlock Grid.Column="1" Text="{Binding Source.Name}" VerticalAlignment="Center"
+                                         TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                            </Grid>
+                          </CheckBox>
+                          <CheckBox x:Name="SmartPinCheckBox" Grid.Column="1" Content="تثبيت" IsVisible="{Binding !IsImported}"
+                                    IsChecked="{Binding Pinned}" IsEnabled="{Binding !Source.IsLocked}"
+                                    ToolTip.Tip="تثبيت الصورة في موضعها وبمقاسها الأصلي"
+                                    AutomationProperties.Name="تثبيت موضع الصورة ومقاسها الأصلي" />
+                          <TextBlock Grid.Column="1" Text="مستوردة" FontSize="12" IsVisible="{Binding IsImported}"
+                                     VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                        </Grid>
+                        <Grid Grid.Row="1" ColumnDefinitions="104,*,*,60" ColumnSpacing="6" IsEnabled="{Binding Included}">
+                          <ComboBox x:Name="SmartPresetComboBox" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                                    ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset, Mode=TwoWay}"
+                                    ItemTemplate="{StaticResource SmartPresetTemplate}" IsEnabled="{Binding !Pinned}" PlaceholderText="مخصص"
+                                    ToolTip.Tip="المقاس بالمليمتر" AutomationProperties.Name="مقاس الصورة بالمليمتر" />
+                          <controls:StudioNumberField x:Name="SmartWidthField" Grid.Column="1" Label="العرض" Unit="مم"
+                                                      FormatString="G" IsEnabled="{Binding !Pinned}"
+                                                      Value="{Binding WidthMm}" AccessibleName="عرض الصورة بالمليمتر" />
+                          <controls:StudioNumberField x:Name="SmartHeightField" Grid.Column="2" Label="الارتفاع" Unit="مم"
+                                                      FormatString="G" IsEnabled="{Binding !Pinned}"
+                                                      Value="{Binding HeightMm}" AccessibleName="ارتفاع الصورة بالمليمتر" />
+                          <controls:StudioNumberField x:Name="SmartCopiesField" Grid.Column="3" Label="النسخ"
+                                                      Increment="1" FormatString="G" Value="{Binding Copies}" AccessibleName="عدد نسخ الصورة" />
+                        </Grid>
+                      </Grid>
+                    </controls:StudioCard>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </TabItem>
+
+        <TabItem x:Name="SmartOptionsTab" Header="خيارات الطباعة" FontSize="13" Padding="8,4"
+                 AutomationProperties.Name="التعديل الجماعي والوصفات والتكلفة">
+          <Grid RowDefinitions="*,Auto" Margin="0,6,0,0">
+            <ScrollViewer x:Name="SmartOptionsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <StackPanel Spacing="6">
+                <controls:StudioCard>
+                  <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                      <TextBlock Text="الصور المضمّنة غير المثبّتة" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
+                      <Button x:Name="SmartBulkApplyButton" Grid.Column="1" Classes="studioTinted" Content="تطبيق جماعي"
+                              Command="{Binding SmartBulkApplyCommand}" IsEnabled="{Binding HasSmartPhotos}"
+                              ToolTip.Tip="تطبيق المقاس والنسخ على الصور المضمّنة غير المثبّتة"
+                              AutomationProperties.Name="تطبيق المقاس والنسخ على الصور المضمّنة غير المثبّتة" />
+                    </Grid>
+                    <Grid Grid.Row="1" ColumnDefinitions="104,*,*,60" ColumnSpacing="6">
+                      <ComboBox x:Name="SmartBulkPresetComboBox" HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
+                                ItemsSource="{Binding SmartBulkPresets}" SelectedItem="{Binding SelectedSmartBulkPreset, Mode=TwoWay}"
+                                ItemTemplate="{StaticResource SmartPresetTemplate}" PlaceholderText="مخصص"
+                                ToolTip.Tip="المقاس الجماعي بالمليمتر" AutomationProperties.Name="المقاس الجماعي بالمليمتر" />
+                      <controls:StudioNumberField x:Name="SmartBulkWidthField" Grid.Column="1" Label="العرض" Unit="مم"
+                                                  FormatString="G" Value="{Binding SmartBulkWidthMm}" AccessibleName="العرض الجماعي بالمليمتر" />
+                      <controls:StudioNumberField x:Name="SmartBulkHeightField" Grid.Column="2" Label="الارتفاع" Unit="مم"
+                                                  FormatString="G" Value="{Binding SmartBulkHeightMm}" AccessibleName="الارتفاع الجماعي بالمليمتر" />
+                      <controls:StudioNumberField x:Name="SmartBulkCopiesField" Grid.Column="3" Label="النسخ" Increment="1"
+                                                  FormatString="G" Value="{Binding SmartBulkCopies}" AccessibleName="عدد النسخ لكل صورة" />
+                    </Grid>
+                  </Grid>
+                </controls:StudioCard>
+
+                <controls:StudioCard Header="وصفات الطباعة">
+                  <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+                    <ComboBox x:Name="SmartRecipesComboBox" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                              ItemsSource="{Binding SmartRecipes}" SelectedItem="{Binding SelectedSmartRecipe, Mode=TwoWay}"
+                              PlaceholderText="اختر وصفة محفوظة" AutomationProperties.Name="وصفات الطباعة المحفوظة">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="services:SmartPrintRecipe">
+                          <TextBlock Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="LoadSmartRecipeButton" Grid.Column="1" Classes="studioSubtle" Content="تحميل"
+                            IsEnabled="{Binding SelectedSmartRecipe, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            ToolTip.Tip="تطبيق إعدادات التوزيع والمقاس والنسخ المحفوظة على الصور المضمّنة غير المثبّتة"
+                            Command="{Binding LoadSmartRecipeCommand}" AutomationProperties.Name="تحميل الوصفة المحددة" />
+                    <Button x:Name="DeleteSmartRecipeButton" Grid.Column="2" Classes="studioSubtle" Content="حذف"
+                            IsEnabled="{Binding SelectedSmartRecipe, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            Foreground="{DynamicResource ZiwaDestructiveActionBrush}"
+                            Command="{Binding DeleteSmartRecipeCommand}" AutomationProperties.Name="حذف الوصفة المحددة" />
+                    <TextBox x:Name="SmartRecipeNameBox" Grid.Row="1" Grid.ColumnSpan="2" Watermark="اسم الوصفة"
+                             Text="{Binding SmartRecipeName, Mode=TwoWay}" AutomationProperties.Name="اسم وصفة الطباعة" />
+                    <Button x:Name="SaveSmartRecipeButton" Grid.Row="1" Grid.Column="2" Classes="studioSubtle" Content="حفظ"
+                            ToolTip.Tip="حفظ إعدادات التوزيع والمقاس الجماعي وعدد النسخ"
+                            Command="{Binding SaveSmartRecipeCommand}" AutomationProperties.Name="حفظ وصفة الطباعة" />
+                  </Grid>
+                </controls:StudioCard>
+
+                <controls:StudioCard>
+                  <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                    <CheckBox x:Name="SmartCostEnabledCheckBox" Content="تقدير تكلفة الطباعة" FontWeight="SemiBold"
+                              IsChecked="{Binding SmartCostEnabled}" AutomationProperties.Name="تقدير تكلفة الطباعة" />
+                    <Grid Grid.Row="1" ColumnDefinitions="*,*,90" ColumnSpacing="6" IsEnabled="{Binding SmartCostEnabled}">
+                      <controls:StudioNumberField x:Name="SmartPaperCostField" Label="سعر الورقة" Increment="0.1" FormatString="G"
+                                                  Value="{Binding SmartPaperCost}" AccessibleName="سعر الورقة الواحدة" />
+                      <controls:StudioNumberField x:Name="SmartPrintCostField" Grid.Column="1" Label="طباعة الورقة" Increment="0.1"
+                                                  FormatString="G" Value="{Binding SmartPrintCost}" AccessibleName="تكلفة طباعة الورقة الواحدة" />
+                      <StackPanel Grid.Column="2" Spacing="3">
+                        <TextBlock Text="العملة" FontSize="11" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                        <TextBox x:Name="SmartCostUnitBox" Padding="7,3" MinHeight="28" FontSize="12"
+                                 Text="{Binding SmartCostUnit, Mode=TwoWay}" AutomationProperties.Name="وحدة العملة" />
+                      </StackPanel>
+                    </Grid>
+                  </Grid>
+                </controls:StudioCard>
+              </StackPanel>
+            </ScrollViewer>
+            <TextBlock x:Name="SmartOptionsMessageTextBlock" Grid.Row="1" Text="{Binding SmartOptionsMessage}"
+                       IsVisible="{Binding SmartOptionsMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       ToolTip.Tip="{Binding SmartOptionsMessage}" AutomationProperties.LiveSetting="Polite" Margin="0,6,0,0"
+                       FontSize="12" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+          </Grid>
+        </TabItem>
+      </TabControl>
+
+      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <ComboBox x:Name="SmartLayoutComboBox" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                  ItemsSource="{Binding SmartAlternatives}" SelectedItem="{Binding SelectedSmartLayout, Mode=TwoWay}"
+                  IsEnabled="{Binding !IsSmartPlanning}" PlaceholderText="بدائل التوزيع"
+                  ToolTip.Tip="اختيار توزيع الصور واتجاه الورقة" AutomationProperties.Name="بدائل التوزيع">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="prt:SmartPrintLayout">
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                <TextBlock Text="{Binding NameAr}" ToolTip.Tip="{Binding NameAr}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="الأوراق:" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding Sheets.Length}" />
+              </Grid>
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Border Grid.Row="1" Background="{DynamicResource ZiwaCanvasBackgroundBrush}"
+                BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}" BorderThickness="{StaticResource HairlineBorderThickness}"
+                CornerRadius="{StaticResource OverlayCornerRadius}" ClipToBounds="True">
+          <controls:SkiaBitmapPreviewControl x:Name="SmartSheetPreviewControl" FlowDirection="LeftToRight"
+                                             PreviewBitmap="{Binding SmartPreviewBitmap}"
+                                             PasteboardBrush="{DynamicResource ZiwaCanvasBackgroundBrush}"
+                                             AutomationProperties.Name="معاينة توزيع الصور على الورقة" />
+        </Border>
+        <StackPanel Grid.Row="2" Spacing="6">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+                IsVisible="{Binding SmartSavingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="SmartSavingTextBlock" Text="{Binding SmartSavingText}" ToolTip.Tip="{Binding SmartSavingText}"
+                       VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="ApplySmartSavingButton" Grid.Column="1" Classes="studioTinted" Content="تطبيق الاقتراح"
+                    IsEnabled="{Binding CanApplySmartPrint}" Command="{Binding ApplySmartSavingCommand}"
+                    AutomationProperties.Name="تطبيق الفاصل المقترح لتوفير الورق" />
+          </Grid>
+          <TextBlock x:Name="SmartCostTextBlock" Text="{Binding SmartCostText}" TextWrapping="Wrap" FontWeight="SemiBold"
+                     IsVisible="{Binding SmartCostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     FontSize="12" AutomationProperties.LiveSetting="Polite" />
+          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+            <TextBlock x:Name="SmartSummaryTextBlock" Text="{Binding SmartSummaryText}" ToolTip.Tip="{Binding SmartSummaryText}"
+                       IsVisible="{Binding !IsSmartPlanning}" VerticalAlignment="Center" FontSize="12"
+                       TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="جارٍ التوزيع…" IsVisible="{Binding IsSmartPlanning}" AutomationProperties.LiveSetting="Polite"
+                       VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+            <Button x:Name="SmartPreviousSheetButton" Grid.Column="1" Classes="workspaceAction iconOnly"
+                    Command="{Binding SmartPreviousSheetCommand}" IsEnabled="{Binding CanPreviousSmartSheet}"
+                    ToolTip.Tip="الورقة السابقة" AutomationProperties.Name="الورقة السابقة">
+              <ic:FluentIcon Classes="rtlMirror" Icon="ChevronLeft" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+            </Button>
+            <TextBlock x:Name="SmartPageIndicator" Grid.Column="2" Text="{Binding SmartPageText}"
+                       VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
+            <Button x:Name="SmartNextSheetButton" Grid.Column="3" Classes="workspaceAction iconOnly"
+                    Command="{Binding SmartNextSheetCommand}" IsEnabled="{Binding CanNextSmartSheet}"
+                    ToolTip.Tip="الورقة التالية" AutomationProperties.Name="الورقة التالية">
+              <ic:FluentIcon Classes="rtlMirror" Icon="ChevronRight" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <controls:StudioDialogShell.FooterContent>
+      <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10">
+        <Button x:Name="ApplySmartPrintButton" Classes="studioPrimary" Command="{Binding ApplySmartPrintCommand}"
+                IsEnabled="{Binding CanApplySmartPrint}" ToolTip.Tip="تطبيق التوزيع على صفحات جديدة"
+                AutomationProperties.Name="تطبيق التوزيع على صفحات جديدة">
+          <StackPanel Classes="workspaceActionLabel">
+            <ic:FluentIcon Icon="Add" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
+            <TextBlock Text="تطبيق" />
+          </StackPanel>
+        </Button>
+        <Button x:Name="PrepareSmartPrintButton" Grid.Column="1" Classes="studioSubtle" Command="{Binding PrepareSmartPrintCommand}"
+                IsEnabled="{Binding CanApplySmartPrint}" ToolTip.Tip="فتح نافذة الطباعة للمراجعة دون إرسال مباشر"
+                AutomationProperties.Name="تجهيز للطباعة">
+          <StackPanel Classes="workspaceActionLabel">
+            <ic:FluentIcon Icon="Print" FontSize="14" Width="14" Height="14" IsHitTestVisible="False" />
+            <TextBlock Text="تجهيز للطباعة" />
+          </StackPanel>
+        </Button>
+        <TextBlock x:Name="SmartErrorTextBlock" Grid.Column="2" Text="{Binding SmartErrorText}" ToolTip.Tip="{Binding SmartErrorText}"
+                   IsVisible="{Binding SmartErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource ZiwaDestructiveActionBrush}"
+                   VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+      </Grid>
+    </controls:StudioDialogShell.FooterContent>
+  </controls:StudioDialogShell>
+</UserControl>

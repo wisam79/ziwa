@@ -23,6 +23,14 @@
                     VerticalScrollBarVisibility="Auto"
                     Padding="0,0,6,0">
         <StackPanel Spacing="8">
+          <Button x:Name="OpenSmartPrintButton" Classes="studioSubtle"
+                  MinHeight="{StaticResource CompactButtonSize}" Padding="10,3"
+                  Command="{Binding OpenSmartPrintCommand}" IsEnabled="{Binding CanOpenSmartPrint}"
+                  IsVisible="{Binding !IsSmartPrintRangeActive}" Content="التوزيع الذكي"
+                  AutomationProperties.Name="التوزيع الذكي للصور" ToolTip.Tip="توزيع صور الصفحة الحرة على أوراق للطباعة" ToolTip.ShowOnDisabled="True" />
+          <TextBlock x:Name="SmartPrintRangeIndicator" Text="{Binding SmartPrintRangeText}"
+                     IsVisible="{Binding IsSmartPrintRangeActive}" TextWrapping="Wrap"
+                     FontWeight="SemiBold" Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
           <controls:StudioCard x:Name="PrintPreflightBanner"
                                IsVisible="{Binding HasPreflightWarnings}"
                                AccentKind="Subtle">
@@ -45,7 +53,7 @@
 
           <controls:StudioCard Header="الطابعة والورق">
             <StackPanel Spacing="8">
-              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding !IsSmartPrintRangeActive}">
                 <ComboBox x:Name="PrinterDeviceComboBox"
                           Grid.Column="0"
                           ItemsSource="{Binding AvailablePrinters}"
@@ -73,7 +81,7 @@
                   <TextBlock Text="الاتجاه"
                              FontSize="11.5"
                              Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                  <ComboBox x:Name="PrintOrientationComboBox"
+                  <ComboBox x:Name="PrintOrientationComboBox" IsEnabled="{Binding !IsSmartPrintRangeActive}"
                             ItemsSource="{Binding AvailableOrientationOptions}"
                             SelectedItem="{Binding SelectedPrintOrientationOption}"
                             HorizontalAlignment="Stretch"
@@ -103,7 +111,7 @@
                 <TextBlock Text="المقياس"
                            FontSize="11.5"
                            Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
-                <ComboBox x:Name="PrintScaleModeComboBox"
+                <ComboBox x:Name="PrintScaleModeComboBox" IsEnabled="{Binding !IsSmartPrintRangeActive}"
                           ItemsSource="{Binding AvailablePrintScaleModeOptions}"
                           SelectedItem="{Binding SelectedPrintScaleModeOption}"
                           HorizontalAlignment="Stretch"
@@ -119,7 +127,7 @@
             </StackPanel>
           </controls:StudioCard>
 
-          <Expander x:Name="PrintOffsetExpander"
+          <Expander x:Name="PrintOffsetExpander" IsEnabled="{Binding !IsSmartPrintRangeActive}"
                     Header="الإزاحة والمعايرة (مم)"
                     IsExpanded="{Binding HasNonZeroPrintOffset, Mode=OneWay}">
             <StackPanel Spacing="8">
@@ -236,7 +244,7 @@
             </StackPanel>
           </controls:StudioCard>
 
-          <controls:StudioCard Header="الصفحات وعلامات الطباعة">
+          <controls:StudioCard Header="الصفحات وعلامات الطباعة" IsVisible="{Binding !IsSmartPrintRangeActive}">
             <StackPanel Spacing="8">
               <UniformGrid Columns="2" RowSpacing="6" ColumnSpacing="10">
                 <CheckBox x:Name="PrintAllPagesCheckBox"
@@ -322,8 +330,8 @@
               <Button x:Name="PrintPreviewPreviousPageButton"
                       Grid.Column="0"
                       Classes="workspaceAction iconOnly"
-                      Command="{Binding SelectPreviousPageCommand}"
-                      IsEnabled="{Binding CanMovePageEarlier}"
+                      Command="{Binding PreviewPreviousPageCommand}"
+                      IsEnabled="{Binding CanPreviewPreviousPage}"
                       ToolTip.Tip="الصفحة السابقة"
                       AutomationProperties.Name="الصفحة السابقة">
                 <ic:FluentIcon Classes="rtlMirror" Icon="ChevronLeft" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
@@ -338,8 +346,8 @@
               <Button x:Name="PrintPreviewNextPageButton"
                       Grid.Column="2"
                       Classes="workspaceAction iconOnly"
-                      Command="{Binding SelectNextPageCommand}"
-                      IsEnabled="{Binding CanMovePageLater}"
+                      Command="{Binding PreviewNextPageCommand}"
+                      IsEnabled="{Binding CanPreviewNextPage}"
                       ToolTip.Tip="الصفحة التالية"
                       AutomationProperties.Name="الصفحة التالية">
                 <ic:FluentIcon Classes="rtlMirror" Icon="ChevronRight" FontSize="12" Width="12" Height="12" IsHitTestVisible="False" />
@@ -369,7 +377,7 @@
                            FontWeight="SemiBold"
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource ZiwaWarningBrush}" />
-                <Button x:Name="FitPrintToPrintableAreaButton"
+                <Button x:Name="FitPrintToPrintableAreaButton" IsVisible="{Binding !IsSmartPrintRangeActive}"
                         Grid.Column="1"
                         Classes="studioSubtle"
                         MinHeight="{StaticResource CompactButtonSize}"

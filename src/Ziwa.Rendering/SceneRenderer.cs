@@ -49,6 +49,8 @@ public sealed partial class SceneRenderer : IDisposable
     {
     }
 
+    public SceneRenderer WithAssetProvider(IRenderAssetProvider provider) => new(provider, _shaper, _curveRenderer);
+
     public IReadOnlyList<string> GetAvailableFontFamilies() => _shaper.FontRegistry.GetAvailableFontFamilies();
 
     public AssetImageLease AcquirePreviewImage(AssetId assetId) =>

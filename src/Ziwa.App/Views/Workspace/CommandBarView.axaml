@@ -88,6 +88,9 @@
                         ToolTip.Tip="بطاقة عمل" AutomationProperties.Name="بطاقة عمل" />
                 <Button x:Name="QuickStartStickerButton" Classes="studioMenuItem" Content="شيت ملصقات" Click="OnTemplateMenuItemClick" Command="{Binding StartStickerSheetCommand}"
                         ToolTip.Tip="شيت ملصقات" AutomationProperties.Name="شيت ملصقات" />
+                <Button x:Name="OpenSmartPrintButton" Classes="studioMenuItem" Content="التوزيع الذكي" Click="OnTemplateMenuItemClick"
+                        Command="{Binding OpenSmartPrintCommand}" IsEnabled="{Binding CanOpenSmartPrint}"
+                        ToolTip.Tip="التوزيع الذكي" AutomationProperties.Name="التوزيع الذكي" />
                 <Border Classes="studioDivider" Margin="4,3" />
                 <TextBlock Classes="menuSectionHeader" Text="الكولاج" />
                 <Button x:Name="QuickStartIdButton" Classes="studioMenuItem" Content="شيت هوية &#x200E;4×6&#x200E;" Click="OnTemplateMenuItemClick" Command="{Binding StartIdPhotoSheetCommand}"

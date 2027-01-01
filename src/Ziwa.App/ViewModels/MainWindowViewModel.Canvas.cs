@@ -38,7 +38,7 @@ public sealed partial class MainWindowViewModel
     [ObservableProperty] private double? _selectionEndYMm;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSelectToolActive), nameof(IsQuickBarVisible), nameof(InlineTextFlowDirection))]
+    [NotifyPropertyChangedFor(nameof(IsSelectToolActive), nameof(IsQuickBarVisible), nameof(InlineTextFlowDirection), nameof(CanOpenSmartPrint))]
     private bool _isInlineTextEditOpen;
 
     [ObservableProperty]

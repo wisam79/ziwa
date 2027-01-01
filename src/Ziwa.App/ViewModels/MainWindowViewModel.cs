@@ -152,6 +152,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         RegisterLayoutAndCollageCommands();
         RegisterAppAndViewCommands();
         RegisterPrintExportCommands();
+        RegisterSmartPrintCommand();
     }
 
     private void OnCommandFailed(CommandDefinition definition, Exception exception)
@@ -287,6 +288,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
         UpdateContextualInspectorLifecycle();
         RefreshFromSession();
+        OnSmartPrintSourceChanged();
     }
 
     private void OnTransientPreviewChanged()

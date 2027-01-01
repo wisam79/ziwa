@@ -4,7 +4,7 @@ using Ziwa.Rendering.Assets;
 
 namespace Ziwa.Infrastructure.Assets;
 
-public sealed class FileImageAssetImporter : IImageAssetImporter
+public sealed class FileImageAssetImporter : IImageAssetImporter, IImageFileReader
 {
     public const long MaxImageFileBytes = 128L * 1024L * 1024L;
     private readonly AssetStore _assetStore;
@@ -16,6 +16,15 @@ public sealed class FileImageAssetImporter : IImageAssetImporter
 
     public async Task<AssetId> ImportImageFileAsync(string filePath, CancellationToken cancellationToken = default)
     {
+        var file = await ReadImageFileAsync(filePath, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return _assetStore.RegisterAsset(file.Bytes.Span);
+    }
+
+    public async Task<(string Name, ReadOnlyMemory<byte> Bytes)> ReadImageFileAsync(
+        string filePath, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(filePath))
         {
             throw new ArgumentException("File path cannot be empty.", nameof(filePath));
@@ -30,41 +39,27 @@ public sealed class FileImageAssetImporter : IImageAssetImporter
         byte[] allBytes;
         await using (var fs = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true))
         {
-            if (fs.Length <= 0 || fs.Length > MaxImageFileBytes)
+            long size = fs.Length;
+            if (size <= 0 || size > MaxImageFileBytes)
             {
-                throw new InvalidDataException($"Image size ({fs.Length} bytes) exceeds allowed limits.");
+                throw new InvalidDataException($"Image size ({size} bytes) exceeds allowed limits.");
             }
 
-            using var ms = new MemoryStream((int)Math.Min(fs.Length, MaxImageFileBytes));
-            byte[] buffer = new byte[81920];
-            long total = 0;
-            while (true)
+            allBytes = new byte[(int)size];
+            await fs.ReadExactlyAsync(allBytes.AsMemory(), cancellationToken).ConfigureAwait(false);
+            if (fs.Length != size)
             {
-                int n = await fs.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
-                if (n == 0)
-                {
-                    break;
-                }
-
-                total += n;
-                if (total > MaxImageFileBytes)
-                {
-                    throw new InvalidDataException($"Image size exceeds allowed limits ({MaxImageFileBytes} bytes).");
-                }
-
-                ms.Write(buffer, 0, n);
+                throw new InvalidDataException("Image size changed while reading.");
             }
-
-            allBytes = ms.ToArray();
         }
 
-        if (allBytes.Length == 0 || !HasSupportedRasterMagicBytes(allBytes.AsSpan(0, Math.Min(16, allBytes.Length))))
+        if (!HasSupportedRasterMagicBytes(allBytes.AsSpan(0, Math.Min(16, allBytes.Length))))
         {
             throw new InvalidDataException("الملف المختار ليس صورة مدعومة (PNG / JPEG / WebP / BMP).");
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return _assetStore.RegisterAsset(allBytes);
+        return (Path.GetFileNameWithoutExtension(fullPath), allBytes);
     }
 
     public static bool HasSupportedRasterMagicBytes(ReadOnlySpan<byte> header)
