@@ -1,6 +1,6 @@
 # Ziwa Studio — دستور وقواعد الوكلاء (Master Project Constitution)
 
-> وثيقة حاكمة مقتضبة لوكلاء **Ziwa Studio**. صُممت لتمنح الوكيل أقصى وضوح وأقل ثقل ممكن، مستفيدةً من دروس **Grido Studio**. التفاصيل العملية تعيش في `8` مهارات مركّزة تحت `.agents/skills/`.
+> وثيقة حاكمة مقتضبة لوكلاء **Ziwa Studio**. صُممت لتمنح الوكيل أقصى وضوح وأقل ثقل ممكن، مستفيدةً من دروس **Grido Studio**. التفاصيل العملية في [فهرس المهارات أدناه](#skills).
 
 ---
 
@@ -13,7 +13,7 @@
 ---
 
 ## 2. الثوابت الهندسية والأمنية المطلقة
-1. **حظر `cd` قطعياً:** استخدم `Cwd` أو المسارات الكاملة (محمي في `.agents/hooks.json`).
+1. **حظر `cd` قطعياً:** استخدم `Cwd` أو المسارات الكاملة. ملف [الخطافات](hooks.json) يخص تكامل Antigravity، ولا يُفترض أنه مفعّل في ZCode؛ نقطة الدخول هنا هي [تعليمات الجذر](../AGENTS.md).
 2. **التبعية الطبقية الصارمة:** `App (Views/VM) → Application / Rendering → Domain` (ولا العكس). يُمنع استيراد `Avalonia.*` في `Domain` أو `Rendering` أو `Application`، ويُمنع أي I/O أو شبكة في الـ Views/ViewModels.
 3. **`Preview == Export == Print`:** لا معادلتين للقص (`Crop`) أو المليمتر (`MmPerInch = 25.4`) أو الأقنعة أو الفلاتر؛ كل المسارات تستدعي `Ziwa.Domain` و`Ziwa.Rendering`.
 4. **الكتابة الذرية:** أي حفظ لمشروع/إعدادات/تصدير يمر بـ `*.tmp` + `Flush(flushToDisk: true)` + `File.Move(..., overwrite: true)` مع حذف `.tmp` في `finally`.
@@ -36,7 +36,9 @@
 | [`.agents/rules/platform-ai-and-security.md`](rules/platform-ai-and-security.md) | `glob` (`Infrastructure`, `Platform`, `*.sql`) | الحفظ الذري، GDI، جسر الهاتف `127.0.0.1`، AI 180s، Supabase RLS |
 | [`.agents/rules/quality-and-release.md`](rules/quality-and-release.md) | `glob` (`ci/scripts/*.csproj`) | `TreatWarningsAsErrors`، `Verify.Xunit`، التحقق بـ `docs-gate` والإصدارات |
 
-### المهارات المركّزة (`8` مهارات في `.agents/skills/`)
+<a id="skills"></a>
+
+### المهارات المركّزة
 
 **مهارات Avalonia UI 11.3 المتخصصة (4 مهارات):**
 - [`avalonia-fluent-ui`](skills/avalonia-fluent-ui/SKILL.md): التنسيق (`Style`/`ControlTheme`)، `ThemeDictionaries`/`ThemeVariantScope`، `ContainerQuery`، `CompiledBindings`، `DataTemplates`، RTL، و`Tokens.axaml`.
@@ -44,7 +46,8 @@
 - [`avalonia-input-desktop-and-a11y`](skills/avalonia-input-desktop-and-a11y/SKILL.md): أحداث `Tunnel`/`Bubble`، `Pointer.Capture`، `DragDrop`، خدمات `TopLevel` (`StorageProvider`/`Clipboard`)، الكروم المخصص، الألواح، و`AutomationProperties`.
 - [`avalonia-headless-testing`](skills/avalonia-headless-testing/SKILL.md): اختبارات `Avalonia.Headless.XUnit`، `RunJobs()`، محاكاة الإدخال، فحص RTL/الثيم، و`CaptureRenderedFrame()`.
 
-**مهارات المعمارية والمحرك والمنصة والجودة (4 مهارات):**
+**المعمارية والموثوقية والمحرك والمنصة والجودة:**
+- [`ziwa-workflow-reliability`](skills/ziwa-workflow-reliability/SKILL.md): ابدأ هنا عند فقد تعديلات أو استبدال هدف خاطئ أو فشل جزئي؛ اختبر الإلغاء والتعافي وسلامة التراجع والدفعات.
 - [`ziwa-architecture-map`](skills/ziwa-architecture-map/SKILL.md): خريطة `Ziwa.sln`، الإحداثيات بالمليمتر، Command/Undo، وسجل الأوامر الموحد.
 - [`skia-print-pipeline`](skills/skia-print-pipeline/SKILL.md): `SceneRenderer`، `HarfBuzzSharp`، الأقنعة الثمانية، `CropZoom/Pan`، CMYK TIFF، PDF المتجه، وGDI.
 - [`dotnet-platform-ai`](skills/dotnet-platform-ai/SKILL.md): الحفظ الذري وSQLite، `OnnxRuntime`/`OpenCvSharp`، Modal 180s، جسر الهاتف، وSupabase RLS.
@@ -54,5 +57,5 @@
 
 ## 4. بروتوكول التوثيق المختصر (`Fragment-First`)
 1. **عند بدء أي جلسة:** اقرأ «مؤشر الاستئناف الحي» في [`docs/DEVELOPMENT_PLAN.md`](../docs/DEVELOPMENT_PLAN.md) والتزم بالمرحلة النشطة؛ لا تقفز لميزات لاحقة أو مؤجلة دون إذن المالك.
-2. **قبل الالتزام:** لأي تعديل كود، أنشئ **fragment واحداً** في `changelog/fragments/YYYYMMDD-<scope>-<slug>.md` وفق [`changelog/README.md`](../changelog/README.md) (لا تعدّل `CHANGELOG.md` يدوياً)، ثم مرّر `node scripts/docs-gate.mjs --strict-refs` + `node scripts/avalonia-audit.mjs` (عند تعديل الواجهة) + `dotnet format Ziwa.sln --verify-no-changes`.
+2. **قبل الالتزام:** لأي تعديل كود، أنشئ **fragment واحداً** في `changelog/fragments/YYYYMMDD-<scope>-<slug>.md` وفق [`changelog/README.md`](../changelog/README.md) (لا تعدّل `CHANGELOG.md` يدوياً)، ثم شغّل `node scripts/dev-check.mjs` و`dotnet format Ziwa.sln --verify-no-changes` وبناء Release والاختبارات المستهدفة. الفحص الموحّد يعرض مقترحات .NET ولا ينفّذها.
 3. **بعد الدفع (بإذن المالك):** راقب `gh run list --limit 3` و`gh run watch` حتى نجاح `100%`.

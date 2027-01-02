@@ -69,10 +69,11 @@ public static class PrintCalibrationPlanner
             ticket.IncludeCropMarks,
             ticket.IncludeRegistrationMarks);
 
-        double printableLeftMm = ticket.Borderless ? 0.0 : capabilities.UnprintableLeftMm;
-        double printableTopMm = ticket.Borderless ? 0.0 : capabilities.UnprintableTopMm;
-        double printableWidthMm = ticket.Borderless ? capabilities.PhysicalWidthMm : capabilities.PrintableWidthMm;
-        double printableHeightMm = ticket.Borderless ? capabilities.PhysicalHeightMm : capabilities.PrintableHeightMm;
+        // Borderless is a request. Only the configured device can report printable edges.
+        double printableLeftMm = capabilities.UnprintableLeftMm;
+        double printableTopMm = capabilities.UnprintableTopMm;
+        double printableWidthMm = capabilities.PrintableWidthMm;
+        double printableHeightMm = capabilities.PrintableHeightMm;
 
         double scaleFactor;
         double contentWidthMm;
@@ -122,11 +123,10 @@ public static class PrintCalibrationPlanner
         int destDcWidthPx = DomainMath.MmToPixelsRounded(contentWidthMm, capabilities.DpiX);
         int destDcHeightPx = DomainMath.MmToPixelsRounded(contentHeightMm, capabilities.DpiY);
 
-        bool clips = cannotFit || (!ticket.Borderless &&
-            (leftMm < printableLeftMm - 0.05 ||
-             topMm < printableTopMm - 0.05 ||
-             (leftMm + contentWidthMm) > (printableLeftMm + printableWidthMm + 0.05) ||
-             (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05)));
+        bool clips = cannotFit || leftMm < printableLeftMm - 0.05 ||
+            topMm < printableTopMm - 0.05 ||
+            (leftMm + contentWidthMm) > (printableLeftMm + printableWidthMm + 0.05) ||
+            (topMm + contentHeightMm) > (printableTopMm + printableHeightMm + 0.05);
 
         var plan = new PhysicalPrintCalibrationPlan(
             SheetWidthMm: capabilities.PhysicalWidthMm,

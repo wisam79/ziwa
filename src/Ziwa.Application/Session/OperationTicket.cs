@@ -11,4 +11,10 @@ public sealed record OperationTicket(
     PageId? TargetPageId = null,
     long? ExpectedGeneration = null,
     AssetId? ExpectedSourceAssetId = null,
-    long? ExpectedRevision = null);
+    long? ExpectedRevision = null,
+    AssetId? ExpectedOriginalAssetId = null)
+{
+    public bool MatchesImage(AssetId current, AssetId original) =>
+        (ExpectedSourceAssetId is not { IsEmpty: false } source || current == source) &&
+        (ExpectedOriginalAssetId is not { IsEmpty: false } expected || original == expected);
+}

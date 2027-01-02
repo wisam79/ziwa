@@ -11,6 +11,37 @@ namespace Ziwa.Application.Tests;
 
 public sealed partial class Phase4ProjectWorkspaceTests
 {
+    [Fact]
+    public async Task LibraryStartupFailure_DoesNotDisableRecovery()
+    {
+        var clock = new ManualClock();
+        using var fixture = new Fixture(clock);
+        fixture.Library.FailList = true;
+        Assert.True(await fixture.Workspace.InitializeAsync());
+        Assert.True(fixture.Workspace.IsStarted);
+        Assert.Contains("المكتبة", fixture.Workspace.StatusMessage);
+        fixture.EditTitle("before refresh");
+        await clock.AdvanceWhenArmedAsync(5);
+        Assert.Equal("before refresh", (await fixture.Crash.NextWriteAsync()).Document.Title);
+
+        fixture.Library.FailList = false;
+        Assert.True(await fixture.Workspace.RefreshLibraryAsync());
+        fixture.EditTitle("after refresh");
+        await clock.AdvanceWhenArmedAsync(5);
+        Assert.Equal("after refresh", (await fixture.Crash.NextWriteAsync()).Document.Title);
+    }
+
+    [Fact]
+    public async Task FailedRecoveryStartup_DoesNotReportSuccessfulCapture()
+    {
+        using var fixture = new Fixture();
+        fixture.Crash.FailStart = true;
+        Assert.False(await fixture.Workspace.InitializeAsync());
+        fixture.EditTitle("not protected");
+        Assert.False(await fixture.Workspace.CaptureRecoveryAsync());
+        Assert.Equal(0, fixture.Crash.Attempts);
+    }
+
     private sealed class ManualClock : TimeProvider
     {
         private readonly HashSet<ManualTimer> _timers = [];
@@ -169,8 +200,10 @@ public sealed partial class Phase4ProjectWorkspaceTests
     {
         public bool Fail { get; set; }
         public TaskCompletionSource? ListBlock { get; set; }
+        public bool FailList { get; set; }
         public async Task<IReadOnlyList<ProjectLibraryEntry>> ListAsync(CancellationToken cancellationToken = default)
         {
+            if (FailList) { throw new IOException("Library unavailable."); }
             if (ListBlock is not null) { await ListBlock.Task.WaitAsync(cancellationToken); }
             return [];
         }
@@ -194,7 +227,9 @@ public sealed partial class Phase4ProjectWorkspaceTests
         public TaskCompletionSource? WriteBlock { get; set; }
         public bool FailNextCapture { get; set; }
         public Task<ProjectSnapshot> NextWriteAsync() => _writes.Reader.ReadAsync().AsTask().WaitAsync(SignalTimeout);
-        public Task<IReadOnlyList<RecoveryEntry>> StartAsync(CancellationToken cancellationToken = default) => Task.FromResult(Entries);
+        public bool FailStart { get; set; }
+        public Task<IReadOnlyList<RecoveryEntry>> StartAsync(CancellationToken cancellationToken = default) =>
+            FailStart ? throw new IOException("Recovery unavailable.") : Task.FromResult(Entries);
         public async Task CaptureAsync(ProjectSnapshot snapshot, string? projectPath, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _attempts);

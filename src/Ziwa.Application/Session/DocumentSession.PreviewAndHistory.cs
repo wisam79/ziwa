@@ -225,8 +225,7 @@ public sealed partial class DocumentSession
                 return false;
             }
 
-            if (ticket.ExpectedSourceAssetId is { IsEmpty: false } expNodeAsset && target is ImageNode img &&
-                img.OriginalAssetId != expNodeAsset && img.CurrentAssetId != expNodeAsset)
+            if (target is ImageNode img && !ticket.MatchesImage(img.CurrentAssetId, img.OriginalAssetId))
             {
                 return false;
             }
@@ -235,13 +234,8 @@ public sealed partial class DocumentSession
         if (ticket.TargetSlotId is { } slotId)
         {
             var slot = targetPage.CollageLayout?.Slots.FirstOrDefault(s => s.Id == slotId);
-            if (slot is null || slot.AssignedAssetId is not { IsEmpty: false })
-            {
-                return false;
-            }
-
-            if (ticket.ExpectedSourceAssetId is { IsEmpty: false } expSlotAsset &&
-                slot.OriginalAssetId != expSlotAsset && slot.AssignedAssetId != expSlotAsset)
+            if (slot is null || slot.AssignedAssetId is not { IsEmpty: false } current ||
+                !ticket.MatchesImage(current, slot.OriginalAssetId ?? current))
             {
                 return false;
             }

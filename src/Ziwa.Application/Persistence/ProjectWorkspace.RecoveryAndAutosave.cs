@@ -9,7 +9,7 @@ public sealed partial class ProjectWorkspace
     {
         if (!_started)
         {
-            return true;
+            return false;
         }
 
         if (!IsDirty)

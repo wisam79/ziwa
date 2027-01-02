@@ -110,6 +110,45 @@ public sealed class Phase4CloudAiCoordinatorTests
         Assert.Equal(5, coordinator.CurrentQuota.Limit);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UndoRestoreDuringEnhancement_PreservesCutoutAndRedo(bool collage)
+    {
+        var session = new DocumentSession(collage
+            ? QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.IdPhotoSheet4x6, SourceAsset)
+            : SampleVerticalSliceFactory.CreateShowcaseDocument(SourceAsset));
+        var page = session.CommittedDocument.ActivePage;
+        if (collage)
+        {
+            var slot = page.CollageLayout!.Slots[0].Id;
+            session.ApplyCommand("cutout", d => CollageOperations.ApplyProcessedSlotAsset(d, slot, CutoutAsset));
+            session.ApplyCommand("restore", d => CollageOperations.RestoreOriginalSlotImage(d, slot));
+            session.SelectCollageSlot(slot);
+        }
+        else
+        {
+            var node = page.Nodes.OfType<ImageNode>().First().Id;
+            session.ApplyCommand("cutout", d => Interaction.FreeformSceneOperations.ApplyProcessedImageAsset(d, node, CutoutAsset));
+            session.ApplyCommand("restore", d => Interaction.FreeformSceneOperations.RestoreOriginalImage(d, node));
+            session.SetSelection([node]);
+        }
+
+        var response = new TaskCompletionSource<CloudUpscaleResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var upscaler = new DeferredModalUpscaler(response.Task);
+        var auth = new StubAuthProvider(new CloudAuthSessionSnapshot("jwt-test", "user-1", Plan: "pro"));
+        using var coordinator = new CloudAiCoordinator(session, upscaler, auth);
+        var pending = coordinator.EnhanceSelectedPhotoAsync();
+        await upscaler.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(session.Undo());
+        var cutout = session.CommittedDocument;
+        response.SetResult(new CloudUpscaleResult(Upscaled2xAsset, 400, 400, 800, 800, 1.5, "late", null));
+        Assert.False((await pending).Succeeded);
+        Assert.Same(cutout, session.CommittedDocument);
+        Assert.Equal(1, session.UndoCount);
+        Assert.True(session.Redo());
+    }
+
     [Fact]
     public async Task DocumentSwitchDuringCloudInference_RejectsLateInjectionCleanly()
     {

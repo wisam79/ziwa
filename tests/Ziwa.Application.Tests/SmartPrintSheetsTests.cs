@@ -30,6 +30,29 @@ public sealed class SmartPrintSheetsTests
         Assert.Equal(height, area.Height, 8);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(50)]
+    public void BorderlessRequest_UsesMeasuredMarginsAndRejectsChangedDevice(int marginPx)
+    {
+        var page = Source().ActivePage with { WidthMm = 100, HeightMm = 150 };
+        var printer = new HardwarePrintCapabilities("Studio", 254, 254, 1000, 1500, marginPx, marginPx,
+            1000 - 2 * marginPx, 1500 - 2 * marginPx);
+        var ticket = new DirectPrintJobTicket("Studio", "دفعة", Borderless: true);
+        var plan = PrintCalibrationPlanner.ComputeCalibrationPlan(page, printer, ticket);
+        var area = SmartPrintSheets.PrintableArea(page, plan);
+        double margin = marginPx / 10.0;
+        Assert.Equal(margin, area.X, 6);
+        Assert.Equal(margin, area.Y, 6);
+        Assert.Equal(100 - 2 * margin, area.Width, 6);
+        Assert.Equal(150 - 2 * margin, area.Height, 6);
+        Assert.Equal(marginPx > 0, plan.ClipsAtHardwareMargins);
+        var batch = ticket with { PlannedPrintableAreaMm = area };
+        Assert.Equal(1, PrintCalibrationPlanner.ComputeJobPlan(page, printer, batch).ScaleFactor);
+        Assert.Throws<InvalidOperationException>(() => PrintCalibrationPlanner.ComputeJobPlan(
+            page, printer with { PrintableWidthPx = 850 }, batch));
+    }
+
     [Fact]
     public void Batch_ProtectsActualPhotoArea_NotUnprintedPageEdges()
     {

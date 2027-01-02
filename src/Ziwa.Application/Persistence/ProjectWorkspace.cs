@@ -74,12 +74,20 @@ public sealed partial class ProjectWorkspace : IDisposable
         }
 
         Recoveries = await _crashGuard.StartAsync(token);
-        Projects = await _library.ListAsync(token);
         _started = true;
-        StatusMessage = Recoveries.Count > 0 ? "توجد مشاريع قابلة للتعافي — اختر استعادة أو الاحتفاظ للاحق" : "مكتبة المشاريع جاهزة";
         if (IsDirty)
         {
             ScheduleAutosave();
+        }
+
+        try
+        {
+            Projects = await _library.ListAsync(token);
+            StatusMessage = Recoveries.Count > 0 ? "توجد مشاريع قابلة للتعافي — اختر استعادة أو الاحتفاظ للاحق" : "مكتبة المشاريع جاهزة";
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            StatusMessage = $"التعافي التلقائي نشط، لكن تعذر تحميل المكتبة: {ex.Message}";
         }
 
         return true;

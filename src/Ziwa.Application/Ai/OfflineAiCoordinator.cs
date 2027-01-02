@@ -68,7 +68,7 @@ public sealed class OfflineAiCoordinator : IDisposable
 
         try
         {
-            OperationTicket ticket = CreateTicket(target, linkedCts.Token, target.OriginalAssetId);
+            OperationTicket ticket = CreateTicket(target, linkedCts.Token, requireOriginal: true);
             MaskEstimationResult result = await _backgroundRemover
                 .RemoveBackgroundAsync(target.OriginalAssetId, linkedCts.Token);
 
@@ -112,7 +112,7 @@ public sealed class OfflineAiCoordinator : IDisposable
 
         try
         {
-            OperationTicket ticket = CreateTicket(target, linkedCts.Token, target.OriginalAssetId);
+            OperationTicket ticket = CreateTicket(target, linkedCts.Token, requireOriginal: true);
             MaskEditorPreparedSession prepared = await _backgroundRemover
                 .PrepareMaskEditorAsync(target.OriginalAssetId, target.CurrentAssetId, linkedCts.Token);
 
@@ -226,7 +226,7 @@ public sealed class OfflineAiCoordinator : IDisposable
 
         try
         {
-            OperationTicket ticket = CreateTicket(target, linkedCts.Token, target.CurrentAssetId);
+            OperationTicket ticket = CreateTicket(target, linkedCts.Token);
             FaceDetectionOutcome detection = await _faceFramer.DetectPrimaryFaceAsync(
                 target.CurrentAssetId,
                 target.QuarterTurns,
@@ -313,13 +313,16 @@ public sealed class OfflineAiCoordinator : IDisposable
     public bool TryResolveSelectedPhotoTarget(out AiPhotoTarget target) =>
         AiPhotoTargetResolver.TryResolveSelectedPhotoTarget(_session, out target);
 
-    private OperationTicket CreateTicket(AiPhotoTarget target, CancellationToken ct, AssetId expectedAssetId) =>
+    private OperationTicket CreateTicket(AiPhotoTarget target, CancellationToken ct, bool requireOriginal = false) =>
         _session.CreateOperationTicket(
             targetNodeId: target.NodeId,
             token: ct,
             targetSlotId: target.SlotId,
             targetPageId: target.PageId,
-            expectedSourceAssetId: expectedAssetId);
+            expectedSourceAssetId: target.CurrentAssetId) with
+        {
+            ExpectedOriginalAssetId = requireOriginal ? target.OriginalAssetId : null,
+        };
 
     private bool ApplyCutoutAsset(OperationTicket ticket, AiPhotoTarget target, AssetId cutoutAssetId, string descriptionAr)
     {

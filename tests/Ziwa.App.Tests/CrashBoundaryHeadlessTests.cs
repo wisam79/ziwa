@@ -47,7 +47,28 @@ public sealed class CrashBoundaryHeadlessTests
         }
     }
 
-    private sealed class RecordingLogger : IStructuredAppLogger
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FailingLogger_StillNotifiesOnceEvenWhenFallbackFails(bool writable)
+    {
+        var root = Directory.CreateTempSubdirectory("ziwa-logging-");
+        try
+        {
+            string fallback = Path.Combine(root.FullName, "fallback");
+            if (!writable) { File.WriteAllText(fallback, "blocked"); }
+            var messages = new List<string>();
+            using var boundary = new AppCrashBoundary(new RecordingLogger(fail: true), messages.Add, fallback);
+            boundary.Report(new InvalidOperationException("boom"), "Test");
+            string message = Assert.Single(messages);
+            Assert.DoesNotContain("boom", message);
+            Assert.DoesNotContain("سُجّلت", message);
+            Assert.Equal(writable, File.Exists(Path.Combine(fallback, "ziwa-crash.log")));
+        }
+        finally { root.Delete(true); }
+    }
+
+    private sealed class RecordingLogger(bool fail = false) : IStructuredAppLogger
     {
         public List<string> Errors { get; } = [];
 
@@ -61,7 +82,11 @@ public sealed class CrashBoundaryHeadlessTests
         {
         }
 
-        public void LogError(string category, string message, Exception? exception = null) => Errors.Add(message);
+        public void LogError(string category, string message, Exception? exception = null)
+        {
+            if (fail) { throw new IOException("logging failed"); }
+            Errors.Add(message);
+        }
 
         public Task<string> ExportSanitizedSupportLogsAsync(
             string destinationZipPath,

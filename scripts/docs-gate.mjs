@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { auditSkills } from './audit/audit-skills.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const STRICT_REFS = process.argv.includes('--strict-refs');
@@ -74,6 +75,7 @@ function validateFragments() {
 function validateMarkdownLinks() {
   const targets = [
     join(ROOT, 'README.md'),
+    join(ROOT, 'AGENTS.md'),
     ...walkMarkdownFiles(join(ROOT, 'docs')),
     ...walkMarkdownFiles(join(ROOT, '.agents')),
     join(ROOT, 'changelog', 'README.md'),
@@ -118,9 +120,11 @@ function validateMarkdownLinks() {
 
 function main() {
   const fragCount = validateFragments();
+  const skillCount = auditSkills(ROOT, errors);
   const linkCount = STRICT_REFS ? validateMarkdownLinks() : 0;
 
   console.log('📚 بوابة التوثيق (Ziwa docs-gate)');
+  console.log(`  · مهارات المشروع المفحوصة: ${skillCount}`);
   console.log(`  · fragments مفحوصة: ${fragCount}`);
   if (STRICT_REFS) {
     console.log(`  · روابط داخلية متحقّق منها (--strict-refs): ${linkCount}`);

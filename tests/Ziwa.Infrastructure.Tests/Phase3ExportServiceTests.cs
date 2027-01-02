@@ -121,6 +121,66 @@ public sealed class Phase3ExportServiceTests
                 includeRegistrationMarks, includeCutContour, cutContourOffsetMm);
     }
 
+    [Theory]
+    [InlineData("conflict")]
+    [InlineData("late-conflict")]
+    [InlineData("cancel")]
+    [InlineData("failure")]
+    public async Task RasterBatch_LeavesNoPartialOutputAndNeverReplacesExistingFiles(string scenario)
+    {
+        using var assets = new AssetStore();
+        using var fonts = new FontRegistry();
+        var shaper = new HarfBuzzArabicShaper(fonts);
+        using var renderer = new SceneRenderer(assets, shaper, new TextOnCurveRenderer(fonts, shaper));
+        var doc = MultiPageOperations.EnsureFrontAndBackPages(
+            QuickStartAndBrandService.CreateQuickStartDocument(QuickStartPresetKind.BusinessCardFront));
+        using var cancellation = new CancellationTokenSource();
+        var root = Directory.CreateTempSubdirectory("ziwa-batch-");
+        try
+        {
+            string pattern = Path.Combine(root.FullName, "order.jpg");
+            string second = Path.Combine(root.FullName, "order-p2.jpg");
+            if (scenario == "conflict") { File.WriteAllText(second, "previous"); }
+            var writer = new InterceptingWriter(count =>
+            {
+                if (count != 2) { return; }
+                if (scenario == "cancel") { cancellation.Cancel(); }
+                if (scenario == "failure") { throw new IOException("Disk full"); }
+                if (scenario == "late-conflict") { File.WriteAllText(second, "previous"); }
+            });
+            var service = new PageExportService(new WorkspaceDocumentService(doc), new PngJpegExporter(renderer), writer);
+            Task Export() => service.ExportPagesRasterAsync(pattern, 150, asJpeg: true, cancellationToken: cancellation.Token);
+            if (scenario == "cancel") { await Assert.ThrowsAnyAsync<OperationCanceledException>(Export); }
+            else
+            {
+                var error = await Assert.ThrowsAnyAsync<IOException>(Export);
+                if (scenario == "conflict")
+                {
+                    Assert.Contains("order-p2.jpg", error.Message);
+                    Assert.Equal(0, writer.Count);
+                }
+            }
+
+            if (scenario is "conflict" or "late-conflict")
+            {
+                Assert.Equal(second, Assert.Single(Directory.GetFileSystemEntries(root.FullName)));
+                Assert.Equal("previous", File.ReadAllText(second));
+            }
+            else { Assert.Empty(Directory.GetFileSystemEntries(root.FullName)); }
+        }
+        finally { root.Delete(true); }
+    }
+
+    private sealed class InterceptingWriter(Action<int> beforeWrite) : IAtomicFileWriter
+    {
+        public int Count { get; private set; }
+        public Task WriteBytesAtomicallyAsync(string destinationPath, ReadOnlyMemory<byte> content, CancellationToken cancellationToken)
+        {
+            beforeWrite(++Count);
+            return new AtomicFileWriter().WriteBytesAtomicallyAsync(destinationPath, content, cancellationToken);
+        }
+    }
+
     [Fact]
     public async Task PageExportService_ExportsMultiPageRasterVectorPdfAndCmykTiffAtomically()
     {
@@ -159,6 +219,12 @@ public sealed class Phase3ExportServiceTests
             Assert.All(rasterResults, r => Assert.True(File.Exists(r.FilePath)));
             Assert.Contains(rasterResults, r => r.FilePath.EndsWith("card-p1.png", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(rasterResults, r => r.FilePath.EndsWith("card-p2.png", StringComparison.OrdinalIgnoreCase));
+
+            // Single-page output still uses the exact path confirmed by the picker.
+            File.WriteAllText(rasterPattern, "old");
+            var single = Assert.Single(await service.ExportPagesRasterAsync(rasterPattern, 150, ExportPageRangeKind.ActivePageOnly));
+            Assert.Equal(rasterPattern, single.FilePath);
+            Assert.Equal((byte)0x89, File.ReadAllBytes(rasterPattern)[0]);
 
             // Multi-page Vector PDF export
             string pdfPath = Path.Combine(tempDir, "card.pdf");

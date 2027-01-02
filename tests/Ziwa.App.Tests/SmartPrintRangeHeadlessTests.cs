@@ -65,6 +65,8 @@ public sealed class SmartPrintRangeHeadlessTests
             Assert.Equal(PrintOrientationKind.Landscape, ticket.Orientation);
             Assert.Equal((1.5, -2.0), (ticket.OffsetXMm, ticket.OffsetYMm));
             Assert.True(ticket.Borderless);
+            Assert.True(ticket.PlannedPrintableAreaMm is { X: > 0, Y: > 0 });
+            Assert.Contains("هوامش الطابعة", vm.PrintCalibrationSummaryText);
             Assert.Equal(PrintScaleMode.ActualSize1To1, ticket.ScaleMode);
             Assert.False(ticket.IncludeBleed || ticket.IncludeCropMarks || ticket.IncludeRegistrationMarks || ticket.IncludeCutContour);
 

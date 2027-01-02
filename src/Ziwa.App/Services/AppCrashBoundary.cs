@@ -54,15 +54,23 @@ public sealed class AppCrashBoundary : IDisposable
 
         try
         {
-            string category = string.IsNullOrWhiteSpace(context) ? "Crash" : context.Trim();
-            string safeMessage = SensitiveLogRedactor.Redact(
-                $"Unhandled exception {exception.GetType().Name}: {exception.Message}");
-            _logger?.LogError(category, safeMessage, exception);
-            _userNotification?.Invoke("حدث خطأ غير متوقع، لكن عملك ما زال مفتوحاً. سُجّلت التفاصيل في سجل التشخيص.");
+            try
+            {
+                string category = string.IsNullOrWhiteSpace(context) ? "Crash" : context.Trim();
+                string safeMessage = SensitiveLogRedactor.Redact(
+                    $"Unhandled exception {exception.GetType().Name}: {exception.Message}");
+                _logger?.LogError(category, safeMessage, exception);
+            }
+            catch (Exception loggingFailure)
+            {
+                WriteFallbackLog(exception, loggingFailure);
+            }
+
+            _userNotification?.Invoke("حدث خطأ غير متوقع. راجع آخر تعديل واحفظ نسخة من عملك.");
         }
-        catch (Exception loggingFailure)
+        catch (Exception notificationFailure)
         {
-            WriteFallbackLog(exception, loggingFailure);
+            WriteFallbackLog(exception, notificationFailure);
         }
         finally
         {

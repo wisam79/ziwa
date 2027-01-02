@@ -20,7 +20,7 @@
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | نظام واجهة Fluent 2 RTL في Avalonia، التوكنز، الاختصارات، وتجربة الانتظار |
 | [`docs/RENDERING_AND_PRINT_SPEC.md`](docs/RENDERING_AND_PRINT_SPEC.md) | محرك SkiaSharp، وحدة المليمتر المعيارية، القص غير الهدّام، الأقنعة، CMYK/PDF/GDI |
 | [`docs/SECURITY_AND_CLOUD.md`](docs/SECURITY_AND_CLOUD.md) | الحفظ الذري، SQLite، الخادم المحلي وجسر الهاتف، مسار AI (ONNX + Modal)، Supabase RLS |
-| [`.agents/AGENTS.md`](.agents/AGENTS.md) | دستور الوكلاء الأذكياء المقتضب + فهرس القواعد والمهارات الخمس |
+| [`AGENTS.md`](AGENTS.md) | نقطة دخول الوكيل إلى [قواعد المشروع وفهرس المهارات](.agents/AGENTS.md) و[مسار التطوير](.agents/workflows/vertical-slice.md) |
 | [`changelog/README.md`](changelog/README.md) | معمارية التوثيق الرشيق (`Fragment-First`) بدل تضخم سجل التغييرات اليدوي |
 
 ---
@@ -43,10 +43,20 @@
 
 ---
 
-## أوامر البناء والتحقق المعتمدة (بعد إنشاء `Ziwa.sln`)
+## دورة التحقق المحلية
+
+من جذر المستودع، استخدم Node.js 22 أو أحدث. لا يحتاج فحص الأدوات إلى `npm install`.
+
 ```powershell
-dotnet format Ziwa.sln --verify-no-changes
+node scripts/dev-check.mjs
+```
+
+يشغّل الأمر اختبارات الأدوات وبوابات التوثيق والمهارات وحجم الملفات والإصدار والمثبّت وAvalonia، ثم يعرض اقتراحات الاختبارات المحلية. للاختيار وحده استخدم `node scripts/smart-test-select.mjs --working-tree`. تُقارن التغييرات المتتبعة مع `HEAD` وتُضاف الملفات الجديدة غير المتجاهلة. من دون هذا الخيار تقارن الأداة آخر التزامين افتراضيًا.
+
+الاقتراحات مبنية على أصناف الاختبار المعدّلة، وليست بديلًا عن تغطية CI أو عن اختبار المسارات المتأثرة عند تغيير المصدر وحده. لا يشغّل الفحص الموحّد .NET. بعد `dotnet restore Ziwa.sln` عند الإعداد الأول أو تغيير الحزم، نفّذ مثلًا:
+
+```powershell
+dotnet format Ziwa.sln --verify-no-changes --no-restore
 dotnet build Ziwa.sln -c Release --no-restore
-dotnet test Ziwa.sln --filter "FullyQualifiedName~<TargetSuite>" --no-build
-node scripts/docs-gate.mjs --strict-refs
+dotnet test tests/Ziwa.Domain.Tests -c Release --no-build --filter "FullyQualifiedName~LayerDependencyTests"
 ```

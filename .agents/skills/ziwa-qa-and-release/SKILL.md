@@ -1,38 +1,41 @@
 ---
 name: ziwa-qa-and-release
-description: إستراتيجية الاختبارات المستهدفة، التطابق البصري Verify.Xunit، اختبارات Avalonia.Headless، وبوابات الإصدار وCI
+description: استخدمها لاختيار اختبارات Ziwa Studio المحلية وتشخيص إخفاقات .NET وAvalonia.Headless وVerify.Xunit، أو مراجعة بوابات CI وإصدار Windows والمثبّت والتحديثات.
 ---
 
-# الجودة والاختبارات والإصدار (`Ziwa QA & Release`)
+# اختبارات Ziwa Studio والإصدار
 
----
+## افحص التغييرات محلياً
 
-## 1. هرم الاختبارات المحلي والسحابي
-- **القاعدة المحلية:** شغّل الاختبارات المستهدفة فقط بـ `--filter` أثناء التطوير لتسريع الدورات دون إجهاد الجهاز؛ واترك الحزمة الكاملة والتغطية الشاملة لـ GitHub Actions (`CI`).
-- **`Ziwa.Domain.Tests`:** اختبارات وحدة نقية سريعة (mm↔px، محاذاة الشبكات الفيزيائية، حدود `SchemaValidator`، تسلسل الأوامر).
-- **`Ziwa.Rendering.Tests` (`Verify.Xunit`):**
-  - مقارنة تطابق العرض مع `300 DPI` Export (بصمة/صور مرجعية للنصوص العربية بالتشكيل، الأقنعة الثمانية، `CropZoom/Pan`، النص المنحني).
-  - اختبار سلامة ترويسات `pHYs` / `JFIF` ومسار `CutContour` في الـ PDF.
-- **`Ziwa.App.Tests` (`Avalonia.Headless.XUnit`):**
-  - اختبار فتح المفتش السياقي، عكس `FlowDirection="RightToLeft"`، اختصارات الكيبورد من `CommandRegistry`، وتدفق حالات الانتظار/الإلغاء دون سباقات قديمة.
-- **`Ziwa.Infrastructure.Tests`:**
-  - محاكاة كتابة ذرية (`AtomicFileWriter`) وتنظيف `.tmp`، سباقات تحديث توكن Supabase عبر خادم HTTP وهمي، وجسر الهاتف المحدود السقف.
+نفّذ من جذر الحل. اختر أحد الأمرين حسب الحاجة؛ كلاهما يعرض خطة ولا يشغّل اختبارات ‎.NET‎:
 
----
+- `node scripts/dev-check.mjs` يشغّل [فحوص السياسات](../../../scripts/dev-check.mjs) ويعرض أوامر محلية مقترحة. لا ينفّذ أي أمر `dotnet`، ونجاحه لا يثبت نجاح البناء أو الاختبارات.
+- `node scripts/smart-test-select.mjs --working-tree` يعرض [خطة الاختبارات](../../../scripts/smart-test-select.mjs) لتغييرات شجرة العمل فقط. الاقتراحات المركّزة مستمدة من ملفات الاختبار المعدّلة مباشرةً؛ أما تغيير المصدر فقد يستدعي تغطية مشاريع كاملة بحسب التبعيات. لا تعتبر المرشّح المحلي بديلاً عن هذه التغطية، ولا غياب اقتراح مركّز دليلاً على عدم الحاجة للاختبار.
 
-## 2. الأوامر المعتمدة
+للتغيير البرمجي، أضف [ملف سجل واحداً](../../../changelog/README.md) بمراجع صحيحة. شغّل التحقق المناسب بنفسك، مثلاً لتعديل سجل التراجع:
+
 ```powershell
-dotnet format Ziwa.sln --verify-no-changes
+dotnet restore Ziwa.sln
+dotnet format Ziwa.sln --verify-no-changes --no-restore
 dotnet build Ziwa.sln -c Release --no-restore
-dotnet test Ziwa.sln --filter "FullyQualifiedName~<TargetClassOrNamespace>" --no-build
-node scripts/docs-gate.mjs --strict-refs
+dotnet test tests/Ziwa.Application.Tests/Ziwa.Application.Tests.csproj -c Release --no-build --filter "FullyQualifiedName~DocumentSessionAndCommandRegistryTests"
 ```
 
----
+استخدم `--no-build` فقط بعد بناء `Release` مطابق للتغييرات، وإلا احذفه. تأكّد أن المرشّح شغّل الاختبارات المقصودة، وسجّل ما نُفّذ فعلاً وما بقي لـCI.
 
-## 3. حزم التوزيع والمحدّث الآمن
-- **المثبّت:** **Velopack** (أو InnoSetup مع رمز ترقية/إلغاء تثبيت نظيف يحفظ بيانات المشاريع الشخصية عند التحديث).
-- **سلامة الإصدار:**
-  1. مطابقة رقم الإصدار في `Directory.Build.props` مع المثبّت.
-  2. توليد `ziwa-checksums.txt` وتوقيع التحديث (إذا فُعّل) والتحقق في المحدث بتطبيق **Fail-Closed SHA-256** (لا يُنفذ تثبيت عند غياب أو اختلاف البصمة).
-  3. تجميع الـ `changelog/fragments/*.md` في `CHANGELOG.md` تلقائياً عند الترفيع دون تعديل يدوي.
+## اختر اختباراً يثبت السلوك
+
+| التغيير | نقطة البدء |
+| --- | --- |
+| `Domain` | [هندسة القص](../../../tests/Ziwa.Domain.Tests/CropGeometryMathTests.cs): ثبات الصورة مع الدوران والقلب وتتبع المؤشر. |
+| `Application` | [الجلسة والأوامر](../../../tests/Ziwa.Application.Tests/DocumentSessionAndCommandRegistryTests.cs): خطوة تراجع واحدة بعد معاينات متتالية، صفر عند الإلغاء، ورفض النتيجة القديمة. |
+| `Rendering` | [تطابق العرض والتصدير](../../../tests/Ziwa.Rendering.Tests/VerticalSliceParityAndDpiTests.cs): مقارنة البكسلات مباشرة عند `300 DPI` وفحص ترويسات PNG وJPEG. يراجع `Verify.Xunit` [مرجعاً نصياً](../../../tests/Ziwa.Rendering.Tests/VerticalSliceParityAndDpiTests.VerticalSlice_ExportMetadataAndColorPresence_MatchesVerifiedBaseline.verified.txt) للبيانات والألوان؛ افحص الفرق قبل تحديثه. |
+| `Infrastructure` | [الكتابة الذرية](../../../tests/Ziwa.Infrastructure.Tests/AtomicFileWriterTests.cs): بقاء الأصل وتنظيف الملفات المؤقتة عند الإلغاء. [المحدّث](../../../tests/Ziwa.Infrastructure.Tests/Phase5UpdaterAndDiagnosticsTests.cs): رفض الرابط غير الآمن أو البصمة المفقودة أو غير المطابقة. |
+| `App` | استخدم [TestAppBuilder](../../../tests/Ziwa.App.Tests/TestAppBuilder.cs) و[دليل Avalonia.Headless](../avalonia-headless-testing/SKILL.md) لاختبار [المفتش والاختصارات](../../../tests/Ziwa.App.Tests/ContextualUiAndShortcutsHeadlessTests.cs). للعمليات المؤجلة اتبع [موثوقية سير العمل](../ziwa-workflow-reliability/SKILL.md) وحاكِ تبدّل الهدف أو إعادة فتح المستند أثناء الانتظار كما في [اختبارات الاستيراد](../../../tests/Ziwa.App.Tests/ImageImportOwnershipHeadlessTests.cs). |
+
+## ما الذي تتحقق منه الأتمتة؟
+
+- **[CI](../../../.github/workflows/ci.yml)** عند الدفع إلى `main` أو طلب دمج إليه أو التشغيل اليدوي: [مراجع التوثيق](../../../scripts/docs-gate.mjs) `--strict-refs`، [حدّ 500 سطر](../../../scripts/code-size-gate.mjs)، [اتساق الإصدار](../../../scripts/release.mjs) `--check`، [حفظ بيانات المستخدم](../../../scripts/installer-policy-check.mjs)، و[تدقيق Avalonia](../../../scripts/avalonia-audit.mjs) `--strict`. يحدّد المخطّط هل تُشغّل مهام ‎.NET‎ وأي مجموعات تتأثر؛ `run_all_tests` يفرض اختيار الكل يدوياً.
+- **عند تشغيل مهام ‎.NET‎** يبني Linux وWindows بتكوين `Release`، ويتحقق Linux أيضاً من التنسيق. يستثني Linux اختبارات `OpenCvScanner` و`BundledYuNetModel` و`DocumentScannerHeadless`، وقد يتخطّى اختبارات الواجهة لتغيير خاص بويندوز. لا تطبّق مهمة Windows هذه الاستثناءات.
+- **[الإصدار](../../../.github/workflows/release.yml)** عند وسم `v*` أو التشغيل اليدوي على Windows: افحص التوثيق وAvalonia وسياسة المثبّت، وطابق الوسم مع [Version](../../../Directory.Build.props) و[MyAppVersion](../../../installer/ZiwaStudio.iss) عبر `node scripts/release.mjs --check --tag vX.Y.Z` بعد استبدال رقم المثال. يلي ذلك الاستعادة والتنسيق والبناء واختبارات التغييرات منذ الوسم السابق، أو الكل عند غيابه أو طلب `run_all_tests`.
+- **التوزيع:** ينشر المسار `win-x64` مستقلاً، ويُنتج ZIP ومثبّت Inno Setup وحزم Velopack. يولّد `ziwa-checksums.txt` لملفات `artifacts/release` ويجمع `CHANGELOG.md` من الشذرات؛ لا تعدّله يدوياً. تُرفع المخرجات، لكن إنشاء GitHub Release مشروط بمرجع `refs/tags/v*`، وليس بمجرد تمرير اسم الوسم يدوياً.

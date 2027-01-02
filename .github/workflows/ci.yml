@@ -50,6 +50,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test skill audit and affected test selection
+        run: node --test scripts/tests/*.test.mjs
+
       - name: Verify Docs & Changelog Fragments
         run: node scripts/docs-gate.mjs --strict-refs
 

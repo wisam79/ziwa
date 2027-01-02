@@ -87,7 +87,11 @@ public sealed record PhysicalPrintCalibrationPlan(
     int DestDcWidthPx,
     int DestDcHeightPx,
     bool ClipsAtHardwareMargins,
-    double ScaleFactor = 1.0);
+    double ScaleFactor = 1.0)
+{
+    public bool CoversEntireSheet => PrintableLeftMm == 0 && PrintableTopMm == 0 &&
+        PrintableWidthMm >= SheetWidthMm && PrintableHeightMm >= SheetHeightMm;
+}
 
 public sealed record PrintRasterBuffer(
     int WidthPx,

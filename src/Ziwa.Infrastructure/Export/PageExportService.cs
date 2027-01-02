@@ -71,53 +71,50 @@ public sealed class PageExportService : IPageExportService
         RasterExportFormat format = asJpeg ? RasterExportFormat.Jpeg : RasterExportFormat.Png;
 
         var results = ImmutableArray.CreateBuilder<ExportArtifactResult>(pageIndices.Length);
-        bool multi = pageIndices.Length > 1;
-        string? directory = Path.GetDirectoryName(destinationPathOrPattern);
-        string stem = Path.GetFileNameWithoutExtension(destinationPathOrPattern);
-        string ext = Path.GetExtension(destinationPathOrPattern);
-        if (string.IsNullOrEmpty(ext))
+        var batch = pageIndices.Length > 1 ? new RasterExportBatch(destinationPathOrPattern, pageIndices, asJpeg) : null;
+        try
         {
-            ext = asJpeg ? ".jpg" : ".png";
-        }
+            for (int i = 0; i < pageIndices.Length; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                PageModel page = doc.Pages[pageIndices[i]];
+                var (targetPath, writePath) = batch?[i] ?? (destinationPathOrPattern, destinationPathOrPattern);
+                byte[] bytes = _exporter.ExportPageToBytes(
+                    page,
+                    dpi,
+                    format,
+                    includeBleed: includeBleed,
+                    includeCropMarks: includeCropMarks,
+                    includeRegistrationMarks: includeRegistrationMarks,
+                    includeCutContour: includeCutContour,
+                    cancellationToken: cancellationToken,
+                    cutContourOffsetMm: doc.PrintSettings.CutContourOffsetMm);
 
-        foreach (int pageIndex in pageIndices)
+                cancellationToken.ThrowIfCancellationRequested();
+                await _atomicWriter.WriteBytesAtomicallyAsync(writePath, bytes, cancellationToken).ConfigureAwait(false);
+
+                (_, _, double totalWmm, double totalHmm) = TiledRasterRenderer.ComputeExportMediaGeometry(
+                    page,
+                    includeBleed,
+                    includeCropMarks,
+                    includeRegistrationMarks);
+
+                results.Add(new ExportArtifactResult(
+                    targetPath,
+                    DomainMath.MmToPixelsRounded(totalWmm, dpi),
+                    DomainMath.MmToPixelsRounded(totalHmm, dpi),
+                    dpi,
+                    bytes.LongLength));
+            }
+
+            batch?.Publish(cancellationToken);
+            return results.MoveToImmutable();
+        }
+        catch (Exception ex) when (batch is not null)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            PageModel page = doc.Pages[pageIndex];
-            string targetPath = multi
-                ? Path.Combine(directory ?? string.Empty, $"{stem}-p{pageIndex + 1}{ext}")
-                : destinationPathOrPattern;
-
-            byte[] bytes = _exporter.ExportPageToBytes(
-                page,
-                dpi,
-                format,
-                includeBleed: includeBleed,
-                includeCropMarks: includeCropMarks,
-                includeRegistrationMarks: includeRegistrationMarks,
-                includeCutContour: includeCutContour,
-                cancellationToken: cancellationToken,
-                cutContourOffsetMm: doc.PrintSettings.CutContourOffsetMm);
-
-            cancellationToken.ThrowIfCancellationRequested();
-            await _atomicWriter.WriteBytesAtomicallyAsync(targetPath, bytes, cancellationToken).ConfigureAwait(false);
-
-            (_, _, double totalWmm, double totalHmm) = TiledRasterRenderer.ComputeExportMediaGeometry(
-                page,
-                includeBleed,
-                includeCropMarks,
-                includeRegistrationMarks);
-
-            results.Add(new ExportArtifactResult(
-                targetPath,
-                DomainMath.MmToPixelsRounded(totalWmm, dpi),
-                DomainMath.MmToPixelsRounded(totalHmm, dpi),
-                dpi,
-                bytes.LongLength));
+            batch.RollBack(ex);
+            throw;
         }
-
-        return results.ToImmutable();
     }
 
     public async Task<ExportArtifactResult> ExportVectorPdfAsync(

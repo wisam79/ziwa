@@ -5,6 +5,7 @@ using Ziwa.Application.Ai;
 using Ziwa.Application.Collage;
 using Ziwa.Application.Interaction;
 using Ziwa.Application.Persistence;
+using Ziwa.Application.Session;
 using Ziwa.Domain.Ai;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.PrePress;
@@ -15,6 +16,26 @@ namespace Ziwa.App.ViewModels;
 
 public sealed partial class MainWindowViewModel
 {
+    private bool CanFinishImageImport(OperationTicket scope)
+    {
+        if (!IsCurrentPage(scope)) { return false; }
+        if (scope.Token.IsCancellationRequested)
+        {
+            StatusMessage = "تم إلغاء استيراد الصور";
+            return false;
+        }
+
+        if (scope.ExpectedRevision != _session.Revision || _session.IsInteracting ||
+            (scope.TargetSlotId is { } slot && slot != _session.SelectedCollageSlotId) ||
+            (scope.TargetNodeId is { } node && (_session.SelectedNodeIds is not [var selected] || selected != node)))
+        {
+            StatusMessage = "لم تُدرج الصور لأن الصفحة أو التحديد تغيّر";
+            return false;
+        }
+
+        return true;
+    }
+
     private async Task ImportImageCoreAsync(CancellationToken ct)
     {
         if (_imageImporter is null || _dialogs is null)
@@ -23,51 +44,10 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
-        if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
-        {
-            IReadOnlyList<string> slotPaths = await _dialogs.PickOpenImagesAsync(ct);
-            if (slotPaths.Count == 0)
-            {
-                return;
-            }
-
-            try
-            {
-                var imported = new List<AssetId>(slotPaths.Count);
-                foreach (string path in slotPaths)
-                {
-                    imported.Add(await _imageImporter.ImportImageFileAsync(path, ct));
-                }
-
-                _session.ApplyCommand("صورة الخانة", doc =>
-                {
-                    ZiwaDocument current = CollageOperations.AssignAssetToSlot(doc, sid, imported[0]);
-                    if (imported.Count > 1)
-                    {
-                        current = CollageOperations.EnqueuePendingAssets(current, imported.Skip(1));
-                        current = CollageOperations.AutoDistributePendingToSlots(current);
-                    }
-
-                    return current;
-                });
-                StatusMessage = imported.Count == 1
-                    ? "أُدرجت صورة الخانة"
-                    : $"أُدرجت {imported.Count} صور في الكولاج";
-            }
-            catch (OperationCanceledException)
-            {
-                StatusMessage = "تم إلغاء استيراد الصورة";
-            }
-            catch (Exception ex)
-            {
-                StatusMessage = $"تعذر استيراد الصورة: {ex.Message}";
-            }
-
-            return;
-        }
-
+        var scope = _session.CreateOperationTicket(token: ct,
+            targetSlotId: IsCollageSlotSelected ? _session.SelectedCollageSlotId : null, requireExactRevision: true);
         IReadOnlyList<string> filePaths = await _dialogs.PickOpenImagesAsync(ct);
-        if (filePaths.Count == 0)
+        if (filePaths.Count == 0 || !CanFinishImageImport(scope))
         {
             return;
         }
@@ -78,14 +58,23 @@ public sealed partial class MainWindowViewModel
             foreach (string path in filePaths)
             {
                 AssetId id = await _imageImporter.ImportImageFileAsync(path, ct);
+                if (!CanFinishImageImport(scope)) { return; }
                 imported.Add((id, Path.GetFileNameWithoutExtension(path)));
             }
 
             if (ActivePage.CollageLayout is not null)
             {
-                _session.ApplyCommand("إضافة صور الكولاج", doc =>
+                _session.ApplyCommand(scope.TargetSlotId is null ? "إضافة صور الكولاج" : "صورة الخانة", doc =>
                 {
-                    ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, imported.Select(x => x.Id));
+                    IEnumerable<AssetId> pending = imported.Select(x => x.Id);
+                    if (scope.TargetSlotId is { } sid)
+                    {
+                        doc = CollageOperations.AssignAssetToSlot(doc, sid, imported[0].Id);
+                        if (imported.Count == 1) { return doc; }
+                        pending = pending.Skip(1);
+                    }
+
+                    ZiwaDocument enqueued = CollageOperations.EnqueuePendingAssets(doc, pending);
                     return CollageOperations.AutoDistributePendingToSlots(enqueued);
                 });
                 StatusMessage = imported.Count == 1
@@ -150,8 +139,12 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        SlotId? slot = IsCollageSlotSelected ? _session.SelectedCollageSlotId : null;
+        SceneNode? target = slot is null ? SelectedNodes.SingleOrDefault() : null;
+        if (slot is null && target is not { IsLocked: false }) { return; }
+        var scope = _session.CreateOperationTicket(target?.Id, ct, slot, requireExactRevision: true);
         string? filePath = await _dialogs.PickOpenImageAsync(ct);
-        if (string.IsNullOrWhiteSpace(filePath))
+        if (string.IsNullOrWhiteSpace(filePath) || !CanFinishImageImport(scope))
         {
             return;
         }
@@ -159,14 +152,13 @@ public sealed partial class MainWindowViewModel
         try
         {
             AssetId importedId = await _imageImporter.ImportImageFileAsync(filePath, ct);
-            if (IsCollageSlotSelected && _session.SelectedCollageSlotId is { } sid)
+            if (!CanFinishImageImport(scope)) { return; }
+            if (slot is { } sid)
             {
                 _session.ApplyCommand("استبدال صورة الخانة", doc => CollageOperations.AssignAssetToSlot(doc, sid, importedId));
                 StatusMessage = "تم استبدال صورة الخانة";
             }
-            else if (SelectedNodes.Count == 1 &&
-                     SelectedNodes[0] is { } target &&
-                     target is ImageNode or ShapeNode { Fill: ImageShapeFill })
+            else if (target is ImageNode or ShapeNode { Fill: ImageShapeFill })
             {
                 string? nextName = target is ImageNode ? Path.GetFileNameWithoutExtension(filePath) : null;
                 _session.ApplyCommand(

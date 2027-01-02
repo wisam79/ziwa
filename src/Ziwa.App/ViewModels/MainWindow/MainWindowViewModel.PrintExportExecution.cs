@@ -70,7 +70,7 @@ public sealed partial class MainWindowViewModel
         PrintOrientationKind direction = orientation ?? SelectedPrintOrientation;
         try
         {
-            return _printSpooler is not null
+            return _printSpooler is not null && printerName != PrintCalibrationPlanner.VirtualPrinterName
                 ? _printSpooler.QueryCapabilities(printerName, direction)
                 : PrintCalibrationPlanner.CreateVirtualA4Capabilities(printerName, direction, PrintBorderless);
         }
@@ -103,7 +103,8 @@ public sealed partial class MainWindowViewModel
             $"الورقة: {Ltr($"{plan.SheetWidthMm:0.#}×{plan.SheetHeightMm:0.#}")} مم · " +
             $"المحتوى ({scaleText}): {Ltr($"{plan.ContentWidthMm:0.#}×{plan.ContentHeightMm:0.#}")} مم\n" +
             $"عند {Ltr($"({plan.ContentPhysicalLeftMm:0.#}, {plan.ContentPhysicalTopMm:0.#})")} مم{offsetText} · " +
-            $"{Ltr($"{capabilities.DpiX}×{capabilities.DpiY}")} DPI";
+            $"{Ltr($"{capabilities.DpiX}×{capabilities.DpiY}")} DPI" +
+            (ticket.Borderless && !plan.CoversEntireSheet ? " · هوامش الطابعة مفروضة" : string.Empty);
     }
 
     private void UpdatePrintSheetPreview(PhysicalPrintCalibrationPlan plan, DirectPrintJobTicket ticket)
@@ -125,7 +126,7 @@ public sealed partial class MainWindowViewModel
             ContentPhysicalTopMm: plan.ContentPhysicalTopMm,
             ContentWidthMm: plan.ContentWidthMm,
             ContentHeightMm: plan.ContentHeightMm,
-            Borderless: ticket.Borderless,
+            Borderless: plan.CoversEntireSheet,
             IncludeBleed: ticket.IncludeBleed,
             IncludeCropMarks: ticket.IncludeCropMarks,
             IncludeRegistrationMarks: ticket.IncludeRegistrationMarks,

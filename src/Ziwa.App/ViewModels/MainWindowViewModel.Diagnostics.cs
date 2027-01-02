@@ -287,6 +287,7 @@ public sealed partial class MainWindowViewModel
             return;
         }
 
+        var scope = _session.CreateOperationTicket(token: ct, requireExactRevision: true);
         var imported = new List<(AssetId Id, string Name)>(imagePaths.Count);
         foreach (string imagePath in imagePaths)
         {
@@ -295,10 +296,17 @@ public sealed partial class MainWindowViewModel
                 AssetId importedId = await _imageImporter.ImportImageFileAsync(imagePath, ct);
                 imported.Add((importedId, Path.GetFileNameWithoutExtension(imagePath)));
             }
+            catch (OperationCanceledException)
+            {
+                if (IsCurrentPage(scope)) { StatusMessage = "تم إلغاء استيراد الصور"; }
+                return;
+            }
             catch (Exception ex)
             {
                 _appLogger?.LogWarning("DragDrop", $"Skipped invalid dropped image: {ex.Message}");
             }
+
+            if (!CanFinishImageImport(scope)) { return; }
         }
 
         if (imported.Count == 0)
