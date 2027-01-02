@@ -4,6 +4,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Ziwa.App.Controls;
@@ -16,7 +18,7 @@ using Ziwa.Rendering.Viewport;
 
 namespace Ziwa.App.Tests;
 
-public sealed class TypeToolHeadlessTests
+public sealed partial class TypeToolHeadlessTests
 {
     [AvaloniaFact]
     public void RailClickAndSmallJitter_OpenFreeDraft_EnterInsertsNewline_OneUndoRemovesNode()
@@ -231,6 +233,119 @@ public sealed class TypeToolHeadlessTests
         Assert.Equal("t", search.Text);
         Assert.False(s.Vm.IsTypeToolActive);
         Assert.Empty(s.Vm.ActivePage.Nodes);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, 960, 640)]
+    [InlineData(true, 1360, 860)]
+    public void NewDraft_StylesRepeatedWord_PreservesFocusAndCommitsOnce(bool dark, int width, int height)
+    {
+        using var s = new Studio();
+        var previousTheme = s.Window.RequestedThemeVariant;
+        try
+        {
+            s.Window.RequestedThemeVariant = dark ? ThemeVariant.Dark : ThemeVariant.Light;
+            s.Window.Width = width;
+            s.Window.Height = height;
+            InspectorUi.Layout(s.Window);
+            VerifyRepeatedWordDraft(s);
+        }
+        finally { s.Window.RequestedThemeVariant = previousTheme; }
+    }
+
+    private static void VerifyRepeatedWordDraft(Studio s)
+    {
+        s.ArmFromKeyboard();
+        s.ClickAt(s.Paper(100, 25));
+        s.Window.KeyTextInput("روعة روعة");
+        var box = s.Editor;
+        box.SelectionStart = 5;
+        box.SelectionEnd = 9;
+        s.Key(PhysicalKey.B, RawInputModifiers.Control);
+        s.Key(PhysicalKey.I, RawInputModifiers.Control);
+        s.Key(PhysicalKey.U, RawInputModifiers.Control);
+        Assert.True(s.Vm.InlineBold);
+        Assert.True(s.Vm.InlineItalic);
+        Assert.True(s.Vm.InlineUnderline);
+        Assert.True(box.IsFocused);
+        Assert.Equal("روعة", box.SelectedText);
+        Assert.Empty(s.Vm.ActivePage.Nodes);
+        var preview = Assert.IsType<TextNode>(Assert.Single(s.Host.InlinePreviewPage!.Nodes));
+        Assert.Equal(5, Assert.Single(preview.StyleRuns).StartIndex);
+        var overlay = InspectorUi.Visible<Border>(s.Window, "InlineTextEditOverlay");
+        foreach (var button in overlay.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+        {
+            Assert.True(new Rect(overlay.Bounds.Size).Inflate(0.5).Contains(InspectorUi.BoundsIn(button, overlay)), button.Name);
+        }
+        using var frame = s.Window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        Assert.True(new Rect(s.Host.Bounds.Size).Inflate(0.5).Contains(InspectorUi.BoundsIn(overlay, s.Host)));
+        s.Key(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.False(s.Vm.InlineUnderline);
+        s.Key(PhysicalKey.Y, RawInputModifiers.Control);
+        Assert.True(s.Vm.InlineUnderline);
+        box.SelectionStart = box.SelectionEnd = 0;
+        s.Window.KeyTextInput("يا ");
+        s.Key(PhysicalKey.Enter, RawInputModifiers.Control);
+        var result = Assert.IsType<TextNode>(Assert.Single(s.Vm.ActivePage.Nodes));
+        Assert.Equal("يا روعة روعة", result.Text);
+        var run = Assert.Single(result.StyleRuns);
+        Assert.Equal(8, run.StartIndex);
+        Assert.Equal(700, run.FontWeight);
+        Assert.True(run.IsItalic);
+        Assert.True(run.IsUnderline);
+        Assert.Null(s.Host.InlinePreviewPage);
+        Assert.Equal(1, s.Vm.Session.UndoCount);
+        Assert.True(s.Vm.Session.Undo());
+        Assert.Empty(s.Vm.ActivePage.Nodes);
+    }
+
+    [AvaloniaFact]
+    public void SelectionButtons_ClearOnlySelectionAndEscapeDiscardsTextAndAllStyles()
+    {
+        using var s = new Studio();
+        var node = new TextNode(NodeId.New(), "نص", new RectMm(25, 25, 80, 20), "one two", "Cairo", 18, 400, ColorRgba.Black);
+        s.Vm.Session.ApplyCommand("add", d => FreeformSceneOperations.AddNode(d, node));
+        s.Vm.Session.SetSelection([node.Id]);
+        s.Vm.EnterSelectedTextEditCommand.Execute(null);
+        InspectorUi.Layout(s.Window);
+        var box = s.Editor;
+        box.SelectAll();
+        s.ClickButton("InlineApplyStrikeButton");
+        Assert.True(box.IsFocused);
+        Assert.True(s.Vm.InlineStrike);
+        box.SelectionStart = 4;
+        box.SelectionEnd = 7;
+        s.ClickButton("InlineClearRunsButton");
+        Assert.False(s.Vm.InlineStrike);
+        Assert.Equal(4, Assert.Single(s.Vm.InlinePreviewText!.StyleRuns).Length);
+        box.SelectAll();
+        Assert.Null(s.Vm.InlineStrike);
+        s.Window.KeyTextInput("إلغاء الكل");
+        s.Key(PhysicalKey.Escape);
+        Assert.Equal(node, Assert.Single(s.Vm.ActivePage.Nodes));
+        Assert.Null(s.Host.InlinePreviewPage);
+        Assert.Equal(1, s.Vm.Session.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public void InlineUndo_HandlesTypingAndSelectionWithoutTouchingDocumentHistory()
+    {
+        using var s = new Studio();
+        s.ArmFromKeyboard();
+        s.ClickAt(s.Paper(60, 30));
+        s.Window.KeyTextInput("Hello");
+        s.Editor.SelectAll();
+        s.Key(PhysicalKey.B, RawInputModifiers.Control);
+        s.Window.KeyTextInput("World");
+        s.Key(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Equal("Hello", s.Editor.SelectedText);
+        Assert.True(s.Vm.InlineBold);
+        s.Key(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.False(s.Vm.InlineBold);
+        s.Key(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Assert.True(s.Vm.InlineBold);
+        Assert.Equal(0, s.Vm.Session.UndoCount);
     }
 
     private static void Near(double expected, double actual) => Assert.InRange(actual, expected - 0.5, expected + 0.5);

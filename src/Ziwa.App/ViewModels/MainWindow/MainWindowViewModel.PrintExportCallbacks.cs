@@ -210,6 +210,8 @@ public sealed partial class MainWindowViewModel
     private void NotifyPrintAvailability()
     {
         OnPropertyChanged(nameof(CanExecutePrintOrExport));
+        OpenPrintDialogCommand.NotifyCanExecuteChanged();
+        ExportSample300DpiCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanOpenSmartPrint));
     }
 
@@ -267,10 +269,10 @@ public sealed partial class MainWindowViewModel
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanExecutePrintOrExport))]
     private void OpenPrintDialog()
     {
-        if (IsSmartPrintRangeActive)
+        if (!CanExecutePrintOrExport || IsSmartPrintRangeActive)
         {
             return;
         }

@@ -98,19 +98,11 @@
 
           <controls:StudioCard Header="الخط والمقاس">
             <StackPanel Spacing="8">
-              <ComboBox x:Name="StickerFontComboBox"
-                        ItemsSource="{Binding AvailableFontFamilies}"
-                        SelectedItem="{Binding SelectedStickerFontFamily}"
-                        HorizontalAlignment="Stretch"
-                        ToolTip.Tip="اختيار الخط العربي لنصوص الملصق"
-                        AutomationProperties.Name="خط الملصق">
-                <ComboBox.ItemTemplate>
-                  <DataTemplate x:DataType="x:String">
-                    <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis"
-                               FontFamily="{Binding Converter={StaticResource FontFamilyNameConverter}}" />
-                  </DataTemplate>
-                </ComboBox.ItemTemplate>
-              </ComboBox>
+              <controls:FontFamilyPicker x:Name="StickerFontComboBox"
+                                         ItemsSource="{Binding AvailableFontFamilies}"
+                                         SelectedItem="{Binding SelectedStickerFontFamily, Mode=TwoWay}"
+                                         ToolTip.Tip="اختيار الخط العربي لنصوص الملصق"
+                                         AutomationProperties.Name="خط الملصق" />
 
               <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="6">
                 <controls:StudioNumberField x:Name="StickerWidthField"

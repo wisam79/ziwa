@@ -186,6 +186,14 @@ public sealed record TextEffectSpec(
     public static TextEffectSpec None { get; } = new();
 }
 
+public static class TextFontWeight
+{
+    public const int Minimum = 100;
+    public const int Maximum = 1000;
+
+    public static int Clamp(int weight) => System.Math.Clamp(weight, Minimum, Maximum);
+}
+
 public sealed record TextStyleRun(
     int StartIndex,
     int Length,

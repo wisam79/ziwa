@@ -8,14 +8,28 @@ using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Rendering.Typography;
 
-internal sealed class RichTextKitRenderer
+internal sealed partial class RichTextKitRenderer
 {
+    private readonly record struct Paragraph(TextBlock Block, float X, float Y, int SourceStart, ImmutableArray<SlantedRun> Slanted);
+
     private sealed record CachedRichLayout(
-        TextBlock Block,
+        ImmutableArray<Paragraph> Paragraphs,
         float WidthMm,
         float HeightMm,
         bool HasOverflow,
-        ImmutableArray<string> VisualLines);
+        ImmutableArray<string> VisualLines)
+    {
+        public void Paint(SKCanvas canvas, float offsetX = 0f, float offsetY = 0f)
+        {
+            foreach (Paragraph paragraph in Paragraphs)
+            {
+                float x = paragraph.X + offsetX;
+                float y = paragraph.Y + offsetY;
+                paragraph.Block.Paint(canvas, new SKPoint(x, y));
+                foreach (var run in paragraph.Slanted) { run.Draw(canvas, x, y); }
+            }
+        }
+    }
 
     private readonly ZiwaRichTextFontMapper _fontMapper;
     private readonly ConditionalWeakTable<TextNode, CachedRichLayout> _cache = new();
@@ -49,19 +63,6 @@ internal sealed class RichTextKitRenderer
 
         CachedRichLayout layout = GetOrBuildLayout(node);
         float ptToMm = (float)DomainMath.PtToMm(1.0);
-        double frameWidthPt = DomainMath.MmToPt(node.BoundsMm.Width);
-        float originOffsetXPt = 0f;
-        if (!node.WrapToFrame)
-        {
-            float blockW = layout.Block.MeasuredWidth;
-            originOffsetXPt = node.Alignment switch
-            {
-                TextAlignmentKind.Right => (float)frameWidthPt - blockW,
-                TextAlignmentKind.Center => ((float)frameWidthPt - blockW) * 0.5f,
-                _ => 0f,
-            };
-        }
-
         int clipSave = canvas.Save();
         try
         {
@@ -114,11 +115,7 @@ internal sealed class RichTextKitRenderer
                 int sSave = canvas.SaveLayer(layerPaint);
                 try
                 {
-                    layout.Block.Paint(
-                        canvas,
-                        new SKPoint(
-                            originOffsetXPt + (float)DomainMath.MmToPt(shadow.OffsetXMm),
-                            (float)DomainMath.MmToPt(shadow.OffsetYMm)));
+                    layout.Paint(canvas, (float)DomainMath.MmToPt(shadow.OffsetXMm), (float)DomainMath.MmToPt(shadow.OffsetYMm));
                 }
                 finally
                 {
@@ -126,7 +123,7 @@ internal sealed class RichTextKitRenderer
                 }
             }
 
-            layout.Block.Paint(canvas, new SKPoint(originOffsetXPt, 0f));
+            layout.Paint(canvas);
         }
         finally
         {
@@ -139,7 +136,89 @@ internal sealed class RichTextKitRenderer
 
     private CachedRichLayout BuildLayout(TextNode node)
     {
-        string normalizedText = node.Text.ReplaceLineEndings("\n");
+        var paragraphs = ImmutableArray.CreateBuilder<Paragraph>();
+        var visualLines = ImmutableArray.CreateBuilder<string>();
+        float frameWidth = (float)DomainMath.MmToPt(node.BoundsMm.Width);
+        float width = 0f;
+        float height = 0f;
+
+        // Style ranges address the original UTF-16 string. Don't normalize CRLF before slicing runs.
+        var segments = ProjectSegments(node, node.Text);
+        int segment = 0;
+        int start = 0;
+        foreach (ReadOnlySpan<char> text in node.Text.AsSpan().EnumerateLines())
+        {
+            if (paragraphs.Count > 0)
+            {
+                height += (float)Math.Max(0, node.ParagraphSpacingPt);
+            }
+
+            int end = start + text.Length;
+            int contentEnd = start + text.TrimEnd().Length;
+            var block = CreateBlock(node, frameWidth);
+            while (segment + 1 < segments.Count && segments[segment].End <= start)
+            {
+                segment++;
+            }
+
+            float maxTracking = 0;
+            if (text.IsEmpty)
+            {
+                // Give empty (including trailing) paragraphs one styled baseline without visible ink.
+                block.AddText("\n", segments[segment].Style);
+            }
+            else
+            {
+                for (int i = segment; i < segments.Count && segments[i].Start < end; i++)
+                {
+                    var (from, to, style) = segments[i];
+                    from = Math.Max(start, from);
+                    to = Math.Min(end, to);
+                    if (from < contentEnd)
+                    {
+                        maxTracking = Math.Max(maxTracking, style.LetterSpacing);
+                        block.AddText(node.Text[from..Math.Min(contentEnd, to)], style);
+                    }
+                    // RTK marks soft-break spaces, but not spaces at the end of a hard paragraph.
+                    // Isolate them without deleting any UTF-16 positions from the caret map.
+                    if (to > contentEnd)
+                    {
+                        block.AddText(node.Text[Math.Max(contentEnd, from)..to], style.Modify(letterSpacing: 0));
+                    }
+                }
+            }
+
+            int trailing = contentEnd == end ? int.MaxValue : block.CharacterToCodePointIndex(contentEnd - start);
+            var (inkWidth, slanted) = LayoutInk(block, frameWidth, maxTracking, trailing, (float)node.LetterSpacingEm);
+            float freeWidth = frameWidth - (block.MaxWidth ?? block.MeasuredWidth);
+            float x = node.Alignment switch
+            {
+                TextAlignmentKind.Right => freeWidth,
+                TextAlignmentKind.Center => freeWidth * 0.5f,
+                _ => 0f,
+            };
+            paragraphs.Add(new Paragraph(block, x, height, start, slanted));
+            width = Math.Max(width, inkWidth);
+            height += block.MeasuredHeight;
+
+            foreach (TextLine line in block.Lines)
+            {
+                int from = block.CodePointToCharacterIndex(line.Start);
+                int to = block.CodePointToCharacterIndex(line.End);
+                visualLines.Add(text.IsEmpty ? string.Empty : text[from..to].ToString());
+            }
+
+            start = end + (node.Text.AsSpan(end).StartsWith("\r\n", StringComparison.Ordinal) ? 2 : 1);
+        }
+
+        float widthMm = (float)DomainMath.PtToMm(width);
+        float heightMm = (float)DomainMath.PtToMm(height);
+        bool overflow = node.WrapToFrame && (widthMm > node.BoundsMm.Width + 0.05 || heightMm > node.BoundsMm.Height + 0.05);
+        return new CachedRichLayout(paragraphs.ToImmutable(), widthMm, heightMm, overflow, visualLines.ToImmutable());
+    }
+
+    private TextBlock CreateBlock(TextNode node, float frameWidth)
+    {
         var block = new TextBlock
         {
             FontMapper = _fontMapper,
@@ -159,33 +238,10 @@ internal sealed class RichTextKitRenderer
 
         if (node.WrapToFrame)
         {
-            block.MaxWidth = Math.Max(1f, (float)DomainMath.MmToPt(node.BoundsMm.Width));
+            block.MaxWidth = Math.Max(1f, frameWidth);
         }
 
-        List<(int Start, int End, Style Style)> segments = ProjectSegments(node, normalizedText);
-        foreach ((int start, int end, Style style) in segments)
-        {
-            if (end > start)
-            {
-                block.AddText(normalizedText[start..end], style);
-            }
-        }
-
-        block.Layout();
-
-        float widthMm = (float)DomainMath.PtToMm(block.MeasuredWidth);
-        float heightMm = (float)DomainMath.PtToMm(block.MeasuredHeight);
-        bool overflow = node.WrapToFrame && (widthMm > node.BoundsMm.Width + 0.05 || heightMm > node.BoundsMm.Height + 0.05);
-
-        var linesBuilder = ImmutableArray.CreateBuilder<string>(block.Lines.Count);
-        foreach (TextLine line in block.Lines)
-        {
-            int s = Math.Clamp(line.Start, 0, normalizedText.Length);
-            int l = Math.Clamp(line.Length, 0, normalizedText.Length - s);
-            linesBuilder.Add(l > 0 ? normalizedText.Substring(s, l).TrimEnd('\n') : string.Empty);
-        }
-
-        return new CachedRichLayout(block, widthMm, heightMm, overflow, linesBuilder.ToImmutable());
+        return block;
     }
 
     private static List<(int Start, int End, Style Style)> ProjectSegments(TextNode node, string text)
@@ -212,6 +268,9 @@ internal sealed class RichTextKitRenderer
         var result = new List<(int, int, Style)>(pts.Length - 1);
         StrokeSpec? nodeOutline = node.EffectiveEffects.Outline is { WidthMm: > 0.0, Color.A: > 0 } o ? o : null;
 
+        // Keep paint ranges independent of shaping. Adjacent Arabic ranges can still be
+        // shaped together by RichTextKit, even across colour or highlight changes.
+        bool arabic = false;
         for (int i = 0; i < pts.Length - 1; i++)
         {
             int start = pts[i];
@@ -254,7 +313,7 @@ internal sealed class RichTextKitRenderer
             {
                 FontFamily = fontFamily,
                 FontSize = (float)Math.Clamp(fontSizePt, 1.0, 400.0),
-                FontWeight = Math.Clamp(fontWeight, 100, 900),
+                FontWeight = Math.Clamp(fontWeight, 100, 1000),
                 FontItalic = italic,
                 Underline = underline ? UnderlineStyle.Gapped : UnderlineStyle.None,
                 StrikeThrough = strike ? StrikeThroughStyle.Solid : StrikeThroughStyle.None,
@@ -272,7 +331,28 @@ internal sealed class RichTextKitRenderer
                 },
             };
 
-            result.Add((start, end, style));
+            if (style.LetterSpacing == 0)
+            {
+                result.Add((start, end, style));
+                continue;
+            }
+
+            Style? joined = null;
+            for (int j = start; j < end; j++)
+            {
+                char c = text[j];
+                // Marks and join controls inherit their base, including on Latin graphemes.
+                bool next = HarfBuzzArabicShaper.IsArabicLetter(c) || (arabic && HarfBuzzArabicShaper.IsArabicLetterOrMark(c));
+                if (next != arabic)
+                {
+                    if (j > start) { result.Add((start, j, TrackedStyle())); }
+                    start = j;
+                    arabic = next;
+                }
+            }
+            result.Add((start, end, TrackedStyle()));
+
+            Style TrackedStyle() => arabic ? joined ??= style.Modify(letterSpacing: 0) : style;
         }
 
         return result;

@@ -202,15 +202,21 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void ApplyRichTextStyleRun()
     {
-        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false } text] || string.IsNullOrEmpty(text.Text))
-        {
-            return;
-        }
+        if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false } selected] ||
+            (IsInlineTextEditOpen && _textDraft?.Scope.TargetNodeId != selected.Id)) { return; }
+        var text = InlinePreviewText ?? selected;
+        if (string.IsNullOrEmpty(text.Text) || text.Curve is { Kind: not TextCurveKind.None }) { return; }
 
         int start = 0;
         int len = text.Text.Length;
         string needle = RichRunTargetText?.Trim() ?? string.Empty;
-        if (needle.Length > 0)
+        if (CanStyleInlineSelection && InlineTextSelectionStart + InlineTextSelectionLength <= text.Text.Length &&
+            text.Text.AsSpan(InlineTextSelectionStart, InlineTextSelectionLength).Trim().Equals(needle, StringComparison.OrdinalIgnoreCase))
+        {
+            start = InlineTextSelectionStart;
+            len = InlineTextSelectionLength;
+        }
+        else if (needle.Length > 0)
         {
             int idx = text.Text.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
             if (idx < 0)
@@ -232,6 +238,11 @@ public sealed partial class MainWindowViewModel
             IsUnderline: RichRunUnderline,
             HighlightColor: RichRunUseHighlight ? ToColorRgba(RichRunHighlightColor) : null);
 
+        if (IsInlineTextEditOpen)
+        {
+            PatchDraft(start, len, run);
+            return;
+        }
         _session.ApplyCommand("تلوين وتنسيق عبارة", doc => FreeformSceneOperations.ApplyTextStyleRun(doc, text.Id, run));
         StatusMessage = "تم تطبيق تنسيق العبارة";
     }
@@ -239,6 +250,11 @@ public sealed partial class MainWindowViewModel
     [RelayCommand]
     private void ClearRichTextStyleRuns()
     {
+        if (IsInlineTextEditOpen)
+        {
+            if (_textDraft?.Scope.TargetNodeId is not null) { PatchDraft(0, InlineTextEditDraft.Length, null); }
+            return;
+        }
         if (!IsProjectEditable || SelectedNodes is not [TextNode { IsLocked: false, HasRichStyleRuns: true } text])
         {
             return;

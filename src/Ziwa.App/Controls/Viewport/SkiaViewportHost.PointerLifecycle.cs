@@ -364,6 +364,8 @@ public sealed partial class SkiaViewportHost
         }
     }
 
+    internal Point? TextEditPressMm { get; private set; }
+
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
@@ -378,8 +380,10 @@ public sealed partial class SkiaViewportHost
                 TextNode? hit = (wrap || shiftHeld)
                     ? null
                     : HitTestEngine.HitTestTopmostNode(page, _dragStartMm.XMm, _dragStartMm.YMm) as TextNode;
+                TextEditPressMm = hit is null ? null : new Point(_dragStartMm.XMm, _dragStartMm.YMm);
                 EndTypeGesture();
-                TextPlacementRequested?.Invoke(bounds, wrap, hit?.Id);
+                try { TextPlacementRequested?.Invoke(bounds, wrap, hit?.Id); }
+                finally { TextEditPressMm = null; }
             }
             e.Handled = true;
             return;

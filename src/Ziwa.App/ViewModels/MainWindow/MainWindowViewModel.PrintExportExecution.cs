@@ -161,7 +161,7 @@ public sealed partial class MainWindowViewModel
         Func<CancellationToken, Task> operation,
         CancellationToken externalCt)
     {
-        if (IsPrintExportBusy || _isPickingExportDestination || !ValidateSmartPrintRange())
+        if (!CanExecutePrintOrExport || !ValidateSmartPrintRange())
         {
             return;
         }
@@ -346,18 +346,21 @@ public sealed partial class MainWindowViewModel
             return null;
         }
 
-        if (!ValidateSmartPrintRange())
+        if (IsInlineTextEditOpen || !ValidateSmartPrintRange())
         {
             return null;
         }
 
         SmartPrintRange? batch = _smartPrintRange;
+        var target = Document;
+        long generation = _session.Generation;
         _isPickingExportDestination = true;
         NotifyPrintAvailability();
         try
         {
             string? path = await ResolveExportDestinationCoreAsync(defaultFileName, suggestedBaseName, extension, fileTypeLabel, ct);
-            return ReferenceEquals(batch, _smartPrintRange) && ValidateSmartPrintRange() ? path : null;
+            return !IsInlineTextEditOpen && generation == _session.Generation && ReferenceEquals(target, Document) &&
+                ReferenceEquals(batch, _smartPrintRange) && ValidateSmartPrintRange() ? path : null;
         }
         finally
         {

@@ -52,6 +52,7 @@ public sealed record UserPreferences
     public bool? InspectorOpen { get; init; }
     public SmartPrintSettings? SmartPrint { get; init; }
     public IReadOnlyList<SmartPrintRecipe> SmartRecipes { get; init; } = [];
+    public IReadOnlyList<TextStyleFavorite> TextStyleFavorites { get; init; } = [];
     public SmartPrintPricing? SmartPricing { get; init; }
     public string? LastPrinterName { get; init; }
     public Dictionary<string, PrinterCalibrationPreference>? PrinterOffsets { get; init; }
@@ -204,6 +205,7 @@ public sealed class JsonUserPreferencesService : IUserPreferencesService
         {
             SchemaVersion = UserPreferences.CurrentSchemaVersion,
             SmartRecipes = SmartPrintRecipe.Normalize(preferences.SmartRecipes),
+            TextStyleFavorites = TextStyleFavorite.Normalize(preferences.TextStyleFavorites),
             SmartPricing = preferences.SmartPricing is { IsValid: true } pricing ? pricing with { Unit = pricing.Unit.Trim() } : null,
         };
 

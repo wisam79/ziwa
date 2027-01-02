@@ -1,9 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Ziwa.Application.Commands;
-using Ziwa.Application.Interaction;
 using Ziwa.Domain.Models;
-using Ziwa.Domain.Primitives;
 
 namespace Ziwa.App.ViewModels;
 
@@ -58,102 +55,6 @@ public sealed partial class MainWindowViewModel
 
             return string.Empty;
         }
-    }
-
-    public bool CanStyleInlineSelection =>
-        IsInlineTextEditOpen &&
-        _textDraft?.Scope.TargetNodeId is not null &&
-        InlineTextSelectionLength > 0;
-
-    internal void UpdateInlineTextSelection(int start, int length)
-    {
-        int safeStart = Math.Max(0, start);
-        int safeLen = Math.Max(0, length);
-        if (InlineTextSelectionStart != safeStart)
-        {
-            InlineTextSelectionStart = safeStart;
-        }
-
-        if (InlineTextSelectionLength != safeLen)
-        {
-            InlineTextSelectionLength = safeLen;
-        }
-
-        if (safeLen > 0 && !string.IsNullOrEmpty(InlineTextEditDraft) && safeStart < InlineTextEditDraft.Length)
-        {
-            int clampedLen = Math.Min(safeLen, InlineTextEditDraft.Length - safeStart);
-            if (clampedLen > 0)
-            {
-                RichRunTargetText = InlineTextEditDraft.Substring(safeStart, clampedLen);
-            }
-        }
-
-        OnPropertyChanged(nameof(CanStyleInlineSelection));
-    }
-
-    [RelayCommand]
-    private void ApplyInlineSelectionStyle(string? styleAction)
-    {
-        if (!IsProjectEditable ||
-            !IsInlineTextEditOpen ||
-            _textDraft?.Scope.TargetNodeId is not { } nodeId ||
-            string.IsNullOrWhiteSpace(styleAction))
-        {
-            return;
-        }
-
-        string draft = InlineTextEditDraft;
-        int start = InlineTextSelectionStart;
-        int len = InlineTextSelectionLength;
-        if (len <= 0 || start < 0 || start >= draft.Length)
-        {
-            return;
-        }
-
-        len = Math.Min(len, draft.Length - start);
-
-        if (styleAction.Equals("clear", StringComparison.OrdinalIgnoreCase))
-        {
-            _session.ApplyCommand("مسح التنسيقات الجزئية", doc => FreeformSceneOperations.ClearTextStyleRuns(doc, nodeId));
-            StatusMessage = "تمت استعادة النمط الموحّد للنص";
-            return;
-        }
-
-        TextStyleRun? run = styleAction.ToLowerInvariant() switch
-        {
-            "bold" => new TextStyleRun(start, len, FontWeight: 700),
-            "italic" => new TextStyleRun(start, len, IsItalic: true),
-            "underline" => new TextStyleRun(start, len, IsUnderline: true),
-            "highlight" => new TextStyleRun(start, len, HighlightColor: ToColorRgba(RichRunHighlightColor)),
-            "color" => new TextStyleRun(start, len, Color: ToColorRgba(RichRunColor)),
-            _ => null,
-        };
-
-        if (run is null)
-        {
-            return;
-        }
-
-        _session.ApplyCommand("تنسيق المقطع المحدد", doc =>
-        {
-            ZiwaDocument current = doc;
-            if (current.ActivePage.Nodes.FirstOrDefault(n => n.Id == nodeId) is TextNode t &&
-                !string.Equals(t.Text, draft, StringComparison.Ordinal))
-            {
-                current = FreeformSceneOperations.UpdateTextNodeContent(current, nodeId, draft);
-            }
-
-            return FreeformSceneOperations.ApplyTextStyleRun(current, nodeId, run);
-        });
-
-        // Keep inline editor draft anchor synced with the newly mutated node text.
-        if (_textDraft is { } d && ActivePage.Nodes.FirstOrDefault(n => n.Id == nodeId) is TextNode refreshed)
-        {
-            _textDraft = d with { Original = refreshed };
-        }
-
-        StatusMessage = "تم تنسيق المقطع المحدد";
-        OnPropertyChanged(nameof(HasSelectedTextStyleRuns));
     }
 
     internal bool TryActivateContextPrimaryEdit()

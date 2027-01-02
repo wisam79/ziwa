@@ -108,8 +108,17 @@ public sealed partial class MainWindowViewModel
                 }
                 else if (single is TextNode txt)
                 {
-                    SelectedTextBold = txt.FontWeight >= 600;
-                    SelectedTextFontWeightOption = AvailableFontWeights.MinBy(w => Math.Abs(w.Weight - txt.FontWeight));
+                    if (_weightFamily != txt.FontFamily)
+                    {
+                        _weightFamily = txt.FontFamily;
+                        SelectedFamilyWeights = SceneRenderer.GetAvailableFontWeights(txt.FontFamily)
+                            .Select(weight => AvailableFontWeights.FirstOrDefault(option => option.Weight == weight)
+                                ?? new FontWeightOption(weight, weight.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+                            .ToArray();
+                        OnPropertyChanged(nameof(SelectedFamilyWeights));
+                    }
+                    SelectedTextFontWeightOption = SelectedFamilyWeights.MinBy(w => Math.Abs(w.Weight - txt.FontWeight));
+                    SelectedTextBold = SelectedTextFontWeightOption?.Weight >= 600;
                     SelectedTextItalic = txt.IsItalic;
                     SelectedTextUnderline = txt.IsUnderline;
                     SelectedTextStrikethrough = txt.IsStrikethrough;
@@ -137,6 +146,8 @@ public sealed partial class MainWindowViewModel
                 _syncedTransformNodeId = null;
             }
 
+            SyncTextEffectDetails();
+            SyncTextOpenType();
             SelectedMaskOption = AvailableMaskOptions.FirstOrDefault(m => m.Kind == SelectedImageMask)
                 ?? AvailableMaskOptions[0];
             SelectedFilterPresetOption = AvailableFilterPresetOptions.FirstOrDefault(p => p.Preset == SelectedFilterPreset)

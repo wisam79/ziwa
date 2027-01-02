@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             x:Class="Ziwa.App.Views.Inspector.Sections.InspectorTextOpenTypeSectionView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <Expander x:Name="TextOpenTypeExpander" Header="OpenType" HorizontalAlignment="Stretch"
+            ToolTip.Tip="خصائص الخط للنصوص ذات التنسيق الموحّد"
+            AutomationProperties.Name="خصائص الخط المتقدمة">
+    <ItemsControl x:Name="TextOpenTypeOptions" ItemsSource="{Binding SelectedOpenTypeOptions}"
+                  IsEnabled="{Binding CanEditOpenType}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:OpenTypeFeatureOption">
+          <ToggleButton Classes="studioSegment" Margin="2" MinWidth="42" MinHeight="28" Padding="6,3"
+                        Content="{Binding Label}" IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                        ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Description}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Expander>
+</UserControl>

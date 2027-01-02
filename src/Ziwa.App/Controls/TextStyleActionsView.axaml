@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:services="using:Ziwa.App.Services"
+             xmlns:ic="using:FluentIcons.Avalonia"
+             x:Class="Ziwa.App.Controls.TextStyleActionsView"
+             x:DataType="vm:MainWindowViewModel"
+             FlowDirection="RightToLeft">
+  <Button x:Name="TextStyleActionsButton" Classes="workspaceAction iconOnly" Width="30" Height="30" Padding="2"
+          IsEnabled="{Binding IsProjectEditable}"
+          ToolTip.Tip="نسخ التنسيق والأنماط المفضلة" AutomationProperties.Name="تنسيق النص والمفضلة">
+    <ic:FluentIcon Classes="workspaceIcon" Icon="PaintBrush" IsHitTestVisible="False" />
+    <Button.Flyout>
+      <Flyout Placement="Bottom" ShowMode="Standard">
+        <StackPanel Width="238" Spacing="6" FlowDirection="RightToLeft">
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+            <Button x:Name="CopyTextStyleButton" Classes="workspaceAction" HorizontalAlignment="Stretch"
+                    Command="{Binding CopyTextStyleCommand}" Click="CloseActions"
+                    ToolTip.Tip="نسخ تنسيق النص" AutomationProperties.Name="نسخ تنسيق النص">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="Copy" IsHitTestVisible="False" />
+                <TextBlock Text="نسخ" />
+              </StackPanel>
+            </Button>
+            <Button x:Name="PasteTextStyleButton" Grid.Column="1" Classes="workspaceAction" HorizontalAlignment="Stretch"
+                    Command="{Binding PasteTextStyleCommand}" Click="CloseActions"
+                    ToolTip.Tip="لصق التنسيق فقط" AutomationProperties.Name="لصق تنسيق النص">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <ic:FluentIcon Classes="workspaceIcon" Icon="ClipboardPaste" IsHitTestVisible="False" />
+                <TextBlock Text="لصق" />
+              </StackPanel>
+            </Button>
+          </Grid>
+          <Border Height="1" Background="{DynamicResource ZiwaHairlineBorderBrush}" />
+          <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+            <ComboBox x:Name="TextStyleFavoritesPicker" MinWidth="0" HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding TextStyleFavorites}" SelectedItem="{Binding SelectedTextStyleFavorite}"
+                      PlaceholderText="المفضلة" AutomationProperties.Name="أنماط النص المفضلة">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="services:TextStyleFavorite">
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Grid.Column="1" Classes="workspaceAction iconOnly" Command="{Binding ApplyTextStyleFavoriteCommand}"
+                    Click="CloseActions" ToolTip.Tip="تطبيق النمط" AutomationProperties.Name="تطبيق النمط المفضل">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Checkmark" IsHitTestVisible="False" />
+            </Button>
+            <Button Grid.Column="2" Classes="workspaceAction iconOnly" Command="{Binding DeleteTextStyleFavoriteCommand}"
+                    ToolTip.Tip="حذف النمط من المفضلة" AutomationProperties.Name="حذف النمط المفضل">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Delete" IsHitTestVisible="False" />
+            </Button>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+            <TextBox x:Name="TextStyleNameInput" Text="{Binding TextStyleFavoriteName}" Watermark="اسم النمط"
+                     MaxLength="{x:Static services:TextStyleFavorite.MaxNameLength}" AutomationProperties.Name="اسم النمط" />
+            <Button Grid.Column="1" Classes="workspaceAction iconOnly" Command="{Binding SaveTextStyleFavoriteCommand}"
+                    ToolTip.Tip="حفظ التنسيق أو تحديث النمط بنفس الاسم" AutomationProperties.Name="حفظ النمط المفضل">
+              <ic:FluentIcon Classes="workspaceIcon" Icon="Save" IsHitTestVisible="False" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Flyout>
+    </Button.Flyout>
+  </Button>
+</UserControl>

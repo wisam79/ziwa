@@ -282,7 +282,7 @@ public sealed partial class MainWindowViewModel
             "تصدير 300 DPI",
             "Ctrl+E",
             "ملف",
-            () => !IsPrintExportBusy,
+            () => CanExecutePrintOrExport,
             async ct =>
             {
                 string? outputPath = await ResolveExportDestinationAsync(

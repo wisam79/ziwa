@@ -100,6 +100,7 @@
                                    IsEnabled="{Binding IsProjectEditable}"
                                    CommandRegistry="{Binding CommandRegistry}"
                                    Page="{Binding ActivePage}"
+                                   InlinePreviewPage="{Binding ViewportPreviewPage}"
                                    SceneRenderer="{Binding SceneRenderer}"
                                    AssetRegistrar="{Binding AssetRegistrar}"
                                    IsHitTestVisible="{Binding !IsInlineTextEditOpen}"
@@ -188,49 +189,60 @@
                IsVisible="{Binding IsInlineTextEditOpen}">
           <Border x:Name="InlineTextCanvasBackdrop"
                   Background="Transparent"
-                  PointerPressed="OnInlineTextBackdropPressed" />
+                  PointerPressed="OnInlineTextBackdropPressed" ClipToBounds="True">
+            <controls:InlineTextAdorner x:Name="TextAdorner" IsHitTestVisible="False" />
+          </Border>
           <Canvas FlowDirection="LeftToRight"
                   SizeChanged="OnInlineEditorSizeChanged">
             <Border x:Name="InlineTextEditOverlay"
                   FlowDirection="RightToLeft"
                   SizeChanged="OnInlineEditorSizeChanged"
-                  MinWidth="260"
-                  MaxWidth="390"
+                  Width="390"
                   Padding="12"
                   Background="{DynamicResource ZiwaGlassElevatedBrush}"
                   BorderBrush="{DynamicResource ZiwaGlassActiveBorderBrush}"
                   BorderThickness="1.25"
                   CornerRadius="{StaticResource OverlayCornerRadius}"
                   BoxShadow="{DynamicResource ZiwaFloatingGlassShadow}">
-            <StackPanel Spacing="8">
-              <TextBlock Text="تحرير النص"
-                         FontSize="12"
-                         FontWeight="SemiBold"
-                         Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
+            <StackPanel Spacing="5">
+              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="5">
+                <TextBlock Text="تحرير النص" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding InlineDraftSummary}" Margin="4,0" TextTrimming="CharacterEllipsis"
+                           FontSize="11" VerticalAlignment="Center" Foreground="{DynamicResource ZiwaSecondaryTextBrush}" />
+                <Button x:Name="InlineUndoButton" Grid.Column="2" Classes="workspaceAction iconOnly" Command="{Binding UndoInlineDraftCommand}"
+                        ToolTip.Tip="تراجع (Ctrl+Z)" AutomationProperties.Name="تراجع في المسودة">
+                  <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowUndo" IsHitTestVisible="False" />
+                </Button>
+                <Button x:Name="InlineRedoButton" Grid.Column="3" Classes="workspaceAction iconOnly" Command="{Binding RedoInlineDraftCommand}"
+                        ToolTip.Tip="إعادة (Ctrl+Y)" AutomationProperties.Name="إعادة في المسودة">
+                  <ic:FluentIcon Classes="workspaceIcon rtlMirror" Icon="ArrowRedo" IsHitTestVisible="False" />
+                </Button>
+              </Grid>
+              <workspace:InlineTextStyleBarView />
               <TextBox x:Name="InlineCanvasTextBox"
-                       Text="{Binding InlineTextEditDraft}"
+                       Text="{Binding InlineTextEditDraft}" IsUndoEnabled="False" FontSize="16"
                        FlowDirection="{Binding InlineTextFlowDirection}"
                        AcceptsReturn="True"
-                       TextWrapping="Wrap"
-                       MaxHeight="120"
+                       TextWrapping="Wrap" MaxHeight="120"
                        Watermark="نص…"
                        AutomationProperties.Name="محرر النص الموضعي" />
-              <workspace:InlineTextStyleBarView />
-              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
-                <Button x:Name="InlineTextCancelButton"
+              <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                <TextBlock Text="النص يتجاوز الإطار" IsVisible="{Binding InlineDraftOverflow}" FontSize="11" VerticalAlignment="Center"
+                           Foreground="{DynamicResource ZiwaWarningBrush}" AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="InlineTextCancelButton" Grid.Column="1"
                         Classes="studioSubtle"
                         Command="{Binding CancelInlineTextEditCommand}"
                         ToolTip.Tip="إلغاء (Esc)"
                         AutomationProperties.Name="إلغاء تحرير النص"
                         Content="إلغاء" />
-                <Button x:Name="InlineTextSaveButton"
+                <Button x:Name="InlineTextSaveButton" Grid.Column="2"
                         Classes="studioPrimary"
                         Command="{Binding CommitInlineTextEditCommand}"
-                        ToolTip.Tip="حفظ (Ctrl+Enter)"
+                        ToolTip.Tip="اعتماد (Ctrl+Enter)"
                         AutomationProperties.Name="اعتماد النص"
-                        Content="حفظ" />
-                </StackPanel>
-              </StackPanel>
+                        Content="اعتماد" />
+              </Grid>
+            </StackPanel>
             </Border>
           </Canvas>
         </Panel>

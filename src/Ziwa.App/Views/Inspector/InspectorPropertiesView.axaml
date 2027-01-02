@@ -82,12 +82,22 @@
                          FontWeight="SemiBold"
                          FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectionSummary}"
                          Foreground="{DynamicResource ZiwaPrimaryTextBrush}" />
-              <Button x:Name="InspectorMoreActionsButton" Grid.Column="2" Classes="workspaceAction iconOnly"
-                      Command="{Binding OpenSelectionMenuCommand}"
-                      ToolTip.Tip="خيارات العنصر"
-                      AutomationProperties.Name="خيارات العنصر">
-                <ic:FluentIcon Classes="workspaceIcon" Icon="MoreHorizontal" />
-              </Button>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                <controls:TextStyleActionsView IsEnabled="{Binding HasEditableTextSelection}">
+                  <controls:TextStyleActionsView.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <Binding Path="IsTextSelected" />
+                      <Binding Path="!IsInlineTextEditOpen" />
+                    </MultiBinding>
+                  </controls:TextStyleActionsView.IsVisible>
+                </controls:TextStyleActionsView>
+                <Button x:Name="InspectorMoreActionsButton" Classes="workspaceAction iconOnly"
+                        Command="{Binding OpenSelectionMenuCommand}"
+                        ToolTip.Tip="خيارات العنصر"
+                        AutomationProperties.Name="خيارات العنصر">
+                  <ic:FluentIcon Classes="workspaceIcon" Icon="MoreHorizontal" />
+                </Button>
+              </StackPanel>
             </Grid>
           </Border>
 

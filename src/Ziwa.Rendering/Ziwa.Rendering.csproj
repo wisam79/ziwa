@@ -25,5 +25,6 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\Fonts\*.ttf" />
+    <None Update="Resources\Fonts\Cairo-OFL.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

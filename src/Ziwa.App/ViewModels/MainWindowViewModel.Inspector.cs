@@ -97,8 +97,13 @@ public sealed partial class MainWindowViewModel
         new(PhotoFilterPreset.SepiaVintage, "سيبيا عتيق"),
     ];
 
+    private string? _weightFamily;
+    public IReadOnlyList<FontWeightOption> SelectedFamilyWeights { get; private set; } = [];
+
     public IReadOnlyList<FontWeightOption> AvailableFontWeights { get; } =
     [
+        new(100, "دقيق (100)"),
+        new(200, "رفيع جداً (200)"),
         new(300, "رفيع (300)"),
         new(400, "عادي (400)"),
         new(500, "متوسط (500)"),
@@ -106,6 +111,8 @@ public sealed partial class MainWindowViewModel
         new(700, "عريض (700)"),
         new(800, "عريض جداً (800)"),
         new(900, "ثقيل (900)"),
+        new(950, "ثقيل جداً (950)"),
+        new(1000, "أقصى سُمك (1000)"),
     ];
 
     public IReadOnlyList<TextDirectionOption> AvailableTextDirections { get; } =

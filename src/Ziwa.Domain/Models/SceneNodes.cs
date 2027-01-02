@@ -86,13 +86,17 @@ public sealed record TextNode(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsUnderline = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IsStrikethrough = false,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] double ParagraphSpacingPt = 0.0,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<TextStyleRun> StyleRuns = default)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] ImmutableArray<TextStyleRun> StyleRuns = default,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] OpenTypeFeatures OpenTypeFeatures = default)
     : SceneNode(Id, Name, BoundsMm, RotationDeg, Opacity, IsVisible, IsLocked)
 {
     public TextEffectSpec EffectiveEffects => Effects ?? TextEffectSpec.None;
 
     [JsonIgnore]
     public bool HasRichStyleRuns => !StyleRuns.IsDefaultOrEmpty;
+
+    [JsonIgnore]
+    public OpenTypeFeatures EffectiveOpenTypeFeatures => HasRichStyleRuns ? default : OpenTypeFeatures;
 }
 
 public sealed record SvgNode(

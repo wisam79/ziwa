@@ -84,7 +84,7 @@ public sealed partial class MainWindowViewModel
     public string PrintPreviewPageIndicatorText =>
         $"صفحة {Document.ActivePageIndex - FirstPreviewIndex + 1} من {LastPreviewIndex - FirstPreviewIndex + 1}";
     public bool CanCancelLastPrintJob => LastSpoolJobId is > 0 && !string.IsNullOrWhiteSpace(LastSpoolPrinterName);
-    public bool CanExecutePrintOrExport => !IsPrintExportBusy && !_isPickingExportDestination;
+    public bool CanExecutePrintOrExport => !IsInlineTextEditOpen && !IsPrintExportBusy && !_isPickingExportDestination;
     public bool HasNonZeroPrintOffset => Math.Abs(PrintOffsetXMm) > 0.01 || Math.Abs(PrintOffsetYMm) > 0.01;
     public bool IsCustomCmykProfileSelected => SelectedCmykProfile == CmykProfileKind.CustomIcc;
     public bool HasCustomIccFile => !string.IsNullOrWhiteSpace(CustomIccFilePath);
@@ -99,7 +99,7 @@ public sealed partial class MainWindowViewModel
             "طباعة وتجهيز مطبعي",
             "Ctrl+P",
             "طباعة",
-            () => true,
+            () => CanExecutePrintOrExport,
             _ =>
             {
                 OpenPrintDialog();
@@ -111,7 +111,7 @@ public sealed partial class MainWindowViewModel
             "طباعة مباشرة الآن",
             string.Empty,
             "طباعة",
-            () => true,
+            () => CanExecutePrintOrExport,
             ct => ExecuteDirectPrintCoreAsync(ct)));
 
         _commandRegistry.Register(new CommandDefinition(
@@ -119,7 +119,7 @@ public sealed partial class MainWindowViewModel
             "تصدير Vector PDF",
             string.Empty,
             "ملف",
-            () => true,
+            () => CanExecutePrintOrExport,
             ct => ExportVectorPdfCoreAsync(ct)));
 
         _commandRegistry.Register(new CommandDefinition(
@@ -127,7 +127,7 @@ public sealed partial class MainWindowViewModel
             "تصدير CMYK TIFF",
             string.Empty,
             "ملف",
-            () => true,
+            () => CanExecutePrintOrExport,
             ct => ExportCmykTiffCoreAsync(ct)));
 
         _commandRegistry.Register(new CommandDefinition(
@@ -135,7 +135,7 @@ public sealed partial class MainWindowViewModel
             "تصدير PNG عالي الدقة",
             string.Empty,
             "ملف",
-            () => true,
+            () => CanExecutePrintOrExport,
             ct => ExportRasterCoreAsync(asJpeg: false, ct)));
 
         _commandRegistry.Register(new CommandDefinition(
@@ -143,7 +143,7 @@ public sealed partial class MainWindowViewModel
             "تصدير JPEG عالي الدقة",
             string.Empty,
             "ملف",
-            () => true,
+            () => CanExecutePrintOrExport,
             ct => ExportRasterCoreAsync(asJpeg: true, ct)));
 
         _commandRegistry.Register(new CommandDefinition(

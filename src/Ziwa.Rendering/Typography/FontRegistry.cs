@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using HarfBuzzSharp;
 using SkiaSharp;
+using Ziwa.Domain.Primitives;
 
 namespace Ziwa.Rendering.Typography;
 
@@ -12,36 +12,45 @@ public sealed class FontRegistry : IDisposable
 
     private const string ResourcePrefix = "Ziwa.Rendering.Resources.Fonts.";
 
-    private static readonly IReadOnlyDictionary<(string Family, bool Bold), string> FontResourceMap =
-        new Dictionary<(string Family, bool Bold), string>
-        {
-            [("Cairo", false)] = "Cairo.ttf",
-            [("Cairo", true)] = "Cairo-Bold.ttf",
-            [("Tajawal", false)] = "Tajawal-Regular.ttf",
-            [("Tajawal", true)] = "Tajawal-Bold.ttf",
-            [("IBM Plex Sans Arabic", false)] = "IBMPlexSansArabic-Regular.ttf",
-            [("IBM Plex Sans Arabic", true)] = "IBMPlexSansArabic-Bold.ttf",
-        };
+    private readonly record struct FontSource(int Weight, string? Resource = null,
+        int Width = (int)SKFontStyleWidth.Normal, SKFontStyleSlant Slant = SKFontStyleSlant.Upright);
+
+    // SkiaSharp 2.88 cannot select variation coordinates on both rendering backends.
+    // Keep the original Bold. Other static Cairo faces come from Cairo.ttf's named fvar
+    // instances (fontTools.varLib.instancer.instantiateVariableFont with the instance's
+    // coordinates and updateFontNames=True). Skia and HarfBuzz thus see identical data.
+    private static readonly Dictionary<string, FontSource[]> Bundled = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [DefaultFontFamily] =
+        [
+            new(200, "Cairo-ExtraLight.ttf"),
+            new(300, "Cairo-Light.ttf"),
+            new(400, "Cairo-Regular.ttf"),
+            new(500, "Cairo-Medium.ttf"),
+            new(600, "Cairo-SemiBold.ttf"),
+            new(700, "Cairo-Bold.ttf"),
+            new(800, "Cairo-ExtraBold.ttf"),
+            new(900, "Cairo-Black.ttf"),
+        ],
+        ["Tajawal"] = [new(400, "Tajawal-Regular.ttf"), new(700, "Tajawal-Bold.ttf")],
+        ["IBM Plex Sans Arabic"] = [new(400, "IBMPlexSansArabic-Regular.ttf"), new(700, "IBMPlexSansArabic-Bold.ttf")],
+    };
 
     private static readonly Lazy<IReadOnlyList<string>> CachedAllFamilies = new(DiscoverAllFamilies);
-
-    private readonly ConcurrentDictionary<(string Family, bool Bold), FontEntry> _cache = new();
+    private static readonly Lazy<HashSet<string>> FamilyIndex = new(() => new(CachedAllFamilies.Value, StringComparer.OrdinalIgnoreCase));
+    private readonly ConcurrentDictionary<string, FontSource[]> _systemSources = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<(string Family, int Weight), Lazy<SystemFace?>> _systemFaces = new();
+    private readonly ConcurrentDictionary<(string Family, int Weight), Lazy<FontEntry>> _bundledFaces = new();
     private bool _disposed;
 
-    public IReadOnlyList<string> RegisteredFamilies { get; } =
-    [
-        "Cairo",
-        "Tajawal",
-        "IBM Plex Sans Arabic",
-    ];
+    public IReadOnlyList<string> RegisteredFamilies { get; } = [.. Bundled.Keys];
 
     public IReadOnlyList<string> GetAvailableFontFamilies() => CachedAllFamilies.Value;
 
     private static IReadOnlyList<string> DiscoverAllFamilies()
     {
-        string[] bundled = ["Cairo", "Tajawal", "IBM Plex Sans Arabic"];
-        var ordered = new List<string>(bundled);
-        var seen = new HashSet<string>(bundled, StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<string>(Bundled.Keys);
+        var seen = new HashSet<string>(Bundled.Keys, StringComparer.OrdinalIgnoreCase);
 
         try
         {
@@ -65,146 +74,200 @@ public sealed class FontRegistry : IDisposable
         return ordered;
     }
 
-    public bool IsBundledFamily(string? familyName)
-    {
-        if (string.IsNullOrWhiteSpace(familyName))
-        {
-            return false;
-        }
+    public bool IsBundledFamily(string? familyName) =>
+        familyName is not null && Bundled.ContainsKey(familyName.Trim());
 
-        return familyName.Equals("Cairo", StringComparison.OrdinalIgnoreCase) ||
-               familyName.Equals("Tajawal", StringComparison.OrdinalIgnoreCase) ||
-               familyName.Equals("IBM Plex Sans Arabic", StringComparison.OrdinalIgnoreCase);
+    // Matching an unknown family may silently substitute a system default. Diagnostics need
+    // the actual family catalogue, independent of a face's weight and stream size.
+    public bool IsFontFamilyAvailable(string? familyName) =>
+        !string.IsNullOrWhiteSpace(familyName) && (IsBundledFamily(familyName) || FamilyIndex.Value.Contains(familyName.Trim()));
+
+    public IReadOnlyList<int> GetAvailableWeights(string familyName)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        string family = string.IsNullOrWhiteSpace(familyName) ? DefaultFontFamily : familyName.Trim();
+        FontSource[] sources = Bundled.TryGetValue(family, out var embedded)
+            ? embedded : _systemSources.GetOrAdd(family, DiscoverSystemSources);
+        if (sources.Length == 0) { sources = Bundled[DefaultFontFamily]; }
+        return sources.Select(s => s.Weight).Where(w => w is >= TextFontWeight.Minimum and <= TextFontWeight.Maximum).Distinct().Order().ToArray();
     }
 
     public FontEntry ResolveFont(string familyName, int fontWeight)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-
-        bool isBold = fontWeight >= 600;
-        if (TryNormalizeBundledFamily(familyName, out string bundledFamily))
-        {
-            return _cache.GetOrAdd((bundledFamily, isBold), key => LoadFontEntry(key.Family, key.Bold));
-        }
-
-        string trimmed = string.IsNullOrWhiteSpace(familyName) ? DefaultFontFamily : familyName.Trim();
-        return _cache.GetOrAdd((trimmed, isBold), key => LoadSystemOrFallbackFontEntry(key.Family, key.Bold));
+        int weight = TextFontWeight.Clamp(fontWeight);
+        return ResolveSystemFace(familyName, weight)?.Entry ?? ResolveBundled(familyName, weight);
     }
 
-    private static bool TryNormalizeBundledFamily(string? familyName, out string normalized)
+    // RichTextKit shapes the native face itself. Do not copy/pin its entire TTC just to
+    // obtain the typeface, or substitute Cairo when it exceeds the HarfBuzz copy limit.
+    internal SKTypeface ResolveTypeface(string familyName, int fontWeight)
     {
-        if (string.IsNullOrWhiteSpace(familyName))
-        {
-            normalized = DefaultFontFamily;
-            return true;
-        }
-
-        if (familyName.Equals("Cairo", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "Cairo";
-            return true;
-        }
-
-        if (familyName.Equals("Tajawal", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "Tajawal";
-            return true;
-        }
-
-        if (familyName.Equals("IBM Plex Sans Arabic", StringComparison.OrdinalIgnoreCase))
-        {
-            normalized = "IBM Plex Sans Arabic";
-            return true;
-        }
-
-        normalized = string.Empty;
-        return false;
+        int weight = TextFontWeight.Clamp(fontWeight);
+        return ResolveSystemFace(familyName, weight)?.Typeface ?? ResolveBundled(familyName, weight).Typeface;
     }
 
-    private static FontEntry LoadSystemOrFallbackFontEntry(string family, bool isBold)
+    private SystemFace? ResolveSystemFace(string familyName, int weight)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (string.IsNullOrWhiteSpace(familyName) || IsBundledFamily(familyName) ||
+            !FamilyIndex.Value.TryGetValue(familyName.Trim(), out string? family))
+        {
+            return null;
+        }
+
+        FontSource[] sources = _systemSources.GetOrAdd(family, DiscoverSystemSources);
+        if (sources.Length == 0) { return null; }
+        FontSource source = Nearest(sources, weight);
+        return _systemFaces.GetOrAdd((family, source.Weight), static (key, face) =>
+            new Lazy<SystemFace?>(() => MatchSystemFace(key.Family, face)), source).Value;
+    }
+
+    private FontEntry ResolveBundled(string familyName, int weight)
+    {
+        string? requested = familyName?.Trim();
+        string family = DefaultFontFamily;
+        foreach (string bundled in Bundled.Keys)
+        {
+            if (bundled.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            {
+                family = bundled;
+                break;
+            }
+        }
+        FontSource source = Nearest(Bundled[family], weight);
+        return _bundledFaces.GetOrAdd((family, source.Weight), static (key, resource) =>
+            new Lazy<FontEntry>(() => LoadBundledFont(key.Family, resource)), source.Resource!).Value;
+    }
+
+    private static FontSource Nearest(FontSource[] sources, int weight)
+    {
+        FontSource best = sources[0];
+        foreach (FontSource source in sources)
+        {
+            int distance = Math.Abs(source.Weight - weight);
+            int bestDistance = Math.Abs(best.Weight - weight);
+            if (distance < bestDistance || (distance == bestDistance && source.Weight < best.Weight))
+            {
+                best = source;
+            }
+        }
+
+        return best;
+    }
+
+    private static FontSource[] DiscoverSystemSources(string family)
     {
         try
         {
-            var weight = isBold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal;
-            var style = new SKFontStyle(weight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
-            SKTypeface? matched = SKFontManager.Default.MatchFamily(family, style);
-            if (matched is not null && matched.FamilyName.Equals(family, StringComparison.OrdinalIgnoreCase))
+            using SKFontStyleSet styles = SKFontManager.Default.GetFontStyles(family);
+            var sources = new List<FontSource>();
+            for (int i = 0; i < styles.Count; i++)
             {
-                using SKStreamAsset? stream = matched.OpenStream();
-                if (stream is not null && stream.Length > 0 && stream.Length <= 32 * 1024 * 1024)
-                {
-                    byte[] fontBytes = new byte[stream.Length];
-                    int read = stream.Read(fontBytes, fontBytes.Length);
-                    if (read > 0)
-                    {
-                        if (read != fontBytes.Length)
-                        {
-                            Array.Resize(ref fontBytes, read);
-                        }
-
-                        var pinHandle = GCHandle.Alloc(fontBytes, GCHandleType.Pinned);
-                        var blob = new Blob(pinHandle.AddrOfPinnedObject(), fontBytes.Length, MemoryMode.ReadOnly, () =>
-                        {
-                            if (pinHandle.IsAllocated)
-                            {
-                                pinHandle.Free();
-                            }
-                        });
-
-                        var face = new Face(blob, 0);
-                        int unitsPerEm = face.UnitsPerEm > 0 ? face.UnitsPerEm : 1000;
-                        var hbFont = new Font(face);
-                        hbFont.SetScale(unitsPerEm, unitsPerEm);
-                        return new FontEntry(matched.FamilyName, isBold, matched, blob, face, hbFont, unitsPerEm);
-                    }
-                }
-
-                matched.Dispose();
+                using SKFontStyle style = styles[i];
+                sources.Add(new FontSource(style.Weight, Width: style.Width, Slant: style.Slant));
             }
-            else
-            {
-                matched?.Dispose();
-            }
+
+            // Prefer upright, normal-width faces without losing condensed-only families.
+            return sources.GroupBy(s => (Slanted: s.Slant != SKFontStyleSlant.Upright,
+                    WidthDelta: Math.Abs(s.Width - (int)SKFontStyleWidth.Normal)))
+                .OrderBy(g => g.Key.Slanted)
+                .ThenBy(g => g.Key.WidthDelta)
+                .FirstOrDefault()?.ToArray() ?? [];
         }
         catch
         {
-            // Fallback cleanly to bundled Arabic font.
+            // A font manager may not be available on a headless host.
+            return [];
         }
-
-        return LoadFontEntry(DefaultFontFamily, isBold);
     }
 
-    private static FontEntry LoadFontEntry(string family, bool isBold)
+    private sealed class SystemFace(SKTypeface typeface) : IDisposable
     {
-        string fileName = FontResourceMap[(family, isBold)];
-        string resourceName = ResourcePrefix + fileName;
-        Assembly assembly = typeof(FontRegistry).Assembly;
+        private readonly Lazy<FontEntry?> _entry = new(() => LoadSystemFont(typeface));
+        public SKTypeface Typeface { get; } = typeface;
+        public FontEntry? Entry => _entry.Value;
 
-        using Stream? resourceStream = assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidOperationException($"Embedded font resource '{resourceName}' was not found.");
-
-        using var bufferStream = new MemoryStream();
-        resourceStream.CopyTo(bufferStream);
-        byte[] fontBytes = bufferStream.ToArray();
-
-        SKTypeface typeface = SKTypeface.FromData(SKData.CreateCopy(fontBytes))
-            ?? throw new InvalidOperationException($"Failed to create SKTypeface from '{resourceName}'.");
-
-        var pinHandle = GCHandle.Alloc(fontBytes, GCHandleType.Pinned);
-        var blob = new Blob(pinHandle.AddrOfPinnedObject(), fontBytes.Length, MemoryMode.ReadOnly, () =>
+        public void Dispose()
         {
-            if (pinHandle.IsAllocated)
-            {
-                pinHandle.Free();
-            }
-        });
+            // A successfully created HarfBuzz entry takes ownership of the native face.
+            if (_entry.IsValueCreated && _entry.Value is { } entry) { entry.Dispose(); }
+            else { Typeface.Dispose(); }
+        }
+    }
 
-        var face = new Face(blob, 0);
+    private static SystemFace? MatchSystemFace(string family, FontSource source)
+    {
+        SKTypeface? matched = null;
+        try
+        {
+            using var style = new SKFontStyle(source.Weight, source.Width, source.Slant);
+            matched = SKFontManager.Default.MatchFamily(family, style);
+            if (matched is null || !matched.FamilyName.Equals(family, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            var face = new SystemFace(matched);
+            matched = null;
+            return face;
+        }
+        catch
+        {
+            return null;
+        }
+        finally
+        {
+            matched?.Dispose();
+        }
+    }
+
+    private static FontEntry? LoadSystemFont(SKTypeface matched)
+    {
+        try
+        {
+            using SKStreamAsset? stream = matched.OpenStream(out int index);
+            if (stream is null || stream.Length is <= 0 or > 32 * 1024 * 1024)
+            {
+                return null;
+            }
+
+            byte[] fontBytes = new byte[stream.Length];
+            if (stream.Read(fontBytes, fontBytes.Length) != fontBytes.Length)
+            {
+                return null;
+            }
+
+            return CreateEntry(matched.FamilyName, matched, fontBytes, index);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static FontEntry LoadBundledFont(string family, string fileName)
+    {
+        string resourceName = ResourcePrefix + fileName;
+        using Stream resourceStream = typeof(FontRegistry).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded font resource '{resourceName}' was not found.");
+        byte[] fontBytes = new byte[resourceStream.Length];
+        resourceStream.ReadExactly(fontBytes);
+        using SKData data = SKData.CreateCopy(fontBytes);
+        SKTypeface typeface = SKTypeface.FromData(data)
+            ?? throw new InvalidOperationException($"Failed to create SKTypeface from '{resourceName}'.");
+        return CreateEntry(family, typeface, fontBytes, 0);
+    }
+
+    private static FontEntry CreateEntry(string family, SKTypeface typeface, byte[] fontBytes, int index)
+    {
+        // HarfBuzz retains the address while the face lives, including across managed GCs.
+        var pin = GCHandle.Alloc(fontBytes, GCHandleType.Pinned);
+        var blob = new Blob(pin.AddrOfPinnedObject(), fontBytes.Length, MemoryMode.ReadOnly, () => pin.Free());
+        var face = new Face(blob, index);
         int unitsPerEm = face.UnitsPerEm > 0 ? face.UnitsPerEm : 1000;
         var hbFont = new Font(face);
         hbFont.SetScale(unitsPerEm, unitsPerEm);
-
-        return new FontEntry(family, isBold, typeface, blob, face, hbFont, unitsPerEm);
+        return new FontEntry(family, typeface, blob, face, hbFont, unitsPerEm);
     }
 
     public void Dispose()
@@ -215,19 +278,25 @@ public sealed class FontRegistry : IDisposable
         }
 
         _disposed = true;
-        foreach (FontEntry entry in _cache.Values)
+        foreach (Lazy<FontEntry> entry in _bundledFaces.Values)
         {
-            entry.Dispose();
+            if (entry.IsValueCreated) { entry.Value.Dispose(); }
         }
 
-        _cache.Clear();
+        foreach (Lazy<SystemFace?> face in _systemFaces.Values)
+        {
+            if (face.IsValueCreated) { face.Value?.Dispose(); }
+        }
+
+        _bundledFaces.Clear();
+        _systemFaces.Clear();
+        _systemSources.Clear();
     }
 
     public sealed class FontEntry : IDisposable
     {
         internal FontEntry(
             string family,
-            bool isBold,
             SKTypeface typeface,
             Blob blob,
             Face face,
@@ -235,7 +304,7 @@ public sealed class FontRegistry : IDisposable
             int unitsPerEm)
         {
             Family = family;
-            IsBold = isBold;
+            Weight = typeface.FontWeight;
             Typeface = typeface;
             Blob = blob;
             Face = face;
@@ -244,7 +313,8 @@ public sealed class FontRegistry : IDisposable
         }
 
         public string Family { get; }
-        public bool IsBold { get; }
+        public int Weight { get; }
+        public bool IsBold => Weight >= 600;
         public SKTypeface Typeface { get; }
         public Blob Blob { get; }
         public Face Face { get; }

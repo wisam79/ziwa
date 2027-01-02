@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Ziwa.Application.Commands;
 using Ziwa.Application.Persistence;
+using Ziwa.Domain.PrePress;
 
 namespace Ziwa.App.ViewModels;
 
@@ -92,11 +93,28 @@ public sealed partial class MainWindowViewModel : IDisposable
     private void RegisterProjectCommand(string id, string title, string shortcut, Func<CancellationToken, Task> execute) =>
         _commandRegistry.Register(new CommandDefinition(new CommandId(id), title, shortcut, "مشاريع", () => !IsProjectBusy, execute));
 
+    private long _lastProjectGeneration;
+
     private void OnProjectsChanged()
     {
+        bool opened = _projects.CurrentPath is not null && _lastProjectGeneration != _session.Generation;
+        _lastProjectGeneration = _session.Generation;
         if (!string.IsNullOrWhiteSpace(_projects.StatusMessage))
         {
             StatusMessage = _projects.StatusMessage;
+        }
+
+        if (opened)
+        {
+            // ReplaceDocument has already refreshed preflight. Announce the fallback once,
+            // including for the welcome screen, library and external-file open paths.
+            var missing = PreflightIssues.Where(i => i.Kind == PreflightIssueKind.MissingFont)
+                .Select(i => $"\u2068{i.FontFamily}\u2069").ToArray();
+            if (missing.Length > 0)
+            {
+                string names = string.Join("، ", missing.Take(3)) + (missing.Length > 3 ? "…" : string.Empty);
+                StatusMessage = $"خطوط مفقودة: {names} — يُستخدم خط بديل مؤقتاً. {_projects.StatusMessage}";
+            }
         }
 
         // Workspace notifications also fire for edits, autosaves and busy transitions.

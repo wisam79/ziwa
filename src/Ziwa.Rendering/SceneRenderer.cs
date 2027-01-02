@@ -53,6 +53,10 @@ public sealed partial class SceneRenderer : IDisposable
 
     public IReadOnlyList<string> GetAvailableFontFamilies() => _shaper.FontRegistry.GetAvailableFontFamilies();
 
+    public bool IsFontFamilyAvailable(string family) => _shaper.FontRegistry.IsFontFamilyAvailable(family);
+
+    public IReadOnlyList<int> GetAvailableFontWeights(string family) => _shaper.FontRegistry.GetAvailableWeights(family);
+
     public AssetImageLease AcquirePreviewImage(AssetId assetId) =>
         _assetProvider.AcquireImage(assetId, RenderQualityMode.InteractivePreview);
 

@@ -16,6 +16,7 @@ public sealed partial class MainWindowViewModel
 {
     private void RefreshFromSession()
     {
+        ClearFontPreview();
         NodeSummaries.Clear();
         foreach (SceneNode n in ActivePage.Nodes)
         {
@@ -81,10 +82,11 @@ public sealed partial class MainWindowViewModel
             ? null
             : _assetRegistrar.TryGetAssetDimensions;
         HashSet<string> seenPreflightMessages = new(StringComparer.Ordinal);
-        foreach (PreflightIssue issue in PreflightChecker.CheckDocument(Document, resolver, SceneRenderer.HasTextOverflow))
+        foreach (PreflightIssue issue in PreflightChecker.CheckDocument(Document, resolver,
+                     SceneRenderer.HasTextOverflow, SceneRenderer.IsFontFamilyAvailable))
         {
-            // Four identical photo slots produce four identical warnings; show each message once.
-            if (seenPreflightMessages.Add($"{issue.Kind}|{issue.MessageAr}"))
+            // Show repeated warnings once, even when the same missing family differs only by case.
+            if (seenPreflightMessages.Add($"{issue.Kind}|{issue.FontFamily?.ToUpperInvariant() ?? issue.MessageAr}"))
             {
                 PreflightIssues.Add(issue);
             }

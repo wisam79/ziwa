@@ -189,7 +189,7 @@ public static partial class SchemaValidator
             errors.Add($"{prefix}.FontSizePt must be finite and > 0.");
         }
 
-        if (text.FontWeight < 100 || text.FontWeight > 1000)
+        if (text.FontWeight is < TextFontWeight.Minimum or > TextFontWeight.Maximum)
         {
             errors.Add($"{prefix}.FontWeight must be within [100, 1000].");
         }
@@ -202,6 +202,11 @@ public static partial class SchemaValidator
         if (!double.IsFinite(text.LetterSpacingEm) || text.LetterSpacingEm < -0.2 || text.LetterSpacingEm > 2.0)
         {
             errors.Add($"{prefix}.LetterSpacingEm must be finite within [-0.2, 2.0].");
+        }
+
+        if (text.OpenTypeFeatures.StylisticSets is < 0 or >= (1 << OpenTypeFeatures.StylisticSetCount))
+        {
+            errors.Add($"{prefix}.OpenTypeFeatures.StylisticSets may only select ss01 through ss20.");
         }
 
         if (!IsFiniteNonNegative(text.ParagraphSpacingPt) || text.ParagraphSpacingPt > 240.0)
@@ -253,7 +258,7 @@ public static partial class SchemaValidator
                     errors.Add($"{runPrefix}.FontSizePt must be finite and > 0.");
                 }
 
-                if (run.FontWeight is { } rWeight && (rWeight < 100 || rWeight > 1000))
+                if (run.FontWeight is < TextFontWeight.Minimum or > TextFontWeight.Maximum)
                 {
                     errors.Add($"{runPrefix}.FontWeight must be within [100, 1000].");
                 }

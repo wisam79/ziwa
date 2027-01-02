@@ -160,7 +160,9 @@ public sealed partial class SkiaViewportHost
 
         if (doubleHit is TextNode txt)
         {
-            Session.EnterTextEditMode(txt.Id);
+            TextEditPressMm = new Point(xMm, yMm);
+            try { Session.EnterTextEditMode(txt.Id); }
+            finally { TextEditPressMm = null; }
             return true;
         }
 

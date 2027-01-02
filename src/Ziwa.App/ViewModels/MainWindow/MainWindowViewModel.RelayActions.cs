@@ -232,7 +232,8 @@ public sealed partial class MainWindowViewModel
     [RelayCommand] private Task ZoomInAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.zoomIn"), ct);
     [RelayCommand] private Task ZoomOutAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.zoomOut"), ct);
     [RelayCommand] private Task ResetZoomAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("view.resetZoom"), ct);
-    [RelayCommand] private Task ExportSample300DpiAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.export300Dpi"), ct);
+    [RelayCommand(CanExecute = nameof(CanExecutePrintOrExport))]
+    private Task ExportSample300DpiAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("file.export300Dpi"), ct);
     [RelayCommand] private Task AddPageAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("page.add"), ct);
     [RelayCommand] private Task DuplicateActivePageAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("page.duplicate"), ct);
     [RelayCommand] private Task EnsureOrToggleFrontBackAsync(CancellationToken ct) => _commandRegistry.TryExecuteAsync(new CommandId("page.frontBack"), ct);

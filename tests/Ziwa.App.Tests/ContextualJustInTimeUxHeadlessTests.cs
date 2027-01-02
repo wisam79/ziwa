@@ -128,6 +128,9 @@ public sealed class ContextualJustInTimeUxHeadlessTests
             vm.ApplyInlineSelectionStyleCommand.Execute("bold");
             Dispatcher.UIThread.RunJobs();
 
+            Assert.False(Assert.IsType<TextNode>(vm.ActivePage.Nodes.Single(n => n.Id == text.Id)).HasRichStyleRuns);
+            Assert.True(vm.InlinePreviewText!.HasRichStyleRuns);
+            vm.CommitInlineTextEditCommand.Execute(null);
             TextNode updated = Assert.IsType<TextNode>(vm.ActivePage.Nodes.Single(n => n.Id == text.Id));
             Assert.True(updated.HasRichStyleRuns);
             Assert.Equal(6, updated.StyleRuns[0].StartIndex);

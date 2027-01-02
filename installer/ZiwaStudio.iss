@@ -2,7 +2,7 @@
 ; يحفظ مشاريع المستخدم وقاعدة بيانات المكتبة (%LocalAppData%\ZiwaStudio) بشكل كامل عند الترقية أو الإلغاء.
 
 #define MyAppName "Ziwa Studio"
-#define MyAppVersion "1.8.0"
+#define MyAppVersion "1.9.0"
 #define MyAppPublisher "Ziwa Studio"
 #define MyAppURL "https://grido.cloud-ip.cc"
 #define MyAppExeName "Ziwa.App.exe"

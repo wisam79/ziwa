@@ -22,7 +22,8 @@ public static class PreflightChecker
         int pageIndex,
         double targetExportDpi,
         Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null,
-        Func<TextNode, bool>? hasTextOverflow = null)
+        Func<TextNode, bool>? hasTextOverflow = null,
+        Func<string, bool>? isFontFamilyAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(page);
 
@@ -80,7 +81,7 @@ public static class PreflightChecker
         {
             foreach (SceneNode node in page.Nodes)
             {
-                CheckNodeRecursive(issues, node, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow, []);
+                CheckNodeRecursive(issues, node, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow, isFontFamilyAvailable, []);
             }
         }
 
@@ -90,7 +91,8 @@ public static class PreflightChecker
     public static ImmutableArray<PreflightIssue> CheckDocument(
         ZiwaDocument document,
         Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver = null,
-        Func<TextNode, bool>? hasTextOverflow = null)
+        Func<TextNode, bool>? hasTextOverflow = null,
+        Func<string, bool>? isFontFamilyAvailable = null)
     {
         ArgumentNullException.ThrowIfNull(document);
 
@@ -104,7 +106,7 @@ public static class PreflightChecker
 
         for (int i = 0; i < document.Pages.Length; i++)
         {
-            issues.AddRange(CheckPage(document.Pages[i], i, targetExportDpi, assetDimensionResolver, hasTextOverflow));
+            issues.AddRange(CheckPage(document.Pages[i], i, targetExportDpi, assetDimensionResolver, hasTextOverflow, isFontFamilyAvailable));
         }
 
         return issues.ToImmutable();
@@ -119,6 +121,7 @@ public static class PreflightChecker
         double targetExportDpi,
         Func<AssetId, AssetPixelDimensions?>? assetDimensionResolver,
         Func<TextNode, bool>? hasTextOverflow,
+        Func<string, bool>? isFontFamilyAvailable,
         ImmutableArray<RotationAround> ancestorRotations)
     {
         if (!node.IsVisible)
@@ -142,7 +145,7 @@ public static class PreflightChecker
 
                     foreach (SceneNode child in group.Children)
                     {
-                        CheckNodeRecursive(issues, child, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow, childRotations);
+                        CheckNodeRecursive(issues, child, page, pageIndex, safeDistMm, targetExportDpi, assetDimensionResolver, hasTextOverflow, isFontFamilyAvailable, childRotations);
                     }
                 }
 
@@ -176,7 +179,16 @@ public static class PreflightChecker
                     assetDimensionResolver);
                 break;
 
+            case StickerNode sticker when isFontFamilyAvailable is not null:
+                CheckFonts(issues, pageIndex, sticker.Id, sticker.FontFamily, default, isFontFamilyAvailable);
+                break;
+
             case TextNode text:
+                if (isFontFamilyAvailable is not null)
+                {
+                    CheckFonts(issues, pageIndex, text.Id, text.FontFamily, text.StyleRuns, isFontFamilyAvailable);
+                }
+
                 if (text.WrapToFrame && hasTextOverflow?.Invoke(text) == true)
                 {
                     issues.Add(new PreflightIssue(
@@ -204,6 +216,30 @@ public static class PreflightChecker
                 }
 
                 break;
+        }
+    }
+
+    private static void CheckFonts(ImmutableArray<PreflightIssue>.Builder issues, int pageIndex, NodeId nodeId,
+        string? family, ImmutableArray<TextStyleRun> runs, Func<string, bool> isFontFamilyAvailable)
+    {
+        HashSet<string>? missing = null;
+        Check(family);
+        foreach (TextStyleRun run in runs.AsSpan())
+        {
+            Check(run.FontFamily);
+        }
+
+        void Check(string? name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) { return; }
+            name = name.Trim();
+            if (isFontFamilyAvailable(name)) { return; }
+            missing ??= new(StringComparer.OrdinalIgnoreCase);
+            if (missing.Add(name))
+            {
+                issues.Add(new PreflightIssue(pageIndex, nodeId, null, PreflightSeverity.Warning,
+                    PreflightIssueKind.MissingFont, $"خط مفقود: \u2068{name}\u2069", FontFamily: name));
+            }
         }
     }
 

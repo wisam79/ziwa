@@ -16,9 +16,9 @@ internal sealed class ZiwaRichTextFontMapper : FontMapper
     public override SKTypeface TypefaceFromStyle(IStyle style, bool ignoreFontVariants)
     {
         string requested = style.FontFamily ?? FontRegistry.DefaultFontFamily;
-        if (_fontRegistry.IsBundledFamily(requested))
+        if (!style.FontItalic || _fontRegistry.IsBundledFamily(requested) || !_fontRegistry.IsFontFamilyAvailable(requested))
         {
-            return _fontRegistry.ResolveFont(requested, style.FontWeight).Typeface;
+            return _fontRegistry.ResolveTypeface(requested, style.FontWeight);
         }
 
         return base.TypefaceFromStyle(style, ignoreFontVariants);

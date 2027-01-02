@@ -155,36 +155,8 @@ public static partial class FreeformSceneOperations
         }
 
         int start = Math.Clamp(incomingRun.StartIndex, 0, textLen - 1);
-        int end = Math.Clamp(start + incomingRun.Length, start + 1, textLen);
-        int len = end - start;
-
-        TextStyleRun normalized = incomingRun with
-        {
-            StartIndex = start,
-            Length = len,
-            FontSizePt = incomingRun.FontSizePt is { } fs && double.IsFinite(fs) ? Math.Clamp(fs, 6.0, 240.0) : null,
-            FontWeight = incomingRun.FontWeight is { } fw ? Math.Clamp(fw, 100, 900) : null,
-            FontFamily = string.IsNullOrWhiteSpace(incomingRun.FontFamily) ? null : incomingRun.FontFamily.Trim(),
-        };
-
-        var builder = ImmutableArray.CreateBuilder<TextStyleRun>(
-            (text.StyleRuns.IsDefault ? 0 : text.StyleRuns.Length) + 1);
-        if (!text.StyleRuns.IsDefaultOrEmpty)
-        {
-            foreach (TextStyleRun existing in text.StyleRuns)
-            {
-                if (existing.StartIndex >= textLen || existing.Length <= 0)
-                {
-                    continue;
-                }
-
-                int exEnd = Math.Min(textLen, existing.StartIndex + existing.Length);
-                builder.Add(existing with { Length = exEnd - existing.StartIndex });
-            }
-        }
-
-        builder.Add(normalized);
-        return ReplaceNode(doc, text.Id, text with { StyleRuns = builder.ToImmutable() });
+        var runs = TextRunEditing.Patch(text, start, incomingRun.Length, incomingRun);
+        return ReplaceTextDraft(doc, text, text.Text, runs);
     }
 
     public static ZiwaDocument ClearTextStyleRuns(ZiwaDocument doc, NodeId textNodeId)
@@ -197,32 +169,5 @@ public static partial class FreeformSceneOperations
         return text.StyleRuns.IsDefaultOrEmpty
             ? doc
             : ReplaceNode(doc, text.Id, text with { StyleRuns = default });
-    }
-
-    private static ImmutableArray<TextStyleRun> ClipStyleRunsToLength(
-        ImmutableArray<TextStyleRun> runs,
-        int maxLength)
-    {
-        if (runs.IsDefaultOrEmpty || maxLength <= 0)
-        {
-            return default;
-        }
-
-        var builder = ImmutableArray.CreateBuilder<TextStyleRun>(runs.Length);
-        foreach (TextStyleRun run in runs)
-        {
-            if (run.StartIndex < 0 || run.StartIndex >= maxLength || run.Length <= 0)
-            {
-                continue;
-            }
-
-            int clampedLen = Math.Min(run.Length, maxLength - run.StartIndex);
-            if (clampedLen > 0)
-            {
-                builder.Add(run with { Length = clampedLen });
-            }
-        }
-
-        return builder.Count == 0 ? default : builder.ToImmutable();
     }
 }

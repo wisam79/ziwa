@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Ziwa.Domain.Models;
 using Ziwa.Domain.Primitives;
@@ -25,8 +26,27 @@ public static partial class FreeformSceneOperations
             return doc;
         }
 
-        var clippedRuns = ClipStyleRunsToLength(text.StyleRuns, newText.Length);
-        return ReplaceNode(doc, text.Id, text with { Text = newText, StyleRuns = clippedRuns });
+        var runs = TextRunEditing.Rebase(text.Text, newText, text.StyleRuns);
+        return ReplaceTextDraft(doc, text, newText, runs);
+    }
+
+    public static ZiwaDocument CommitTextDraft(
+        ZiwaDocument doc, NodeId textNodeId, string content, ImmutableArray<TextStyleRun> runs)
+    {
+        return doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId) is TextNode { IsLocked: false } text
+            ? ReplaceTextDraft(doc, text, content, runs)
+            : doc;
+    }
+
+    private static ZiwaDocument ReplaceTextDraft(
+        ZiwaDocument doc, TextNode text, string content, ImmutableArray<TextStyleRun> runs)
+    {
+        if (text.Text == content && text.StyleRuns.AsSpan().SequenceEqual(runs.AsSpan()))
+        {
+            return doc;
+        }
+
+        return ReplaceNode(doc, text.Id, text with { Text = content, StyleRuns = runs.IsDefaultOrEmpty ? default : runs });
     }
 
     public static ZiwaDocument UpdateTextNodeStyle(
@@ -48,7 +68,8 @@ public static partial class FreeformSceneOperations
         bool? isItalic = null,
         bool? isUnderline = null,
         bool? isStrikethrough = null,
-        double? paragraphSpacingPt = null)
+        double? paragraphSpacingPt = null,
+        OpenTypeFeatures? openTypeFeatures = null)
     {
         SceneNode? node = doc.ActivePage.Nodes.FirstOrDefault(n => n.Id == textNodeId);
         if (node is not TextNode text || text.IsLocked)
@@ -61,7 +82,7 @@ public static partial class FreeformSceneOperations
             : text.FontSizePt;
 
         int clampedWeight = fontWeight is { } fw
-            ? Math.Clamp(fw, 100, 900)
+            ? TextFontWeight.Clamp(fw)
             : text.FontWeight;
 
         double clampedSpacing = letterSpacingEm is { } ls && double.IsFinite(ls)
@@ -105,6 +126,7 @@ public static partial class FreeformSceneOperations
             IsUnderline = isUnderline ?? text.IsUnderline,
             IsStrikethrough = isStrikethrough ?? text.IsStrikethrough,
             ParagraphSpacingPt = clampedParagraphSpacing,
+            OpenTypeFeatures = openTypeFeatures ?? text.OpenTypeFeatures,
         };
         return updated == text ? doc : ReplaceNode(doc, text.Id, updated);
     }
@@ -151,6 +173,7 @@ public static partial class FreeformSceneOperations
         {
             WrapToFrame = false,
             Text = nextText,
+            StyleRuns = TextRunEditing.Rebase(text.Text, nextText, text.StyleRuns),
             BoundsMm = new RectMm(ptX, text.BoundsMm.Y, ptW, ptH),
         };
         return pointUpdated == text ? doc : ReplaceNode(doc, text.Id, pointUpdated);

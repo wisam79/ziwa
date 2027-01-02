@@ -80,6 +80,7 @@ public enum PreflightIssueKind
     TextFrameOverflow,
     CollagePendingNotDistributed,
     EmptyCollageSlots,
+    MissingFont,
 }
 
 public readonly record struct AssetPixelDimensions(int WidthPx, int HeightPx);
@@ -92,4 +93,5 @@ public sealed record PreflightIssue(
     PreflightIssueKind Kind,
     string MessageAr,
     double? EffectiveDpi = null,
-    double? DistanceToTrimMm = null);
+    double? DistanceToTrimMm = null,
+    string? FontFamily = null);

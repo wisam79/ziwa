@@ -4,6 +4,16 @@ namespace Ziwa.App.Services;
 
 public static class KeyboardCommandRouter
 {
+    public static string? GetInlineTextAction(Key key, KeyModifiers modifiers) => (key, modifiers) switch
+    {
+        (Key.B, KeyModifiers.Control) => "bold",
+        (Key.I, KeyModifiers.Control) => "italic",
+        (Key.U, KeyModifiers.Control) => "underline",
+        (Key.Z, KeyModifiers.Control) => "undo",
+        (Key.Z, KeyModifiers.Control | KeyModifiers.Shift) or (Key.Y, KeyModifiers.Control) => "redo",
+        _ => null,
+    };
+
     public static string? GetGesture(Key key, KeyModifiers modifiers)
     {
         if (key == Key.Delete && modifiers == KeyModifiers.None) { return "Delete"; }

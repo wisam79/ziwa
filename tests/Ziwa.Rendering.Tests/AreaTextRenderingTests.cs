@@ -199,6 +199,102 @@ public sealed class AreaTextRenderingTests : IDisposable
         Assert.False(InkBounds(curvedImg).IsEmpty);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RichParagraphs_MoveOnlySecondColorAndMatch300DpiExport(bool wrap)
+    {
+        const string first = "زِيوا 300";
+        const string second = "Ziwa طباعة";
+        const string text = first + "\r\n" + second;
+        TextNode node = Node(text) with
+        {
+            FontFamily = "Cairo",
+            Alignment = TextAlignmentKind.Right,
+            WrapToFrame = wrap,
+            StyleRuns =
+            [
+                new TextStyleRun(0, first.Length, FontWeight: 500, Color: new ColorRgba(255, 0, 0, 255)),
+                new TextStyleRun(first.Length + 2, second.Length, FontWeight: 800, Color: new ColorRgba(0, 0, 255, 255)),
+            ],
+        };
+        TextNode spaced = node with { ParagraphSpacingPt = 12 };
+        using SKBitmap compact = Preview(node);
+        using SKBitmap preview = Preview(spaced);
+        Assert.Equal(FirstRow(compact, SKColors.Red), FirstRow(preview, SKColors.Red));
+        // 12 points at 300 DPI = 50 pixels. The CRLF must not shift the second style range.
+        Assert.InRange(FirstRow(preview, SKColors.Blue) - FirstRow(compact, SKColors.Blue), 49, 51);
+        Assert.DoesNotContain(SKColors.Black, preview.Pixels);
+        Assert.Equal([first, second], _renderer.MeasureTextMetrics(spaced).VisualLines.ToArray());
+
+        byte[] png = new PngJpegExporter(_renderer).ExportPageToBytes(Page(spaced), 300);
+        using SKBitmap exported = SKBitmap.Decode(png, preview.Info);
+        Assert.True(SamePixels(preview, exported));
+
+        static int FirstRow(SKBitmap bitmap, SKColor color)
+        {
+            int index = Array.IndexOf(bitmap.Pixels, color);
+            Assert.True(index >= 0, $"Missing styled glyph color {color}");
+            return index / bitmap.Width;
+        }
+    }
+
+    [Theory]
+    [InlineData("italic")]
+    [InlineData("strike")]
+    [InlineData("underline")]
+    [InlineData("weight")]
+    [InlineData("family")]
+    [InlineData("size")]
+    public void InlineFormats_ChangeInkAndMatchExport(string format)
+    {
+        var run = new TextStyleRun(0, 4, Color: ColorRgba.Black);
+        var node = Node("زيوا Studio") with { StyleRuns = [run] };
+        var styled = node with
+        {
+            StyleRuns = [format switch
+            {
+                "italic" => run with { IsItalic = true },
+                "strike" => run with { IsStrikethrough = true },
+                "underline" => run with { IsUnderline = true },
+                "weight" => run with { FontWeight = 700 },
+                "family" => run with { FontFamily = "Cairo" },
+                _ => run with { FontSizePt = 24 },
+            }],
+        };
+        using var before = Preview(node);
+        using var after = Preview(styled);
+        Assert.False(SamePixels(before, after));
+        using var exported = SKBitmap.Decode(new PngJpegExporter(_renderer).ExportPageToBytes(Page(styled), 300), after.Info);
+        Assert.True(SamePixels(after, exported));
+    }
+
+    [Fact]
+    public void RichParagraphSpacing_OnlyCountsExplicitBreaksAndDrivesFrameOverflow()
+    {
+        const string text = "طباعة Ziwa طباعة Ziwa طباعة Ziwa\r\n\nA𝄞B\n";
+        TextNode node = Node(text) with
+        {
+            BoundsMm = new RectMm(0, 0, 28, 200),
+            WrapToFrame = true,
+            StyleRuns = [new TextStyleRun(0, text.Length, FontWeight: 700)],
+        };
+        MeasuredTextMetrics compact = _renderer.MeasureTextMetrics(node);
+        Assert.True(compact.VisualLines.Length > 4);
+        Assert.Equal(["", "A𝄞B", ""], compact.VisualLines.TakeLast(3).ToArray());
+        node = node with { BoundsMm = node.BoundsMm with { Height = compact.TightHeightMm + 1 } };
+        Assert.False(_renderer.HasTextOverflow(node));
+
+        TextNode spaced = node with { ParagraphSpacingPt = 8 };
+        MeasuredTextMetrics metrics = _renderer.MeasureTextMetrics(spaced);
+        Assert.Equal(compact.VisualLines.ToArray(), metrics.VisualLines.ToArray());
+        Assert.Equal(compact.TightWidthMm, metrics.TightWidthMm);
+        Assert.Equal(DomainMath.PtToMm(3 * 8), metrics.TightHeightMm - compact.TightHeightMm, 3);
+        Assert.True(metrics.HasOverflow);
+        Assert.True(_renderer.HasTextOverflow(spaced));
+        Assert.False(_renderer.HasTextOverflow(spaced with { WrapToFrame = false }));
+    }
+
     private ShapedLineResult Shape(TextNode node, string text) => _shaper.ShapeLine(text, node.FontFamily,
         node.FontWeight, DomainMath.PtToMm(node.FontSizePt), node.Direction, node.LetterSpacingEm);
 

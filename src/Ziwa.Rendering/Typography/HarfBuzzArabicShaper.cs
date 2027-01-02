@@ -11,7 +11,13 @@ public readonly record struct ShapedGlyph(
     float XMm,
     float YOffsetMm,
     float AdvanceMm,
-    uint Cluster);
+    uint Cluster,
+    int SourceIndex,
+    bool IsRightToLeft)
+{
+    // The cursor advances across the gap; the curve tangent belongs to the glyph itself.
+    internal float TrackingAfterMm { get; init; }
+}
 
 public sealed record ShapedLineResult(
     ImmutableArray<ShapedGlyph> Glyphs,
@@ -29,8 +35,9 @@ public sealed class HarfBuzzArabicShaper
         int FontWeight,
         long FontSizeMmScaled,
         TextDirectionMode DirectionMode,
-        long LetterSpacingScaled,
-        bool AreaText);
+        double LetterSpacingEm,
+        bool AreaText,
+        OpenTypeFeatures Features);
 
     private sealed record ShapeCacheEntry(ShapeCacheKey Key, ShapedLineResult Value);
 
@@ -51,8 +58,9 @@ public sealed class HarfBuzzArabicShaper
         int fontWeight,
         double fontSizeMm,
         TextDirectionMode directionMode,
-        double letterSpacingEm = 0.0) =>
-        ShapeLine(line, fontFamily, fontWeight, fontSizeMm, directionMode, letterSpacingEm, areaText: false);
+        double letterSpacingEm = 0.0,
+        OpenTypeFeatures features = default) =>
+        ShapeLine(line, fontFamily, fontWeight, fontSizeMm, directionMode, letterSpacingEm, areaText: false, features);
 
     internal ShapedLineResult ShapeLine(
         string line,
@@ -61,7 +69,8 @@ public sealed class HarfBuzzArabicShaper
         double fontSizeMm,
         TextDirectionMode directionMode,
         double letterSpacingEm,
-        bool areaText)
+        bool areaText,
+        OpenTypeFeatures features)
     {
         var cacheKey = new ShapeCacheKey(
             line,
@@ -69,8 +78,9 @@ public sealed class HarfBuzzArabicShaper
             fontWeight,
             (long)Math.Round(fontSizeMm * 10000.0),
             directionMode,
-            (long)Math.Round(letterSpacingEm * 10000.0),
-            areaText);
+            letterSpacingEm,
+            areaText,
+            features);
 
         if (TryGetCachedShape(cacheKey, out ShapedLineResult? cached))
         {
@@ -84,7 +94,8 @@ public sealed class HarfBuzzArabicShaper
             fontSizeMm,
             directionMode,
             letterSpacingEm,
-            areaText);
+            areaText,
+            features);
 
         // Cache lines up to 512 chars to avoid bloating memory with huge pasted paragraphs.
         if (line.Length <= 512)
@@ -142,7 +153,8 @@ public sealed class HarfBuzzArabicShaper
         double fontSizeMm,
         TextDirectionMode directionMode,
         double letterSpacingEm,
-        bool areaText)
+        bool areaText,
+        OpenTypeFeatures features)
     {
         FontRegistry.FontEntry entry = _fontRegistry.ResolveFont(fontFamily, fontWeight);
         using SKFont skFont = CreateSkFont(entry.Typeface, fontSizeMm);
@@ -160,7 +172,7 @@ public sealed class HarfBuzzArabicShaper
 
         var glyphs = ImmutableArray.CreateBuilder<ShapedGlyph>();
         float scale = (float)fontSizeMm / entry.UnitsPerEm;
-        float extraSpacingMm = (float)(letterSpacingEm * fontSizeMm);
+        Feature[] overrides = OpenTypeFeatureCatalog.GetOverrides(entry, features);
         float cursorX = 0f;
         uint clusterBase = 0;
 
@@ -173,7 +185,7 @@ public sealed class HarfBuzzArabicShaper
                 : run.IsArabic ? Script.Arabic : Script.Latin;
             hbBuffer.AddUtf16(run.Text);
 
-            entry.HbFont.Shape(hbBuffer);
+            entry.HbFont.Shape(hbBuffer, overrides);
 
             ReadOnlySpan<GlyphInfo> infos = hbBuffer.GetGlyphInfoSpan();
             ReadOnlySpan<GlyphPosition> positions = hbBuffer.GetGlyphPositionSpan();
@@ -182,17 +194,18 @@ public sealed class HarfBuzzArabicShaper
             {
                 float xOffsetMm = positions[i].XOffset * scale;
                 float yOffsetMm = positions[i].YOffset * scale;
-                float advanceMm = positions[i].XAdvance * scale;
-                float spacedAdvance = advanceMm > 0f ? Math.Max(0.1f, advanceMm + extraSpacingMm) : 0f;
+                float advanceMm = Math.Max(0f, positions[i].XAdvance * scale);
 
                 glyphs.Add(new ShapedGlyph(
                     GlyphId: (ushort)infos[i].Codepoint,
                     XMm: cursorX + xOffsetMm,
                     YOffsetMm: yOffsetMm,
-                    AdvanceMm: spacedAdvance,
-                    Cluster: clusterBase + infos[i].Cluster));
+                    AdvanceMm: advanceMm,
+                    Cluster: clusterBase + infos[i].Cluster,
+                    SourceIndex: run.SourceStart + (int)infos[i].Cluster,
+                    IsRightToLeft: run.IsRtl));
 
-                cursorX += spacedAdvance;
+                cursorX += advanceMm;
             }
 
             // HarfBuzz restarts cluster numbers at 0 for each run. Offset them so adjacent runs
@@ -200,7 +213,59 @@ public sealed class HarfBuzzArabicShaper
             clusterBase += (uint)run.Text.Length + 1;
         }
 
+        if (letterSpacingEm != 0)
+        {
+            cursorX += TrackClusters(glyphs, line, (float)(letterSpacingEm * fontSizeMm));
+        }
+
         return new ShapedLineResult(glyphs.ToImmutable(), cursorX, ascent, descent);
+    }
+
+    // Only add a gap once the next advancing cluster exists, even across a BiDi run
+    // boundary. Zero-width controls and marks never create their own tracking stops.
+    private static float TrackClusters(ImmutableArray<ShapedGlyph>.Builder glyphs, string line, float spacing)
+    {
+        float shift = 0;
+        int previous = -1;
+        for (int start = 0; start < glyphs.Count;)
+        {
+            int end = start;
+            int advancing = -1;
+            while (end < glyphs.Count && glyphs[end].Cluster == glyphs[start].Cluster)
+            {
+                if (glyphs[end].AdvanceMm > 0)
+                {
+                    advancing = end;
+                }
+
+                end++;
+            }
+
+            if (advancing >= 0)
+            {
+                if (previous >= 0)
+                {
+                    var left = glyphs[previous];
+                    if (!IsArabicLetterOrMark(line[left.SourceIndex]) || !IsArabicLetterOrMark(line[glyphs[start].SourceIndex]))
+                    {
+                        float gap = Math.Max(spacing, -0.99f * left.AdvanceMm);
+                        glyphs[previous] = left with { AdvanceMm = left.AdvanceMm + gap, TrackingAfterMm = gap };
+                        shift += gap;
+                    }
+                }
+
+                previous = advancing;
+            }
+
+            for (int i = start; i < end; i++)
+            {
+                glyphs[i] = glyphs[i] with { XMm = glyphs[i].XMm + shift };
+            }
+
+            start = end;
+        }
+
+        return shift;
     }
 
     public SKTextBlob? BuildTextBlob(
@@ -315,7 +380,7 @@ public sealed class HarfBuzzArabicShaper
             {
                 if (start > runStart)
                 {
-                    runs.Add(new TextRun(text[runStart..start], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew));
+                    runs.Add(new TextRun(text[runStart..start], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew, runStart));
                 }
 
                 currentRtl = rtl;
@@ -330,7 +395,7 @@ public sealed class HarfBuzzArabicShaper
 
         if (runStart < text.Length)
         {
-            runs.Add(new TextRun(text[runStart..], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew));
+            runs.Add(new TextRun(text[runStart..], currentRtl, currentScript == CharBidiClass.RtlArabic, currentScript == CharBidiClass.RtlHebrew, runStart));
         }
 
         if (baseIsRtl)
@@ -370,6 +435,10 @@ public sealed class HarfBuzzArabicShaper
         c is '\u200C' or '\u200D' || char.GetUnicodeCategory(c) is
             UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark;
 
+    internal static bool IsArabicLetter(char c) => IsArabicChar(c) && char.IsLetter(c);
+
+    internal static bool IsArabicLetterOrMark(char c) => IsArabicLetter(c) || IsMarkOrJoinControl(c);
+
     private static bool IsArabicChar(char c) =>
         (c >= '\u0600' && c <= '\u06FF') ||
         (c >= '\u0750' && c <= '\u077F') ||
@@ -396,7 +465,7 @@ public sealed class HarfBuzzArabicShaper
         };
     }
 
-    public readonly record struct TextRun(string Text, bool IsRtl, bool IsArabic, bool IsHebrew = false);
+    public readonly record struct TextRun(string Text, bool IsRtl, bool IsArabic, bool IsHebrew = false, int SourceStart = 0);
 
     private enum CharBidiClass
     {

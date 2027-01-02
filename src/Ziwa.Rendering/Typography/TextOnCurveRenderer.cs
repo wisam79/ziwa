@@ -39,7 +39,8 @@ public sealed class TextOnCurveRenderer
             textNode.FontWeight,
             fontSizeMm,
             textNode.Direction,
-            textNode.LetterSpacingEm);
+            textNode.LetterSpacingEm,
+            textNode.EffectiveOpenTypeFeatures);
 
         if (shaped.Glyphs.IsDefaultOrEmpty || shaped.TotalAdvanceMm <= 0f)
         {
@@ -338,7 +339,7 @@ public sealed class TextOnCurveRenderer
         {
             if (g.AdvanceMm > 0f)
             {
-                anchorX = g.XMm + (g.AdvanceMm * 0.5f);
+                anchorX = g.XMm + ((g.AdvanceMm - g.TrackingAfterMm) * 0.5f);
                 break;
             }
         }

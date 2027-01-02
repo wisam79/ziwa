@@ -10,7 +10,6 @@ using Avalonia.VisualTree;
 using Ziwa.App.Controls;
 using Ziwa.App.Services;
 using Ziwa.App.ViewModels;
-using Ziwa.Domain.Models;
 
 namespace Ziwa.App.Views;
 
@@ -33,12 +32,10 @@ public partial class MainWindow : Window
             if (_activeDialog is null) { _subscribedViewModel?.OpenPlacedText(bounds, wrap, id); }
         };
         ViewportHost.TypeToolCancelRequested += () => _subscribedViewModel?.DisarmTypeTool();
-        ViewportHost.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == SkiaViewportHost.ViewportProperty) { PositionInlineEditor(); }
-        };
+        InitializeTextSurface();
         InlineTextEditOverlay.AddHandler(KeyDownEvent, OnInlineCanvasTextKeyDown, RoutingStrategies.Tunnel);
         InlineCanvasTextBox.PropertyChanged += OnInlineCanvasTextBoxPropertyChanged;
+        InlineCanvasTextBox.AddHandler(TextInputEvent, (_, _) => _subscribedViewModel?.CaptureDraftInputSelection(), RoutingStrategies.Tunnel);
         _dialogViews = ((Panel)Content!).Children.OfType<UserControl>()
             .Where(view => view.Content is StudioDialogShell).ToArray();
         Opened += (_, _) =>
@@ -50,6 +47,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             foreach (var view in _dialogViews) { view.PropertyChanged -= OnDialogViewChanged; }
+            EndTextDrag();
             _activeDialog = null;
             _dialogFocus.Clear();
             _workspaceFocus = null;
@@ -74,6 +72,7 @@ public partial class MainWindow : Window
             _subscribedViewModel.ViewportZoomStepRequested += OnViewportZoomStepRequested;
             _subscribedViewModel.ViewportFocusRequested += OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened += OnInlineTextEditOpened;
+            _subscribedViewModel.DraftSelectionRequested += OnDraftSelectionRequested;
             _subscribedViewModel.SelectionMenuRequested += OnSelectionMenuRequested;
             _subscribedViewModel.InspectorPreflightReviewRequested += InspectorPanelView.ScrollToPreflight;
         }
@@ -90,6 +89,7 @@ public partial class MainWindow : Window
             _subscribedViewModel.ViewportZoomStepRequested -= OnViewportZoomStepRequested;
             _subscribedViewModel.ViewportFocusRequested -= OnViewportFocusRequested;
             _subscribedViewModel.InlineTextEditOpened -= OnInlineTextEditOpened;
+            _subscribedViewModel.DraftSelectionRequested -= OnDraftSelectionRequested;
             _subscribedViewModel.SelectionMenuRequested -= OnSelectionMenuRequested;
             _subscribedViewModel.InspectorPreflightReviewRequested -= InspectorPanelView.ScrollToPreflight;
             _subscribedViewModel = null;
@@ -114,107 +114,12 @@ public partial class MainWindow : Window
         if (_activeDialog is null) { ViewportHost.Focus(); }
     }
 
-    private Point _inlineAnchorMm;
-    private bool _anchorAtRight;
-
-    private void OnInlineTextEditOpened(TextNode txt)
-    {
-        _anchorAtRight = !txt.WrapToFrame && txt.Alignment == Ziwa.Domain.Primitives.TextAlignmentKind.Right;
-        _inlineAnchorMm = new Point(_anchorAtRight ? txt.BoundsMm.Right : txt.BoundsMm.X, txt.BoundsMm.Y);
-        PositionInlineEditor();
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (_activeDialog is null && _subscribedViewModel?.IsInlineTextEditOpen == true &&
-                InlineCanvasTextBox.IsEffectivelyVisible && InlineCanvasTextBox.Focus())
-            {
-                InlineCanvasTextBox.SelectAll();
-            }
-        });
-    }
-
-    private void OnInlineCanvasTextBoxPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
-    {
-        if ((e.Property == TextBox.SelectionStartProperty || e.Property == TextBox.SelectionEndProperty) &&
-            InlineCanvasTextBox.IsFocused)
-        {
-            int start = Math.Min(InlineCanvasTextBox.SelectionStart, InlineCanvasTextBox.SelectionEnd);
-            int length = Math.Abs(InlineCanvasTextBox.SelectionEnd - InlineCanvasTextBox.SelectionStart);
-            _subscribedViewModel?.UpdateInlineTextSelection(start, length);
-        }
-    }
-
-    private void OnInlineEditorSizeChanged(object? sender, SizeChangedEventArgs e) => PositionInlineEditor();
-
-    private void OnInlineTextBackdropPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel vm ||
-            !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-
-        if (vm.CommitInlineTextEditCommand.CanExecute(null))
-        {
-            vm.CommitInlineTextEditCommand.Execute(null);
-        }
-        else
-        {
-            vm.CancelInlineTextEditCommand.Execute(null);
-        }
-
-        e.Handled = true;
-    }
-
-    private void PositionInlineEditor()
-    {
-        if (DataContext is not MainWindowViewModel { IsInlineTextEditOpen: true } ||
-            InlineTextEditOverlay.Parent is not Canvas layer)
-        {
-            return;
-        }
-
-        (double x, double y) = ViewportHost.Viewport.PageMmToDip(_inlineAnchorMm.X, _inlineAnchorMm.Y);
-        const double margin = 16;
-        if (_anchorAtRight) { x -= InlineTextEditOverlay.Bounds.Width; }
-        Canvas.SetLeft(InlineTextEditOverlay, Math.Clamp(x, margin, Math.Max(margin, layer.Bounds.Width - InlineTextEditOverlay.Bounds.Width - margin)));
-        Canvas.SetTop(InlineTextEditOverlay, Math.Clamp(y, margin, Math.Max(margin, layer.Bounds.Height - InlineTextEditOverlay.Bounds.Height - margin)));
-    }
-
     private void OnCropBarKeyDown(object? sender, KeyEventArgs e)
     {
         if (!e.Handled && e.Key == Key.Escape && DataContext is MainWindowViewModel { IsCropModeActive: true } vm)
         {
             vm.CancelCropModeCommand.Execute(null);
             ViewportHost.Focus();
-            e.Handled = true;
-        }
-    }
-
-    private async void OnInlineCanvasTextKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (_activeDialog is not null || DataContext is not MainWindowViewModel { IsProjectEditable: true } vm)
-        {
-            return;
-        }
-
-        if (e.Key == Key.S && KeyboardCommandRouter.GetGesture(e.Key, e.KeyModifiers) is { } gesture)
-        {
-            e.Handled = true;
-            await vm.CommandRegistry.TryExecuteShortcutAsync(gesture);
-            // The viewport is disabled while saving. Don't steal focus from a new editor or dialog.
-            if (_subscribedViewModel == vm && !vm.IsInlineTextEditOpen && FocusManager?.GetFocusedElement() is null)
-            {
-                OnViewportFocusRequested();
-            }
-        }
-        else if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control)
-        {
-            if (vm.CommitInlineTextEditCommand.CanExecute(null)) { vm.CommitInlineTextEditCommand.Execute(null); }
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            vm.CancelInlineTextEditCommand.Execute(null);
             e.Handled = true;
         }
     }

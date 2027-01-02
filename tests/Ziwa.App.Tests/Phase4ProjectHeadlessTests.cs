@@ -142,6 +142,9 @@ public sealed class Phase4ProjectHeadlessTests
             var original = vm.ActivePage.Nodes.OfType<TextNode>().First();
             vm.Session.EnterTextEditMode(original.Id);
             vm.InlineTextEditDraft = "مسودة محفوظة";
+            vm.InlineTextSelectionStart = 6;
+            vm.InlineTextSelectionLength = 6;
+            vm.ApplyInlineSelectionStyleCommand.Execute("underline");
             Assert.True(await vm.Projects.CaptureRecoveryAsync());
             Assert.True(vm.IsInlineTextEditOpen);
             Assert.Equal(0, vm.Session.UndoCount);
@@ -159,6 +162,9 @@ public sealed class Phase4ProjectHeadlessTests
             var saved = await sp.GetRequiredService<IProjectStore>().LoadAsync(dialogs.Path);
             var text = Assert.IsType<TextNode>(saved.Document.ActivePage.Nodes.Single(n => n.Id == original.Id));
             Assert.Equal("مسودة محفوظة", text.Text);
+            var run = Assert.Single(text.StyleRuns);
+            Assert.Equal("محفوظة", text.Text.Substring(run.StartIndex, run.Length));
+            Assert.True(run.IsUnderline);
         }
         finally
         {

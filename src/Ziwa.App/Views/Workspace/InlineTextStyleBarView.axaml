@@ -1,52 +1,95 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Ziwa.App.ViewModels"
+             xmlns:controls="using:Ziwa.App.Controls"
              xmlns:ic="using:FluentIcons.Avalonia"
              x:Class="Ziwa.App.Views.Workspace.InlineTextStyleBarView"
              x:DataType="vm:MainWindowViewModel"
              FlowDirection="RightToLeft"
-             IsVisible="{Binding CanStyleInlineSelection}">
-  <Border Padding="4,3"
-          Background="{DynamicResource ZiwaCardBrush}"
+             IsVisible="{Binding IsInlineStraightText}">
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.studioSegment, Button.studioSegment">
+      <Setter Property="Width" Value="30" />
+      <Setter Property="MinWidth" Value="28" />
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="ToggleButton.studioSegment:indeterminate /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource ZiwaFocusStrokeBrush}" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="6" IsEnabled="{Binding CanStyleInlineSelection}">
+    <Grid ColumnDefinitions="*,84,34,Auto" ColumnSpacing="4">
+      <controls:FontFamilyPicker x:Name="InlineFamilyPicker" PreviewTarget="Inline" ItemsSource="{Binding AvailableFontFamilies}"
+                                 SelectedItem="{Binding InlineFamily, Mode=TwoWay}" PlaceholderText="خطوط متعددة"
+                                 ToolTip.Tip="خط المقطع المحدد" AutomationProperties.Name="خط المقطع المحدد" />
+      <controls:StudioNumberField x:Name="InlineCustomSize" Grid.Column="1" VerticalAlignment="Center" Unit="pt"
+                                  Value="{Binding InlineSizeInputPt, Mode=TwoWay}" FormatString="{Binding InlineSizeFormat}"
+                                  Minimum="6" Maximum="240" Increment="0.25" AccessibleName="حجم المقطع بالنقاط"
+                                  ToolTip.Tip="حجم مخصص بالنقاط" AutomationProperties.Name="حجم مخصص بالنقاط" />
+      <ComboBox x:Name="InlineSizePicker" Grid.Column="2" MinWidth="0" Padding="0" Height="32"
+                HorizontalAlignment="Stretch" ItemsSource="{Binding InlineSizes}" SelectedItem="{Binding InlineSizePt, Mode=TwoWay}"
+                ToolTip.Tip="الأحجام الشائعة" AutomationProperties.Name="أحجام الخط الشائعة">
+        <ComboBox.Styles>
+          <Style Selector="ComboBoxItem"><Setter Property="MinWidth" Value="80" /></Style>
+        </ComboBox.Styles>
+      </ComboBox>
+      <controls:TextStyleActionsView Grid.Column="3" VerticalAlignment="Center" />
+    </Grid>
+    <Border Padding="4,3" Background="{DynamicResource ZiwaCardBrush}"
           BorderBrush="{DynamicResource ZiwaHairlineBorderBrush}"
           BorderThickness="{StaticResource HairlineBorderThickness}"
           CornerRadius="{StaticResource ControlCornerRadius}">
-    <StackPanel Orientation="Horizontal" Spacing="2">
-      <ColorPicker x:Name="InlineRunColorPicker"
-                   Color="{Binding RichRunColor}"
-                   ToolTip.Tip="لون المقطع المحدد"
-                   AutomationProperties.Name="لون المقطع المحدد" />
-      <Button x:Name="InlineApplyColorButton" Classes="workspaceAction iconOnly"
-              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="color"
-              ToolTip.Tip="تلوين المقطع المحدد" AutomationProperties.Name="تلوين المقطع المحدد">
-        <ic:FluentIcon Classes="workspaceIcon" Icon="TextColor" IsHitTestVisible="False" />
-      </Button>
-      <Button x:Name="InlineApplyBoldButton" Classes="workspaceAction iconOnly"
-              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="bold"
-              ToolTip.Tip="تعريض المقطع المحدد" AutomationProperties.Name="تعريض المقطع المحدد">
-        <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" IsHitTestVisible="False" />
-      </Button>
-      <Button x:Name="InlineApplyItalicButton" Classes="workspaceAction iconOnly"
-              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="italic"
-              ToolTip.Tip="إمالة المقطع المحدد" AutomationProperties.Name="إمالة المقطع المحدد">
-        <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" IsHitTestVisible="False" />
-      </Button>
-      <Button x:Name="InlineApplyUnderlineButton" Classes="workspaceAction iconOnly"
-              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="underline"
-              ToolTip.Tip="تسطير المقطع المحدد" AutomationProperties.Name="تسطير المقطع المحدد">
-        <ic:FluentIcon Classes="workspaceIcon" Icon="TextUnderline" IsHitTestVisible="False" />
-      </Button>
-      <Button x:Name="InlineApplyHighlightButton" Classes="workspaceAction iconOnly"
-              Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="highlight"
-              ToolTip.Tip="تظليل المقطع المحدد" AutomationProperties.Name="تظليل المقطع المحدد">
-        <ic:FluentIcon Classes="workspaceIcon" Icon="Highlight" IsHitTestVisible="False" />
-      </Button>
-      <Button x:Name="InlineClearRunsButton" Classes="workspaceAction iconOnly"
+    <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <ToggleButton x:Name="InlineApplyBoldButton" Classes="studioSegment" IsChecked="{Binding InlineBold, Mode=OneWay}"
+                      Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="bold"
+                      ToolTip.Tip="عريض (Ctrl+B)" AutomationProperties.Name="تعريض المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextBold" IsHitTestVisible="False" />
+        </ToggleButton>
+        <ToggleButton x:Name="InlineApplyItalicButton" Classes="studioSegment" IsChecked="{Binding InlineItalic, Mode=OneWay}"
+                      Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="italic"
+                      ToolTip.Tip="مائل (Ctrl+I)" AutomationProperties.Name="إمالة المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextItalic" IsHitTestVisible="False" />
+        </ToggleButton>
+        <ToggleButton x:Name="InlineApplyUnderlineButton" Classes="studioSegment" IsChecked="{Binding InlineUnderline, Mode=OneWay}"
+                      Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="underline"
+                      ToolTip.Tip="تسطير (Ctrl+U)" AutomationProperties.Name="تسطير المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextUnderline" IsHitTestVisible="False" />
+        </ToggleButton>
+        <ToggleButton x:Name="InlineApplyStrikeButton" Classes="studioSegment" IsChecked="{Binding InlineStrike, Mode=OneWay}"
+                      Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="strike"
+                      ToolTip.Tip="شطب" AutomationProperties.Name="شطب المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextStrikethrough" IsHitTestVisible="False" />
+        </ToggleButton>
+      </StackPanel>
+      <Border Grid.Column="1" Width="1" Height="18" Background="{DynamicResource ZiwaHairlineBorderBrush}" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3">
+        <Button x:Name="InlineApplyColorButton" Classes="studioSegment"
+                Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="color"
+                ToolTip.Tip="تطبيق لون النص" AutomationProperties.Name="تلوين المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="TextColor" IsHitTestVisible="False" />
+        </Button>
+        <ColorPicker x:Name="InlineRunColorPicker" Color="{Binding RichRunColor}" VerticalAlignment="Center"
+                     ToolTip.Tip="اختيار لون النص" AutomationProperties.Name="لون المقطع المحدد" />
+        <ToggleButton x:Name="InlineApplyHighlightButton" Classes="studioSegment" Margin="4,0,0,0"
+                      IsChecked="{Binding InlineHighlight, Mode=OneWay}"
+                      Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="highlight"
+                      ToolTip.Tip="إضافة التظليل أو إزالته" AutomationProperties.Name="تظليل المقطع المحدد">
+          <ic:FluentIcon Classes="workspaceIcon" Icon="Highlight" IsHitTestVisible="False" />
+        </ToggleButton>
+        <ColorPicker x:Name="InlineHighlightColorPicker" Color="{Binding RichRunHighlightColor}" VerticalAlignment="Center"
+                     ToolTip.Tip="اختيار لون التظليل" AutomationProperties.Name="لون تظليل المقطع المحدد" />
+      </StackPanel>
+      <Border Grid.Column="3" Width="1" Height="18" Background="{DynamicResource ZiwaHairlineBorderBrush}" />
+      <Button x:Name="InlineClearRunsButton" Grid.Column="4" Classes="studioSegment"
               Command="{Binding ApplyInlineSelectionStyleCommand}" CommandParameter="clear"
-              IsEnabled="{Binding HasSelectedTextStyleRuns}"
-              ToolTip.Tip="مسح التنسيقات الجزئية" AutomationProperties.Name="مسح التنسيقات الجزئية">
+              IsEnabled="{Binding CanClearInlineSelection}"
+              ToolTip.Tip="مسح تنسيق التحديد فقط" AutomationProperties.Name="مسح تنسيق المقطع المحدد">
         <ic:FluentIcon Classes="workspaceIcon" Icon="TextClearFormatting" IsHitTestVisible="False" />
       </Button>
-    </StackPanel>
-  </Border>
+    </Grid>
+    </Border>
+  </StackPanel>
 </UserControl>

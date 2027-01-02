@@ -44,11 +44,14 @@ public sealed partial class MainWindowViewModel
 
     private void OpenDraft(TextDraft draft)
     {
+        EnsureSystemFontsLoaded();
         _textDraft = draft;
+        _draftRuns = draft.Original.StyleRuns;
         InlineTextEditDraft = draft.Original.Text;
         InlineTextSelectionStart = 0;
         InlineTextSelectionLength = 0;
         IsInlineTextEditOpen = true;
+        RefreshDraftPreview();
         CommitInlineTextEditCommand.NotifyCanExecuteChanged();
         NotifyContextualUxProperties();
         InlineTextEditOpened?.Invoke(draft.Original);
@@ -68,7 +71,7 @@ public sealed partial class MainWindowViewModel
         // Style edits are independent of content; never restore a stale copy of the formatted node.
         return _session.ActiveTextEditNodeId == id &&
             ActivePage.Nodes.FirstOrDefault(n => n.Id == id) is TextNode { IsVisible: true, IsLocked: false } current &&
-            current.Text == draft.Original.Text;
+            current.Text == draft.Original.Text && current.StyleRuns.AsSpan().SequenceEqual(draft.Original.StyleRuns.AsSpan());
     }
 
     private void SyncTextToolAndDraft()
@@ -81,7 +84,11 @@ public sealed partial class MainWindowViewModel
 
         if (_textDraft is { } draft)
         {
-            if (IsCurrentDraft(draft)) { return; }
+            if (IsCurrentDraft(draft))
+            {
+                RefreshDraftPreview();
+                return;
+            }
             CloseDraft();
         }
 
@@ -96,10 +103,15 @@ public sealed partial class MainWindowViewModel
     {
         var id = _textDraft?.Scope.TargetNodeId;
         _textDraft = null;
+        _draftRuns = default;
+        _inputSelection = null;
+        _draftUndo.Clear();
+        _draftRedo.Clear();
         InlineTextSelectionStart = 0;
         InlineTextSelectionLength = 0;
         IsInlineTextEditOpen = false;
         InlineTextEditDraft = string.Empty;
+        RefreshDraftPreview();
         CommitInlineTextEditCommand.NotifyCanExecuteChanged();
         NotifyContextualUxProperties();
         if (id is not null && _session.ActiveTextEditNodeId == id) { _session.ExitTextEditMode(); }
@@ -134,18 +146,16 @@ public sealed partial class MainWindowViewModel
         if (!CanCommitInlineTextEdit() || _textDraft is not { } draft) { return; }
         bool current = IsCurrentDraft(draft);
         string content = InlineTextEditDraft;
+        var runs = _draftRuns;
         CloseDraft();
         if (!current || !IsCurrentPage(draft.Scope)) { return; }
         if (draft.Scope.TargetNodeId is { } id)
         {
-            if (content != draft.Original.Text)
-            {
-                _session.ApplyCommand("تعديل النص", doc => FreeformSceneOperations.UpdateTextNodeContent(doc, id, content));
-            }
+            _session.ApplyCommand("تعديل النص", doc => FreeformSceneOperations.CommitTextDraft(doc, id, content, runs));
         }
         else
         {
-            var node = draft.Original with { Text = content };
+            var node = draft.Original with { Text = content, StyleRuns = runs };
             _session.ApplyCommand("إدراج نص", doc => FreeformSceneOperations.AddNode(doc, node));
             _session.SetSelection([node.Id]);
         }

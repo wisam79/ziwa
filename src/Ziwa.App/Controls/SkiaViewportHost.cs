@@ -28,6 +28,10 @@ public sealed partial class SkiaViewportHost : Control
     public static readonly StyledProperty<PageModel?> PageProperty =
         AvaloniaProperty.Register<SkiaViewportHost, PageModel?>(nameof(Page));
 
+    public static readonly StyledProperty<PageModel?> InlinePreviewPageProperty =
+        AvaloniaProperty.Register<SkiaViewportHost, PageModel?>(nameof(InlinePreviewPage));
+    public PageModel? InlinePreviewPage { get => GetValue(InlinePreviewPageProperty); set => SetValue(InlinePreviewPageProperty, value); }
+
     public static readonly StyledProperty<SceneRenderer?> SceneRendererProperty =
         AvaloniaProperty.Register<SkiaViewportHost, SceneRenderer?>(nameof(SceneRenderer));
 
@@ -138,7 +142,7 @@ public sealed partial class SkiaViewportHost : Control
     {
         AffectsRender<SkiaViewportHost>(
             SessionProperty,
-            PageProperty,
+            PageProperty, InlinePreviewPageProperty,
             SceneRendererProperty,
             AssetRegistrarProperty,
             ViewportProperty,
@@ -438,9 +442,9 @@ public sealed partial class SkiaViewportHost : Control
         SKColor pasteboardColor = SkiaBrushColor.Resolve(PasteboardBrush, new SKColor(18, 20, 24, 255));
         SKColor accentColor = SkiaBrushColor.Resolve(SelectionAccentBrush, new SKColor(88, 166, 255, 255));
 
-        PageModel? effectivePage = Session?.EffectiveDocument.ActivePage ?? Page;
-        ImmutableArray<NodeId> selectedIds = Session?.SelectedNodeIds ?? [];
-        SlotId? selectedSlotId = Session?.SelectedCollageSlotId;
+        PageModel? effectivePage = InlinePreviewPage ?? Session?.EffectiveDocument.ActivePage ?? Page;
+        ImmutableArray<NodeId> selectedIds = InlinePreviewPage is null ? Session?.SelectedNodeIds ?? [] : [];
+        SlotId? selectedSlotId = InlinePreviewPage is null ? Session?.SelectedCollageSlotId : null;
         NodeId? activeCropId = Session?.ActiveCropNodeId;
         SlotId? activeCropSlotId = Session?.ActiveCropSlotId;
         string? dragHudText = BuildDragHudText(effectivePage, selectedIds, activeCropId, activeCropSlotId);
